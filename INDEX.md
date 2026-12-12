@@ -1,7 +1,7 @@
-# Index
+# Índice
 
-| Need | Read |
+| Necesitas | Lee |
 | --- | --- |
-| Rules | `CLAUDE.md` |
-| Product vision and features | `docs/VISION.md` |
-| How Premiere does it (research) | `..\AdobeAtlas\INDEX.md` |
+| Reglas | `CLAUDE.md` |
+| Visión del producto y funciones | `docs/VISION.md` |
+| Cómo lo hace Premiere (investigación) | `..\AdobeAtlas\INDEX.md` |

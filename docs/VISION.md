@@ -1,20 +1,23 @@
-# Vision
+# Visión
 
-## Keep from Premiere (and improve)
+## Conservar de Premiere (y mejorarlo)
 
-Timeline editing model, tools and shortcuts, source and program monitors, panel workspaces.
+Modelo de edición en línea de tiempo, herramientas y atajos, monitores de origen y de programa, espacios de
+trabajo con paneles.
 
-## Beyond Premiere
+## Más allá de Premiere
 
-- **Video as code**: a project can be read, written and versioned as code (assumption: in the spirit of Remotion).
-- **Agent access**: a simple MCP server over the command layer (Claude Code or any client).
-- **Built-in chat**: guides and performs edits without external setup.
-- **Speech**: Whisper transcription, text-based editing, silence and filler removal.
-- **Automation**: batch and repeatable edits.
-- **Presets**: hundreds of editing and image presets, all original.
-- **Colour page**: a dedicated grading workspace comparable to DaVinci Resolve's.
-- **Performance**: smooth timeline and fast rendering as hard requirements.
+- **Vídeo como código**: un proyecto se puede leer, escribir y versionar como código (suposición: al estilo de
+  Remotion).
+- **Acceso para agentes**: un servidor MCP sencillo sobre la capa de órdenes (Claude Code o cualquier cliente).
+- **Chat integrado**: guía y ejecuta ediciones sin configuración externa.
+- **Voz**: transcripción con Whisper, edición a partir del texto, eliminación de silencios y muletillas.
+- **Automatización**: ediciones repetibles y por lotes.
+- **Presets**: cientos de presets de edición e imagen, todos originales.
+- **Apartado de color**: un espacio de trabajo de corrección comparable al de DaVinci Resolve.
+- **Rendimiento**: línea de tiempo fluida y render rápido como requisitos obligatorios.
 
-## Not decided
+## Sin decidir
 
-Language and UI stack (Rust is the leading candidate). Decide after study areas 1, 2, 5 and 6 in AdobeAtlas.
+Lenguaje y tecnología de interfaz (Rust es el candidato principal). Se decide después de estudiar las áreas 1, 2,
+5 y 6 en AdobeAtlas.

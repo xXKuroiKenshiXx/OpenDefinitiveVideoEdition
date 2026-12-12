@@ -1,14 +1,17 @@
 # OpenEditor
 
-A new video editor: Premiere's proven concepts, faster, automatable and agent friendly. Not a clone.
-Working name. Planning stage, no code yet.
+Un editor de vídeo nuevo: los conceptos probados de Premiere, más rápido, automatizable y fácil de usar para
+agentes. No es un clon. Nombre provisional. En planificación, todavía sin código.
 
-Read `INDEX.md` first.
+Lee primero `INDEX.md`.
 
-## Rules
+## Reglas
 
-- Clean room: build from behaviour specs and our own design. Never copy Adobe code, shaders, icons, presets
-  or names into this project.
-- Performance is a feature: the UI thread never blocks on decode, render or export.
-- Every editing action is a command with a public schema, so the UI, scripts, MCP and the chat share one path.
-- Modular: one responsibility per crate or module.
+- La documentación se escribe en español neutro. El código y sus comentarios, en inglés.
+- Sala limpia: se construye a partir de especificaciones de comportamiento y diseño propio. Nunca copies código,
+  shaders, iconos, presets ni nombres de Adobe en este proyecto.
+- El rendimiento es una función del producto: el hilo de la interfaz nunca se bloquea por decodificar, renderizar
+  o exportar.
+- Cada acción de edición es una orden con un esquema público, para que interfaz, scripts, MCP y chat usen la misma
+  vía.
+- Modular: una responsabilidad por crate o módulo.
