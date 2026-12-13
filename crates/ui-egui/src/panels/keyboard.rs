@@ -142,7 +142,7 @@ pub const COMMANDS: &[UiCommand] = &[
 ];
 
 /// Open Definitive Video Editor's documentation (Help ▸ Open Definitive Video Editor Help…, F1).
-pub const HELP_URL: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition/tree/main/docs";
+pub const HELP_URL: &str = "https://xxkuroikenshixx.github.io/OpenDefinitiveVideoEdition/";
 
 pub(super) const HEIGHT_STEP: f32 = 12.0;
 pub(super) const MIN_TRACK_H: f32 = 24.0;

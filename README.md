@@ -6,6 +6,9 @@ como código, edición con agentes, subtítulos animados, corte de silencios y m
 Parte de [FilmCraft](https://github.com/storytold/filmcraft) (MIT o Apache-2.0), al que se le siguen incorporando
 novedades, e incluye dentro del propio repositorio todo lo que ese proyecto traía de fuera (`vendor/`).
 
+**Documentación:** <https://xxkuroikenshixx.github.io/OpenDefinitiveVideoEdition/>. Se edita en `docs/site/` y, tras
+el commit, se publica con `sh scripts/publish_docs.sh`.
+
 ## Qué añade respecto a FilmCraft
 
 - Nombre, icono y aspecto propios, cercanos a Premiere.
