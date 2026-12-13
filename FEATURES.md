@@ -37,3 +37,18 @@ tomado de otros forks en [docs/credits-forks.md](docs/credits-forks.md).
 - CLAUDE.md para contexto técnico y arquitectura; este archivo para lo pendiente.
 - Más adelante: documentación del programa como web en GitHub Pages, cuidada y con ejemplos, y que Ayuda abra esa web
   en lugar de los archivos del repositorio. Primero, una demo.
+
+## Importar de otros editores
+
+- Proyectos de Kdenlive, Shotcut, OpenShot y otros editores libres, asignando cada efecto a su equivalente propio.
+
+## Audio
+
+- Presets de limpieza y voz listos para arrastrar a un clip (reducción de ruido, compresión, ecualización), como las
+  recetas habituales de Audacity. Valores propios: Audacity es GPL y no se copia su código ni sus archivos.
+- Apartado de efectos de sonido (SFX) junto a Efectos: cámara, transiciones, interfaz. Solo sonidos generados por
+  nosotros o con licencia CC0.
+
+## Aspecto
+
+- Vistas previas de carpetas de medios y de efectos como en Premiere.
