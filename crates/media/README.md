@@ -1,7 +1,7 @@
 # openeditor-media
 
 Media sources, still-image and image-sequence import, generated media, audio streams, and decoded
-frame caching for Open Definitive Editor.
+frame caching for Open Definitive Video Editor.
 
 ## Image-sequence filenames
 

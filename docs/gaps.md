@@ -1,10 +1,10 @@
-# Where Open Definitive Editor falls short of Premiere Pro
+# Where Open Definitive Video Editor falls short of Premiere Pro
 
 > **Last reviewed:** 2026-10-12 · **Last updated:** 2026-12-11 · **Change:** minor (G3: H.264 High 10 / High 4:2:2 decode in software, so G3 is now interlaced and 4:4:4 camera media; previously minor: G14: Hindi catalog; NVENC H.265 encode on Linux) · **Target:** Adobe Premiere Pro 2026 (26.5.2)
 
 > **Naming update (2026-11-08):** First-party feature labels now follow the selected ArtCraft naming scheme in [PR #1880](https://github.com/storytold/filmcraft/pull/1880). Capabilities, estimates and parity scores were not re-measured.
 
-Every known shortfall, one entry each, ranked by what most stops an editor using Open Definitive Editor for real
+Every known shortfall, one entry each, ranked by what most stops an editor using Open Definitive Video Editor for real
 work. This is the work list: agents should prefer it over adding checklist items. Numbers are in
 [target-app-parity.md](target-app-parity.md); estimates are Opus 5.5 agent-hours, calibrated there.
 When you close or shrink a gap, update its entry, its parity doc and the revision history.
@@ -41,7 +41,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 
 - **Missing:** a fidelity harness. Every effect, transition, Color Grading control, blend mode, keyframe
   interpolation and audio effect counts once it exists; nothing renders the same project in
-  Premiere and Open Definitive Editor and compares frames or samples. Effects described as approximations
+  Premiere and Open Definitive Video Editor and compares frames or samples. Effects described as approximations
   count the same as exact ones.
 - **Evidence:** catalogue tests check names and folders only. EffectCraft's live After Effects
   comparison (its gaps.md G1) found real bugs in features marked done on its first run.
@@ -75,7 +75,7 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 - **Have:** HEVC Main 4:2:2 10 in software on every platform (craft-libs
   `crates/video/src/hevc/decode/README.md`, storytold/craft-libs#1087): 8-, 10- and 12-bit 4:2:2,
   bit-exact against ffmpeg on the 8- and 10-bit libx265 fixtures and a Fujifilm X-S20 clip (12-bit
-  has no fixture yet). Open Definitive Editor opens these as YUV 4:2:2 10-bit from MP4 and MKV. H.264 High 10
+  has no fixture yet). Open Definitive Video Editor opens these as YUV 4:2:2 10-bit from MP4 and MKV. H.264 High 10
   and High 4:2:2 in software on every platform (storytold/craft-libs#7041, #5761): 4:2:0 and 4:2:2
   at 8 to 10 bits, CABAC and CAVLC, from MP4 / MOV, Matroska, MPEG-TS / PS, AVI and MXF. Equal to
   ffmpeg's decode on 18 libx264 files in MP4, MOV, Matroska, MPEG-TS, MXF and AVI
@@ -104,10 +104,10 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   (Windows) or the integrated GPU (Linux, #2553), then a software adapter (WARP, lavapipe,
   llvmpipe) with CPU compositing, and keeps the mode that works; a start-up error wgpu reports
   moves on in the same process, and a wgpu panic before the app exists saves the next mode and
-  starts Open Definitive Editor again in it, once. A saved fallback that no longer works goes back to the
+  starts Open Definitive Video Editor again in it, once. A saved fallback that no longer works goes back to the
   default, and when every mode fails the message lists each one with its error (#4616, #2581). On
   Windows, each mode is first tested in a child process with a time limit, so a driver that hangs
-  moves on instead of leaving Open Definitive Editor with no window (#4617, #1061), and Intel Gen 9 to Gen 11
+  moves on instead of leaving Open Definitive Video Editor with no window (#4617, #1061), and Intel Gen 9 to Gen 11
   graphics draw through DirectX 12 by default (#2139, #512). A fallback mode shows a notice with
   Use Default Graphics; `--graphics default|dx12|low-power|software` picks a mode by hand. An
   explicit `WGPU_BACKEND` stays in charge. On Windows, a GPU that Vulkan lists through two
@@ -388,11 +388,11 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   cleared: see [transcripts.md](transcripts.md#models).
 - **Limits:** the release configuration was only built on macOS arm64 (riscv64, FreeBSD and
   Windows-ARM now compile candle too). Measured on an Apple M1 Ultra (clean
-  `cargo build --release -p openeditor -p openeditor-cli`, #2507, with Open Definitive Editor's own engine before
+  `cargo build --release -p openeditor -p openeditor-cli`, #2507, with Open Definitive Video Editor's own engine before
   craft-asr): Whisper added about 7 s (4%) to the build, 2.8 MB (5.5%) to `openeditor` and 2.8 MB
   (7.5%) to `openeditor-cli`. craft-asr also builds `tokenizers` with Oniguruma (C); not
   remeasured. The catalogue and the guarded downloader are craft-asr's; the licence labels stay a
-  Open Definitive Editor table until craft-asr carries them.
+  Open Definitive Video Editor table until craft-asr carries them.
 - **Estimate:** 0 h.
 
 ## G20. The web app shell

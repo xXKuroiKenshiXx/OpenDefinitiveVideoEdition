@@ -1,6 +1,6 @@
 # openeditor-text
 
-Open Definitive Editor's text engine (layer L1: depends on `openeditor-color`, `skrifa`, `harfrust`,
+Open Definitive Video Editor's text engine (layer L1: depends on `openeditor-color`, `skrifa`, `harfrust`,
 `unicode-bidi` and `unicode-linebreak`). It draws graphic-clip text and shapes, caption burn-in
 and the Timecode / Clip Name effects. Pure Rust; it builds for `wasm32-unknown-unknown`.
 

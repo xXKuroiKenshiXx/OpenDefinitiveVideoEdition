@@ -354,7 +354,7 @@ const LINK_ROWS: u16 = 6;
 /// [`poll_link_media`] takes it.
 type Located = Arc<Mutex<Option<(Value, String)>>>;
 
-/// Open Definitive Editor's Link Media: the relink dialog, the items left offline in it, and the Locate and review in flight.
+/// Open Definitive Video Editor's Link Media: the relink dialog, the items left offline in it, and the Locate and review in flight.
 pub(crate) struct LinkMedia {
     dialog: RelinkDialog<u64>,
     /// Items the user left offline in this dialog; their rows are not listed.
@@ -392,7 +392,7 @@ struct FramePreview {
 impl ThumbDecoder for FramePreview {
     fn decode(&self, request: &DecodeRequest, cancel: &Cancel) -> Result<DecodedThumb, ThumbError> {
         let path = request.key.path.to_string_lossy();
-        // A candidate whose picture Open Definitive Editor can't show says why, as linking to it does.
+        // A candidate whose picture Open Definitive Video Editor can't show says why, as linking to it does.
         let source =
             self.media.open_file(&path, &*self.services).and_then(openeditor_engine::dolby_vision::showable).map_err(|e| ThumbError::Failed(e.to_string()))?;
         if cancel.is_cancelled() {
@@ -407,7 +407,7 @@ impl ThumbDecoder for FramePreview {
     }
 }
 
-/// Open Definitive Editor's words for the dialog: its message counts the clips left.
+/// Open Definitive Video Editor's words for the dialog: its message counts the clips left.
 fn link_words(rows: usize) -> RelinkWords {
     let mut words = RelinkWords::default();
     words.message = Label::from(tlf!("{n} clip(s) can't find their media. Locate them, search a folder, or leave them offline.", n = rows));
@@ -841,7 +841,7 @@ fn relinked(app: &mut OpenEditorApp, result: &Value) -> Update {
 /// The Script-marks question: the relink of `params` waits for the answer.
 fn script_marks_prompt(params: Value) -> StandardPrompt {
     let path = params["path"].as_str().unwrap_or_default().to_owned();
-    StandardPrompt::custom(tl!("Open Definitive Editor cannot confirm this is the same footage used by linked Lined Script takes."))
+    StandardPrompt::custom(tl!("Open Definitive Video Editor cannot confirm this is the same footage used by linked Lined Script takes."))
         .title(tl!("Review Script marks"))
         .paragraph(tl!("If it is the same footage, confirm the relink to preserve their marks. Otherwise cancel and replace the takes in Lined Script."))
         .paragraph(path)

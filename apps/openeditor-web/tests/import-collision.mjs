@@ -1,5 +1,5 @@
 // #194 regression: same-name/same-size imports must retain independent sources across OPFS recovery.
-// evaluate(expression) awaits a browser expression; navigate(url) waits for Open Definitive Editor readiness. Generated PCM16 mono WAVs only; no binary fixtures.
+// evaluate(expression) awaits a browser expression; navigate(url) waits for Open Definitive Video Editor readiness. Generated PCM16 mono WAVs only; no binary fixtures.
 import { createHash } from "node:crypto";
 
 function tone(frequency, seconds) {

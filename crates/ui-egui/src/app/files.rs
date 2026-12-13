@@ -129,7 +129,7 @@ impl OpenEditorApp {
                     .collect();
                 let bin = params.get("bin").cloned();
                 let handle_bin = bin.clone();
-                // a system without the Open Definitive Editor type can still show projects for import
+                // a system without the Open Definitive Video Editor type can still show projects for import
                 let request = PickRequest::open_many("import").filter(tl!("Media"), &exts).filter(tl!("All files"), &["*"]);
                 self.pick_by_reference(
                     request,
@@ -151,7 +151,7 @@ impl OpenEditorApp {
                     if id == "file.saveCopy" { format!("{} copy.fcproj", self.session.project.name) } else { format!("{}.fcproj", self.session.project.name) };
                 let cmd = if id == "file.saveCopy" { "file.saveCopy" } else { "file.saveAs" };
                 let request = PickRequest::save("project")
-                    .filter(tl!("Open Definitive Editor Project"), &["fcproj"])
+                    .filter(tl!("Open Definitive Video Editor Project"), &["fcproj"])
                     .file_name(suggested)
                     .suggested_extension("fcproj")
                     .save_as(true);
@@ -168,8 +168,10 @@ impl OpenEditorApp {
             "file.open" => {
                 // where the system's type database lacks `.fcproj`, "All files" keeps saved projects reachable
                 // By reference: a browser answers with the file's handle, which opens like a dropped project.
-                let request =
-                    PickRequest::open("project").filter(tl!("Open Definitive Editor Project"), &["fcproj"]).filter(tl!("All files"), &["*"]).by_reference();
+                let request = PickRequest::open("project")
+                    .filter(tl!("Open Definitive Video Editor Project"), &["fcproj"])
+                    .filter(tl!("All files"), &["*"])
+                    .by_reference();
                 let ctx = ctx.clone();
                 self.pick_by_reference(
                     request,

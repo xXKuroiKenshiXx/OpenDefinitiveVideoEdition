@@ -1,4 +1,4 @@
-//! The Open Definitive Editor document model.
+//! The Open Definitive Video Editor document model.
 //!
 //! A [`Project`] owns a tree of bins and a flat map of [`ProjectItem`]s (media clips, sequences,
 //! synthetic items). A [`Sequence`] has video and audio [`Track`]s holding [`TrackItem`]s (clip

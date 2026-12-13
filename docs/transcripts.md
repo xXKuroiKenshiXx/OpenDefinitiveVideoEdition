@@ -1,6 +1,6 @@
 # Transcripts and text-based editing
 
-Open Definitive Editor's Text panel ▸ **Transcript** tab shows the dialogue of the open sequence as text. Select
+Open Definitive Video Editor's Text panel ▸ **Transcript** tab shows the dialogue of the open sequence as text. Select
 words to mark In/Out, then extract or lift them; remove filler words and long pauses in one step;
 turn the transcript into captions. Every action is an engine command (`transcript.*`), so the CLI,
 the control channel and MCP agents can do the same.
@@ -126,14 +126,14 @@ craft-asr's downloader, whose connect, response and read timeouts stop a stalled
 an error instead of hanging. Agents call `transcript.models`, `transcript.downloadModel` and
 `transcript.removeModel` themselves (`wait` defaults to true).
 
-**Licences (G19).** Open Definitive Editor discloses the terms each publisher states and links them; the
+**Licences (G19).** Open Definitive Video Editor discloses the terms each publisher states and links them; the
 person reads them and decides. OpenAI states MIT for the Whisper code and weights; the safetensors
 files in OpenAI's Hugging Face repositories are labelled Apache-2.0. The notice and
 `transcript.models` (`licences`) list both. The inference code is ours on candle (MIT OR
 Apache-2.0), and nothing model-derived is shipped in the app.
 
 The catalogue is craft-asr's (`craft_asr::transcribe::models`); the licence labels are an interim
-Open Definitive Editor table (`crates/engine/src/speech_models.rs`) until craft-asr carries them. The
+Open Definitive Video Editor table (`crates/engine/src/speech_models.rs`) until craft-asr carries them. The
 upgrade is the shared AI layer in storytold/craft-ai-integrations: a person chooses a speech model
 once under `audio.transcribe`, downloads go through its guarded resolver, and model folders are
 shared between Craft apps.

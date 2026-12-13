@@ -20,7 +20,7 @@ Lo que falta está en [FEATURES.md](FEATURES.md).
 ## Versiones
 
 Todavía no hay ninguna publicada. Cada versión listará aquí lo que incluye. El programa busca actualizaciones en
-[este repositorio](https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition/releases).
+[este repositorio](https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition/releases).
 
 ## Compilar y abrir
 

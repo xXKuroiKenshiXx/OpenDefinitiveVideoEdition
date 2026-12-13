@@ -1,4 +1,4 @@
-//! Help ▸ About Open Definitive Editor: the framework's About dialog over Open Definitive Editor's name, version, ArtCraft
+//! Help ▸ About Open Definitive Video Editor: the framework's About dialog over Open Definitive Video Editor's name, version, ArtCraft
 //! links and the contributor and model credits baked in at build time (`build.rs`). The dialog
 //! opens its own links (`Cx::open_url`); its automation ids are `AboutDialog`'s.
 

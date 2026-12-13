@@ -1,4 +1,4 @@
-# Open Definitive Editor on the web
+# Open Definitive Video Editor on the web
 
 `apps/openeditor-web` runs the same engine and egui UI as the desktop app in the browser: the
 workspace compiled to `wasm32-unknown-unknown`, started by eframe's web runner on WebGPU (WebGL2
@@ -31,11 +31,11 @@ unaffected; `cargo xtask wasm` (part of `cargo xtask ci`) checks it, with `opene
 URL flags: `?empty` (no demo project), `?norecover` (don't reopen the auto-saved project),
 `?fresh` (also don't restore media kept in OPFS), `?cpu` (CPU compositor), `?webgl` (WebGL2 only;
 the page reloads with it when WebGPU is present but fails to start), `?nowebcodecs` (decode with
-Open Definitive Editor's own decoders only), `?host=parent` (host mode: a same-origin page embedding the app
+Open Definitive Video Editor's own decoders only), `?host=parent` (host mode: a same-origin page embedding the app
 hands it files and takes its saves back instead of downloads; `data-host="page"` on the canvas
 is the no-iframe form — [hosting](../packaging/web/README.md)).
 
-If the app panics after start-up (or runs out of memory), `index.html` shows a "Open Definitive Editor stopped
+If the app panics after start-up (or runs out of memory), `index.html` shows a "Open Definitive Video Editor stopped
 working" overlay with the panic message and a Reload button instead of a frozen canvas, and sets
 `window.openeditorLoad.fatal`. Code the web build runs must not call `std::env::temp_dir`,
 `std::time::{Instant, SystemTime}::now`, `std::thread::sleep`/`spawn` or `std::process::id`: they
@@ -81,7 +81,7 @@ copy exists (files up to 4 GiB are copied in the background).
 
 ### Decoding
 
-Open Definitive Editor's own decoders (H.264, HEVC, VP9, AV1, ProRes, DNxHR, MJPEG, AAC, Opus…) run in the
+Open Definitive Video Editor's own decoders (H.264, HEVC, VP9, AV1, ProRes, DNxHR, MJPEG, AAC, Opus…) run in the
 browser unchanged. When the browser has WebCodecs, H.264, HEVC, VP9 and AV1 video in MP4/MOV is
 decoded by the browser's (usually hardware) `VideoDecoder` instead: `webcodecs::reader_opener` is
 registered ahead of the built-in openers and opens such files as a `WcSource`, whose audio and
@@ -102,7 +102,7 @@ until the first click or key press; until then playback runs on the wall clock.
 
 ### GPU
 
-eframe creates a WebGPU device when the browser has one, else WebGL2. Open Definitive Editor's GPU compositor
+eframe creates a WebGPU device when the browser has one, else WebGL2. Open Definitive Video Editor's GPU compositor
 (`openeditor-gpu`) is used on WebGPU; on WebGL2 frames are composited on the CPU. Check
 `openeditor.info().backend` and `.compositor`.
 
@@ -111,7 +111,7 @@ eframe creates a WebGPU device when the browser has one, else WebGL2. Open Defin
 The control channel of the desktop app (`docs/control-protocol.md`) as promises. Results resolve
 with the method's `result`, errors reject.
 
-`request`, `execute`, `commands`, `uiInspect` and `screenshot` come from [`craft-web-api`](https://github.com/storytold/craft-libs/tree/main/crates/web-api) (storytold/craft-libs#413), the same shape in every Craft app; a call the app does not answer within 30 seconds rejects. The rest are Open Definitive Editor's own.
+`request`, `execute`, `commands`, `uiInspect` and `screenshot` come from [`craft-web-api`](https://github.com/storytold/craft-libs/tree/main/crates/web-api) (storytold/craft-libs#413), the same shape in every Craft app; a call the app does not answer within 30 seconds rejects. The rest are Open Definitive Video Editor's own.
 
 | Call | |
 |---|---|

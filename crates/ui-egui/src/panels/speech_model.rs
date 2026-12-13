@@ -1,6 +1,6 @@
 //! The speech model download (G19): Transcribe without the speech model downloaded asks first, in a notice in the Text
 //! panel's Transcript tab that names the model, its size, where it comes from and its licences; then it downloads the
-//! model in the background (progress, Cancel) and transcribes. Nothing is bundled with Open Definitive Editor; the audio never
+//! model in the background (progress, Cancel) and transcribes. Nothing is bundled with Open Definitive Video Editor; the audio never
 //! leaves the computer.
 //!
 //! Licences are shown as disclosure: every licence the publishers state, each linked to its terms, for the person to

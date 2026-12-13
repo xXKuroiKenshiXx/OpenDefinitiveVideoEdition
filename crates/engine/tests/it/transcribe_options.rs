@@ -158,7 +158,7 @@ fn one_channel_of_a_missing_original_is_refused_even_with_a_proxy() {
 /// Bytes that mark a test file whose picture never decodes; the WAV after them is its audio.
 const PICTURE_FAILS: &[u8] = b"PICTFAIL";
 
-/// A source whose picture is in a format Open Definitive Editor can't decode yet, while its audio reads.
+/// A source whose picture is in a format Open Definitive Video Editor can't decode yet, while its audio reads.
 struct PictureFails(openeditor_media::SharedSource);
 
 impl openeditor_media::MediaSource for PictureFails {

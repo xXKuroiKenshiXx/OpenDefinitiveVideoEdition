@@ -5,7 +5,7 @@ tomado de otros forks en [docs/credits-forks.md](docs/credits-forks.md).
 
 ## Hecho
 
-- Nombre Open Definitive Editor, icono propio y repositorio privado.
+- Nombre Open Definitive Video Editor, icono propio y repositorio privado.
 - Tres espacios de trabajo nuevos y aspecto cercano a Premiere.
 - Importación de Premiere con títulos, textos, más efectos y color.
 - Bajar la versión de un proyecto de Premiere (menú Archivo).

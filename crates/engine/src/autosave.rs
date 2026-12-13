@@ -5,7 +5,7 @@
 //! project as `<name>-YYYY-MM-DD_HH-MM-SS.fcproj`, keeping at most *Maximum Project Versions* files.
 //! Optionally the project file itself is saved too.
 //!
-//! **Recovery journal** (Open Definitive Editor addition): while the project has unsaved changes, a snapshot is
+//! **Recovery journal** (Open Definitive Video Editor addition): while the project has unsaved changes, a snapshot is
 //! written to `<data dir>/Recovery/<session>/snapshot.fcproj` shortly after each change (debounced,
 //! and at least every *N* seconds while edits keep coming). Each running app holds an OS lock on
 //! `<session>/lock`; when the process dies (crash, `kill -9`, power cut) the lock is released, so on
@@ -101,8 +101,8 @@ pub struct PlaybackPrefs {
     /// a paused frame. Off by default.
     pub draft_decode: bool,
     /// "Hardware decoding": `auto` (default: the system's hardware decoder for streams it
-    /// supports, e.g. VideoToolbox H.264 / HEVC on macOS, falling back to Open Definitive Editor's own decoder)
-    /// or `off` (always Open Definitive Editor's own decoders). Media already open keeps its decoder until it
+    /// supports, e.g. VideoToolbox H.264 / HEVC on macOS, falling back to Open Definitive Video Editor's own decoder)
+    /// or `off` (always Open Definitive Video Editor's own decoders). Media already open keeps its decoder until it
     /// is reopened.
     pub hardware_decoding: String,
 }
@@ -236,7 +236,7 @@ impl Default for Preferences {
 
 /// Settings ▸ AI Integrations: the framework's agent settings, saved flat in the `integrations`
 /// section (`allowAgentControl`, `controlPort`, `readRoot`, `writeRoot`, `whenAppClosed`), and
-/// Open Definitive Editor's own consent, `connectAgents`, as PhotoCraft saves them.
+/// Open Definitive Video Editor's own consent, `connectAgents`, as PhotoCraft saves them.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Integrations {
@@ -596,7 +596,7 @@ pub fn data_dir_override() -> Option<&'static Path> {
 /// The data directory. A selected private root ([`set_data_dir_override`]) wins; otherwise
 /// `OPENEDITOR_DATA_DIR` overrides; a portable install ([`PORTABLE_MARKER`] next to the executable)
 /// uses `<exe dir>/data`; otherwise the per-user directory:
-/// macOS `~/Library/Application Support/Open Definitive Editor`, Windows `%APPDATA%\Open Definitive Editor`,
+/// macOS `~/Library/Application Support/Open Definitive Video Editor`, Windows `%APPDATA%\Open Definitive Video Editor`,
 /// elsewhere `$XDG_DATA_HOME/openeditor` or `~/.local/share/openeditor`.
 pub fn default_data_dir() -> Option<PathBuf> {
     if let Some(root) = data_dir_override() {
@@ -610,10 +610,10 @@ pub fn default_data_dir() -> Option<PathBuf> {
         return Some(d);
     }
     if cfg!(target_os = "macos") {
-        return env("HOME").map(|h| h.join("Library/Application Support/Open Definitive Editor"));
+        return env("HOME").map(|h| h.join("Library/Application Support/Open Definitive Video Editor"));
     }
     if cfg!(windows) {
-        return env("APPDATA").map(|h| h.join("Open Definitive Editor"));
+        return env("APPDATA").map(|h| h.join("Open Definitive Video Editor"));
     }
     env("XDG_DATA_HOME").map(|d| d.join("openeditor")).or_else(|| env("HOME").map(|h| h.join(".local/share/openeditor")))
 }

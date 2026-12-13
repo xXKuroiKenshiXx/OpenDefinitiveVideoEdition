@@ -1,4 +1,4 @@
-//! Export using AMD AMF hardware encoder through Open Definitive Editor's real export pipeline.
+//! Export using AMD AMF hardware encoder through Open Definitive Video Editor's real export pipeline.
 #![cfg(target_os = "windows")]
 
 use std::sync::Arc;

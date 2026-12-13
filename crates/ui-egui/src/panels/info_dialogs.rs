@@ -157,7 +157,7 @@ pub(crate) fn open_report(app: &mut OpenEditorApp, ctx: &egui::Context) {
 }
 
 pub(crate) struct SystemInfo {
-    /// The Open Definitive Editor build line.
+    /// The Open Definitive Video Editor build line.
     head: String,
     /// The build architecture and graphics lines.
     rest: String,
@@ -215,7 +215,7 @@ impl Drop for Delivery {
 pub(crate) fn open_system_info(app: &mut OpenEditorApp, ctx: &egui::Context, collect_now: bool) -> Option<String> {
     let adapter = app.gpu.as_ref().filter(|gpu| !gpu.broken.load(std::sync::atomic::Ordering::Relaxed)).map(|gpu| gpu.render_state.adapter.get_info());
     let platform = if cfg!(target_arch = "wasm32") { "Web" } else { std::env::consts::OS };
-    let head = format!("Open Definitive Editor {}", crate::os_window::display_version());
+    let head = format!("Open Definitive Video Editor {}", crate::os_window::display_version());
     let mut rest = format!("Build architecture: {}", std::env::consts::ARCH);
     if let Some(info) = adapter {
         rest.push_str(&format!("\nGPU: {}\nGraphics backend: {:?}", info.name, info.backend));

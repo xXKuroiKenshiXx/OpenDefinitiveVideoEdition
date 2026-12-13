@@ -1,4 +1,4 @@
-//! Open Definitive Editor-specific nightly profile isolation spec for `craft-nightly`.
+//! Open Definitive Video Editor-specific nightly profile isolation spec for `craft-nightly`.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -6,20 +6,20 @@ use std::path::PathBuf;
 use craft::nightly::AppProfileSpec;
 
 pub const APP_ID: &str = "openeditor";
-pub const DISPLAY_NAME: &str = "Open Definitive Editor";
-pub const STABLE_DIR_NAMES: &[&str] = &["openeditor", "Open Definitive Editor"];
+pub const DISPLAY_NAME: &str = "Open Definitive Video Editor";
+pub const STABLE_DIR_NAMES: &[&str] = &["openeditor", "Open Definitive Video Editor"];
 pub const FORBIDDEN_ENV_VARS: &[&str] = &["OPENEDITOR_DATA_DIR"];
 /// The portable marker `openeditor_engine::autosave` looks for beside the executable.
 pub const PORTABLE_MARKERS: &[&str] = &["portable.txt"];
 /// Folders that must remain directories inside the profile root.
 pub const FOLDER_ONLY_ENTRIES: &[&str] = &["Recovery", "Logs", "Media Cache"];
 
-/// Builds the Open Definitive Editor [`AppProfileSpec`] using the current process environment.
+/// Builds the Open Definitive Video Editor [`AppProfileSpec`] using the current process environment.
 pub fn app_profile_spec() -> AppProfileSpec {
     app_profile_spec_with_env(|key| std::env::var_os(key))
 }
 
-/// Builds the Open Definitive Editor [`AppProfileSpec`] using an injected environment lookup.
+/// Builds the Open Definitive Video Editor [`AppProfileSpec`] using an injected environment lookup.
 pub fn app_profile_spec_with_env(env: impl Fn(&str) -> Option<OsString>) -> AppProfileSpec {
     AppProfileSpec {
         app_id: APP_ID,
@@ -52,11 +52,11 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
         let local =
             non_empty_abs_env(env, "LOCALAPPDATA").or_else(|| non_empty_abs_env(env, "USERPROFILE").map(|profile| profile.join("AppData").join("Local")));
         if let Some(local) = local {
-            roots.push(local.join("Programs").join("ArtCraft").join("Open Definitive Editor"));
+            roots.push(local.join("Programs").join("ArtCraft").join("Open Definitive Video Editor"));
         }
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs_env(env, key) {
-                roots.push(base.join("ArtCraft").join("Open Definitive Editor"));
+                roots.push(base.join("ArtCraft").join("Open Definitive Video Editor"));
             }
         }
         roots
@@ -81,12 +81,12 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
 
     #[cfg(target_os = "macos")]
     {
-        let mut roots = vec![PathBuf::from("/Applications/Open Definitive Editor.app")];
+        let mut roots = vec![PathBuf::from("/Applications/Open Definitive Video Editor.app")];
         if let Some(home) = non_empty_abs_env(env, "HOME") {
             let library = home.join("Library");
             roots.push(library.join("Preferences/io.github.openeditor.plist"));
             roots.push(library.join("Saved Application State/io.github.openeditor.savedState"));
-            roots.push(home.join("Applications/Open Definitive Editor.app"));
+            roots.push(home.join("Applications/Open Definitive Video Editor.app"));
         }
         roots
     }
@@ -191,18 +191,18 @@ mod tests {
 
         #[cfg(target_os = "macos")]
         {
-            assert!(roots.contains(&PathBuf::from("/Applications/Open Definitive Editor.app")));
-            assert!(roots.contains(&home.join("Applications/Open Definitive Editor.app")));
+            assert!(roots.contains(&PathBuf::from("/Applications/Open Definitive Video Editor.app")));
+            assert!(roots.contains(&home.join("Applications/Open Definitive Video Editor.app")));
             assert!(roots.contains(&home.join("Library/Preferences/io.github.openeditor.plist")));
             assert!(roots.contains(&home.join("Library/Saved Application State/io.github.openeditor.savedState")));
         }
 
         #[cfg(target_os = "windows")]
         {
-            assert!(roots.contains(&fixture.root.join("local/Programs/ArtCraft/Open Definitive Editor")));
-            assert!(roots.contains(&fixture.root.join("pf/ArtCraft/Open Definitive Editor")));
-            assert!(roots.contains(&fixture.root.join("pf64/ArtCraft/Open Definitive Editor")));
-            assert!(roots.contains(&fixture.root.join("pf86/ArtCraft/Open Definitive Editor")));
+            assert!(roots.contains(&fixture.root.join("local/Programs/ArtCraft/Open Definitive Video Editor")));
+            assert!(roots.contains(&fixture.root.join("pf/ArtCraft/Open Definitive Video Editor")));
+            assert!(roots.contains(&fixture.root.join("pf64/ArtCraft/Open Definitive Video Editor")));
+            assert!(roots.contains(&fixture.root.join("pf86/ArtCraft/Open Definitive Video Editor")));
         }
     }
 

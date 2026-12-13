@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate the staged Arch launcher without building or opening Open Definitive Editor.
+# Validate the staged Arch launcher without building or opening Open Definitive Video Editor.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"

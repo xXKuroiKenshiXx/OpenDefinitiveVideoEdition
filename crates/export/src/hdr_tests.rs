@@ -217,9 +217,12 @@ fn software_h264_keeps_the_openeditor_encoder_identification() {
     let expected = format!("openeditor-h264enc {}", env!("CARGO_PKG_VERSION"));
     assert!(
         first.contains(&format!("{expected} - clean-room H.264 encoder")),
-        "Open Definitive Editor identification missing from first access unit: {first:?}"
+        "Open Definitive Video Editor identification missing from first access unit: {first:?}"
     );
-    assert!(!first.contains("craft-h264enc 0.1.0 - clean-room H.264 encoder"), "shared crate default writer leaked into the Open Definitive Editor bitstream");
+    assert!(
+        !first.contains("craft-h264enc 0.1.0 - clean-room H.264 encoder"),
+        "shared crate default writer leaked into the Open Definitive Video Editor bitstream"
+    );
 }
 
 /// #2142: SDR gets its `colr` box as well (nclc in MOV, nclx in MP4), and no HDR metadata.

@@ -307,7 +307,7 @@ fn same_root_comp(a: &Component, b: &Component) -> bool {
 mod tests {
     use super::*;
 
-    /// A canonical Windows path comes back in the spelling the rest of Open Definitive Editor uses, unless that
+    /// A canonical Windows path comes back in the spelling the rest of Open Definitive Video Editor uses, unless that
     /// spelling would name a device or another file.
     #[test]
     fn a_verbatim_path_is_read_in_its_ordinary_spelling() {

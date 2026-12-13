@@ -80,8 +80,8 @@ pub(crate) fn open(app: &mut OpenEditorApp, ctx: &egui::Context, menu_id: &str) 
                 "renderer",
                 tl!("Renderer"),
                 pairs(&[
-                    (openeditor_engine::project_tools::RENDERER_GPU, tl!("Open Definitive Editor GPU Acceleration (wgpu)")),
-                    (openeditor_engine::project_tools::RENDERER_SOFTWARE, tl!("Open Definitive Editor Software Only (CPU)")),
+                    (openeditor_engine::project_tools::RENDERER_GPU, tl!("Open Definitive Video Editor GPU Acceleration (wgpu)")),
+                    (openeditor_engine::project_tools::RENDERER_SOFTWARE, tl!("Open Definitive Video Editor Software Only (CPU)")),
                 ]),
                 &general["renderer"],
             ),

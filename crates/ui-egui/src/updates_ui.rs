@@ -59,7 +59,7 @@ pub(crate) fn check_status(v: &Value) -> Result<crate::control_holds::Apply, Str
             let release = craft::update::Release {
                 tag: text(available, "tag").unwrap_or_else(|| format!("v{version}")),
                 version: craft::update::parse_version(&version),
-                name: text(available, "name").unwrap_or_else(|| format!("Open Definitive Editor {version}")),
+                name: text(available, "name").unwrap_or_else(|| format!("Open Definitive Video Editor {version}")),
                 html_url: text(available, "url").unwrap_or_default(),
                 ..Default::default()
             };
@@ -119,7 +119,7 @@ fn translate(text: &str, args: &[(&str, &str)]) -> String {
 }
 
 /// The check dialog's words in the interface language. Two of them have their wording in the catalogs
-/// under Open Definitive Editor's own keys: the menu item with its ellipsis (the dialog's title has none) and the
+/// under Open Definitive Video Editor's own keys: the menu item with its ellipsis (the dialog's title has none) and the
 /// result message that names `{version}` and the app. They are bridged here to the dialog's
 /// `{app} {running}` placeholders; a language without those rows keeps the English.
 #[cfg(not(target_arch = "wasm32"))]
@@ -130,25 +130,25 @@ fn update_words() -> UpdateWords {
     }
     UpdateWords::english().localized_in(&Words::new(|word| match word.english {
         "Check for Updates" => own("Check for Updates…").map(|text| text.trim_end_matches('…').to_owned()),
-        "{app} {running} is the newest version." => own("Open Definitive Editor {version} is currently the newest version available.")
-            .map(|text| text.replace("Open Definitive Editor", "{app}").replace("{version}", "{running}")),
+        "{app} {running} is the newest version." => own("Open Definitive Video Editor {version} is currently the newest version available.")
+            .map(|text| text.replace("Open Definitive Video Editor", "{app}").replace("{version}", "{running}")),
         english => Some(crate::i18n::t(english).to_owned()),
     }))
 }
 
 /// The English texts of the update dialogs, for the catalog scan (`i18n/tests.rs`): the check
 /// dialog's words, and the updater's own messages that `translate` handles. The update prompt's
-/// own words are drawn by craft-ui from the host's catalogs, which Open Definitive Editor does not use.
+/// own words are drawn by craft-ui from the host's catalogs, which Open Definitive Video Editor does not use.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn update_texts() -> Vec<&'static str> {
     use craft::i18n::WordSet;
-    // The two bridged words are looked up under Open Definitive Editor's own catalog keys (`update_words`).
+    // The two bridged words are looked up under Open Definitive Video Editor's own catalog keys (`update_words`).
     let mut out: Vec<&'static str> = UpdateWords::WORDS
         .iter()
         .map(|word| match word.english {
             "Check for Updates" => "Check for Updates…",
-            "{app} {running} is the newest version." => "Open Definitive Editor {version} is currently the newest version available.",
+            "{app} {running} is the newest version." => "Open Definitive Video Editor {version} is currently the newest version available.",
             english => english,
         })
         .collect();
@@ -267,7 +267,7 @@ pub(crate) fn show(app: &mut OpenEditorApp, ui: &mut egui::Ui) {
         use craft::ui::sections::{DialogRole, FooterButton};
 
         let mut still_open = true;
-        let shown = Prompt::new(tl!("Open Definitive Editor Updates"), tl!("Update check is not supported in the web browser."))
+        let shown = Prompt::new(tl!("Open Definitive Video Editor Updates"), tl!("Update check is not supported in the web browser."))
             .automation_key("updates.unsupported")
             .opened(Bind::bound(&mut still_open))
             .answers([FooterButton::new(tl!("OK"), DialogRole::Accept)])

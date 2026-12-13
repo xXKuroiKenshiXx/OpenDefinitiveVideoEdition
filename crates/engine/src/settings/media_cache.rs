@@ -3,8 +3,8 @@ use super::{Path, PathBuf, Session};
 
 // ------------------------------------------------------------------ media cache
 
-/// The folder Open Definitive Editor makes inside a custom media cache location.
-pub const CUSTOM_CACHE_FOLDER: &str = "Open Definitive Editor Media Cache";
+/// The folder Open Definitive Video Editor makes inside a custom media cache location.
+pub const CUSTOM_CACHE_FOLDER: &str = "Open Definitive Video Editor Media Cache";
 
 /// The media cache folder: a folder of its own inside the configured location (as Premiere keeps
 /// its cache in a dedicated subfolder), else `<data dir>/Media Cache`. The cache policy and

@@ -3,12 +3,12 @@
   <?ifndef HasCraftFontLicences ?>
   <?define HasCraftFontLicences=0 ?>
   <?endif?>
-  <Package Name="Open Definitive Editor" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="31E6FB14-9DBC-41DD-B24B-26B71FB31B62" Scope="perUserOrMachine" Compressed="yes" Language="1033">
-    <SummaryInformation Description="Open Definitive Editor video editor" Manufacturer="Learning Machines LLC" />
+  <Package Name="Open Definitive Video Editor" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="31E6FB14-9DBC-41DD-B24B-26B71FB31B62" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="Open Definitive Video Editor video editor" Manufacturer="Learning Machines LLC" />
     <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
-    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Open Definitive Editor is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Open Definitive Video Editor is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <Icon Id="OpenEditorIcon.ico" SourceFile="$(var.IconPath)" />
@@ -19,12 +19,12 @@
 
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="CraftSuiteFolder" Name="ArtCraft">
-        <Directory Id="INSTALLFOLDER" Name="Open Definitive Editor" />
+        <Directory Id="INSTALLFOLDER" Name="Open Definitive Video Editor" />
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
 
-    <Feature Id="Main" Title="Open Definitive Editor" Level="1">
+    <Feature Id="Main" Title="Open Definitive Video Editor" Level="1">
       <?if $(var.HasCraftFontLicences) = 1 ?>
       <ComponentGroupRef Id="CraftFontLicences" />
       <?endif?>
@@ -47,11 +47,11 @@
       <Component Id="OpenEditorApp" Guid="15933017-925B-4963-8992-52000EB26AAA">
         <File Id="OpenEditorNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
         <File Id="OpenEditorExe" Source="$(var.BinDir)\openeditor.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Open Definitive Editor" Description="Open Definitive Editor video editor" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="OpenEditorIcon.ico" IconIndex="0" />
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Open Definitive Video Editor" Description="Open Definitive Video Editor video editor" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="OpenEditorIcon.ico" IconIndex="0" />
         </File>
 
         <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\openeditor.exe" Value="[#OpenEditorExe]" Type="string" />
-      <RegistryValue Root="HKMU" Key="Software\Open Definitive Editor" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      <RegistryValue Root="HKMU" Key="Software\Open Definitive Video Editor" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
       <Component Id="OpenEditorCli">

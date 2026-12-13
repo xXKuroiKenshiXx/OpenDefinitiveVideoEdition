@@ -97,7 +97,7 @@ fn av1_format(seq: &[u8]) -> Option<(u8, u32, u32, craft_video::av1::decode::Col
 }
 
 /// The colour `vpcC` describes before the first key frame (and which values it leaves to the
-/// defaults): `None` when it signals nothing Open Definitive Editor knows, so no made-up hint is sent.
+/// defaults): `None` when it signals nothing Open Definitive Video Editor knows, so no made-up hint is sent.
 fn vp9_entry_color(size: (u32, u32), c: &openeditor_isobmff::VpcConfig) -> (Option<ColorInfo>, ColorAssumed) {
     let codes = crate::stream_color::ColorCodes {
         primaries: c.colour_primaries,

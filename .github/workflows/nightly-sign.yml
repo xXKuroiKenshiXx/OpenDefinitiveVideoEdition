@@ -1,4 +1,4 @@
-name: Open Definitive Editor release-ref nightly signer
+name: Open Definitive Video Editor release-ref nightly signer
 
 # Enabled for supervised manual dispatch on the dedicated nightly-signer branch, which only ever
 # fast-forwards to reviewed main commits (never the stable release branch).

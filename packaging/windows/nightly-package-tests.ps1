@@ -15,8 +15,8 @@ foreach ($bad in @('', '0.23.1', '../other', '0.23.1/elsewhere')) {
   try { Get-NightlyArchiveSpec $bad 'x64' | Out-Null } catch { $refused = $true }
   Assert $refused 'unsafe artifact version was accepted'
 }
-Assert-NightlyFlavor 'Open Definitive Editor Nightly' 'Open Definitive Editor 0.23.1-nightly.20261120.17.1.gabcdef012345 (nightly-v1)' '0.23.1-nightly.20261120.17.1.gabcdef012345'
-foreach ($pair in @(@('Open Definitive Editor', 'Open Definitive Editor 0.23.1 (nightly-v1)'), @('Open Definitive Editor Nightly', 'Open Definitive Editor 0.23.1'))) {
+Assert-NightlyFlavor 'Open Definitive Video Editor Nightly' 'Open Definitive Video Editor 0.23.1-nightly.20261120.17.1.gabcdef012345 (nightly-v1)' '0.23.1-nightly.20261120.17.1.gabcdef012345'
+foreach ($pair in @(@('Open Definitive Video Editor', 'Open Definitive Video Editor 0.23.1 (nightly-v1)'), @('Open Definitive Video Editor Nightly', 'Open Definitive Video Editor 0.23.1'))) {
   $refused = $false
   try { Assert-NightlyFlavor $pair[0] $pair[1] '0.23.1-nightly.20261120.17.1.gabcdef012345' } catch { $refused = $true }
   Assert $refused 'stable or mismatched build flavor was accepted'

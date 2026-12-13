@@ -1,4 +1,4 @@
-"""Rename FilmCraft to Open Definitive Editor everywhere except credits and vendored code.
+"""Rename FilmCraft to Open Definitive Video Editor everywhere except credits and vendored code.
 
 Run from the repository root:  python -I scripts/rename.py
 """
@@ -16,9 +16,9 @@ SKIP_FILES = {
 KEEP = ("suite::FILMCRAFT", "storytold/filmcraft")
 REPLACEMENTS = (
     ("ai.storyteller.filmcraft", "io.github.openeditor"),
-    ("a FilmCraft", "an Open Definitive Editor"),
-    ("A FilmCraft", "An Open Definitive Editor"),
-    ("FilmCraft", "Open Definitive Editor"),
+    ("a FilmCraft", "an Open Definitive Video Editor"),
+    ("A FilmCraft", "An Open Definitive Video Editor"),
+    ("FilmCraft", "Open Definitive Video Editor"),
     ("Filmcraft", "OpenEditor"),
     ("FILMCRAFT", "OPENEDITOR"),
     ("filmcraft", "openeditor"),

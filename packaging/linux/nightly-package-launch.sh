@@ -1,5 +1,5 @@
 #!/bin/sh
-# The Open Definitive Editor Nightly launcher inside the distro tarball package.sh builds (bin/openeditor beside
+# The Open Definitive Video Editor Nightly launcher inside the distro tarball package.sh builds (bin/openeditor beside
 # bin/openeditor-bin). Those distro artifacts keep their own profile folder
 # (`XDG_DATA_HOME/openeditor-nightly/profile`); the plain nightly tar the Launcher installs uses the
 # canonical shared template in nightly-launch.sh instead.

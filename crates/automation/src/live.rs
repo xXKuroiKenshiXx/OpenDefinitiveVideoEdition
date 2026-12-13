@@ -1,17 +1,17 @@
-//! Plain `openeditor-cli mcp`: tools go to the open Open Definitive Editor window while agents may use it (Settings
+//! Plain `openeditor-cli mcp`: tools go to the open Open Definitive Video Editor window while agents may use it (Settings
 //! ▸ AI Integrations; with the suite's `AI-MCP` flag the ArtCraft Launcher's switch), found through
 //! the connection file the app publishes in its data folder, and otherwise to a session without a
 //! window, as `mcp` always did (`--headless` forces that). The file is read again on every tool call, so the app may start,
 //! quit or move to another port while the MCP client stays connected; the client's configuration
 //! holds no port and no token.
 //!
-//! While agents may use the app but it is closed, Settings ▸ AI Integrations ▸ When Open Definitive Editor Is
+//! While agents may use the app but it is closed, Settings ▸ AI Integrations ▸ When Open Definitive Video Editor Is
 //! Closed (or `--when-closed`) decides: start the app and wait for it, work without a window, or an
 //! error that says what to do. A session that went headless stays headless for the rest of the MCP
 //! session, so the project doesn't move under the agent.
 //!
 //! The lookup is the framework's, shared by every Craft app (`craft::control::agents::Live`); this
-//! module supplies Open Definitive Editor's parts: where its settings are, its window client
+//! module supplies Open Definitive Video Editor's parts: where its settings are, its window client
 //! ([`BridgeClient::signed_in`]) and its headless session.
 
 use std::path::{Path, PathBuf};
@@ -28,11 +28,11 @@ use crate::BridgeClient;
 
 pub use craft::control::agents::{LAUNCH_TIMEOUT, LaunchFn, mcp_flag};
 
-/// The id the ArtCraft Launcher's app list names Open Definitive Editor by (its catalog id).
+/// The id the ArtCraft Launcher's app list names Open Definitive Video Editor by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "openeditor";
 /// The app's name in the lookup's messages and in its default agent folder,
-/// `Documents/ArtCraft/Agents/Open Definitive Editor`.
-pub const APP_NAME: &str = "Open Definitive Editor";
+/// `Documents/ArtCraft/Agents/Open Definitive Video Editor`.
+pub const APP_NAME: &str = "Open Definitive Video Editor";
 /// The desktop app's file name beside the CLI (without `.exe`).
 const APP_EXE: &str = "openeditor";
 /// The preferences file in the data folder, where Settings ▸ AI Integrations is saved.
@@ -42,7 +42,7 @@ const PREFS_FILE: &str = "preferences.json";
 pub type OpenSessionFn = Box<dyn Fn() -> Result<Session, String> + Send + Sync>;
 
 /// Whether agents may use the open window now, with Settings ▸ AI Integrations as saved in the data
-/// folder: with the suite's `AI-MCP` flag the ArtCraft Launcher's switch; without it Open Definitive Editor's own
+/// folder: with the suite's `AI-MCP` flag the ArtCraft Launcher's switch; without it Open Definitive Video Editor's own
 /// consent ([`Integrations::connect_agents`]), as the app decides.
 pub fn agents_allowed_now(integrations: &Integrations) -> bool {
     agents::agents_allowed(agents::mcp_flag(), agents::launcher_allows(LAUNCHER_APP_ID), integrations.connect_agents)
@@ -73,7 +73,7 @@ pub struct LiveConfig {
     pub allowed: fn(&Integrations) -> bool,
     /// The session a headless call works in.
     pub open_session: OpenSessionFn,
-    /// The default agent folder for an empty folder setting (`Documents/ArtCraft/Agents/Open Definitive Editor`);
+    /// The default agent folder for an empty folder setting (`Documents/ArtCraft/Agents/Open Definitive Video Editor`);
     /// tests replace it.
     pub default_folder: Option<PathBuf>,
 }

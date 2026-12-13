@@ -1,6 +1,6 @@
 # openeditor-captions
 
-Caption files and caption burn-in for Open Definitive Editor (layer L2: depends on `openeditor-time`,
+Caption files and caption burn-in for Open Definitive Video Editor (layer L2: depends on `openeditor-time`,
 `openeditor-color`, `openeditor-project`, `openeditor-text` and craft-libs' `craft-captions`).
 
 The caption *model* (caption tracks in a sequence, captions, track style) lives in
@@ -20,7 +20,7 @@ What stays here:
   (language, WebVTT blocks, speakers, cue ids and settings).
 - `track_format`: the caption track format a file maps to (SCC: CEA-608, MCC: CEA-708, STL:
   Teletext, the rest: subtitle).
-- `write_options`: write options that name Open Definitive Editor as the creating program in MCC and EBU STL
+- `write_options`: write options that name Open Definitive Video Editor as the creating program in MCC and EBU STL
   files.
 
 ## Burn-in

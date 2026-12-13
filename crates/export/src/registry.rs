@@ -53,7 +53,7 @@ pub trait VideoEncoder: Send {
     fn prepare_ahead(&self) -> Option<PrepareAhead> {
         None
     }
-    /// The hardware encoder doing the work ("NVENC", "VideoToolbox"), `None` for Open Definitive Editor's own
+    /// The hardware encoder doing the work ("NVENC", "VideoToolbox"), `None` for Open Definitive Video Editor's own
     /// software encoders: what the export's [`crate::Report::encoder`] names.
     fn hardware(&self) -> Option<&'static str> {
         None

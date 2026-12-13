@@ -199,13 +199,13 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("mode.import", "Import", [], None),
     uic!("mode.edit", "Edit", [], None),
     uic!("mode.export", "Export", ["File", "Export"], Some("Cmd+M")),
-    uic!("help.github", "Open Definitive Editor on GitHub", ["Help"], None),
+    uic!("help.github", "Open Definitive Video Editor on GitHub", ["Help"], None),
     uic!("help.reportIssue", "Report an Issue…", ["Help"], None),
     uic!("help.revealLogFiles", "Reveal Log Files…", ["Help"], None),
     uic!("help.systemInfo", "System Info…", ["Help"], None),
     uic!("help.systemCompatibilityReport", "System Compatibility Report…", ["Help"], None),
     uic!("app.checkForUpdates", "Check for Updates…", ["Help"], None),
-    uic!("app.about", "About Open Definitive Editor", ["Help"], None),
+    uic!("app.about", "About Open Definitive Video Editor", ["Help"], None),
     uic!("app.keyboardShortcuts", "Keyboard Shortcuts…", ["Edit"], Some("Cmd+Alt+K")),
     uic!("app.settings.general", "General…", ["Edit", "Preferences"], Some("Cmd+,")),
     uic!("app.settings.appearance", "Appearance…", ["Edit", "Preferences"], None),
@@ -1470,7 +1470,7 @@ fn put_clip_names_on_system_clipboard(app: &OpenEditorApp, ctx: &egui::Context) 
 /// holds the clip names Copy put there. `pasted` is the content the platform delivered with the
 /// paste event (the web); elsewhere the clipboard is read here.
 ///
-/// A Paste key whose command Open Definitive Editor's own clipboard leaves disabled still reaches this in the panels it serves
+/// A Paste key whose command Open Definitive Video Editor's own clipboard leaves disabled still reaches this in the panels it serves
 /// ([`pastes_system_media`]).
 fn paste_clipboard_media(
     app: &mut OpenEditorApp,

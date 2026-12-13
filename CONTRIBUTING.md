@@ -1,4 +1,4 @@
-# Contributing to Open Definitive Editor
+# Contributing to Open Definitive Video Editor
 
 Thanks for helping. Before you start:
 

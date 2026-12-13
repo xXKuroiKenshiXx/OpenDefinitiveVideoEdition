@@ -57,7 +57,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
     ]
 }
 
-/// Whether a media item is camera raw footage Open Definitive Editor develops.
+/// Whether a media item is camera raw footage Open Definitive Video Editor develops.
 fn is_raw(s: &Session, id: ItemId) -> bool {
     s.project.item(id).and_then(|i| i.as_media()).is_some_and(|m| openeditor_media::still::dng::is_camera_raw(&m.info))
 }
@@ -236,7 +236,7 @@ fn describe(s: &Session, id: ItemId) -> Result<Value> {
             "codec": codec,
             "container": m.info.container,
             "settings": null,
-            "message": format!("{what} has no source settings in Open Definitive Editor. Source settings apply to camera raw formats; Open Definitive Editor develops DNG and CinemaDNG (folders of DNG frames and MXF). R3D, ARRIRAW, BRAW and ProRes RAW are not decoded."),
+            "message": format!("{what} has no source settings in Open Definitive Video Editor. Source settings apply to camera raw formats; Open Definitive Video Editor develops DNG and CinemaDNG (folders of DNG frames and MXF). R3D, ARRIRAW, BRAW and ProRes RAW are not decoded."),
         }));
     }
     let pixel_format = m.info.video.as_ref().map(|v| v.pixel_format.clone()).unwrap_or_default();

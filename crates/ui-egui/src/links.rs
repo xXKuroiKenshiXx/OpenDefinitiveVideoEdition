@@ -1,6 +1,6 @@
 //! Community and project links (Help menu, About dialog, header Discord button, Home screen).
 //!
-//! Open Definitive Editor is part of the ArtCraft family: the community lives on the ArtCraft Discord, every
+//! Open Definitive Video Editor is part of the ArtCraft family: the community lives on the ArtCraft Discord, every
 //! app has a page on the ArtCraft website and a public GitHub repository.
 
 use std::sync::Arc;
@@ -14,15 +14,15 @@ use craft::ui::runtime::open::{OpenRequest, request_open, run as run_open};
 use craft::ui::sections::{DialogRole, FooterButton};
 use craft::ui::text::SelectableText;
 
-/// Open Definitive Editor's source repository.
-pub const GITHUB: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition";
-/// New issue on Open Definitive Editor's repository.
-pub const ISSUES: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition/issues";
+/// Open Definitive Video Editor's source repository.
+pub const GITHUB: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition";
+/// New issue on Open Definitive Video Editor's repository.
+pub const ISSUES: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition/issues";
 /// The Lined Script guide, which the Lined Script's help opens.
-pub const LINED_SCRIPT_HELP: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition/blob/main/docs/lined-script.md";
+pub const LINED_SCRIPT_HELP: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition/blob/main/docs/lined-script.md";
 
 /// (command id, label, url) for every link, in menu order.
-pub const ALL: [(&str, &str, &str); 2] = [("help.github", "Open Definitive Editor on GitHub", GITHUB), ("help.reportIssue", "Report an Issue…", ISSUES)];
+pub const ALL: [(&str, &str, &str); 2] = [("help.github", "Open Definitive Video Editor on GitHub", GITHUB), ("help.reportIssue", "Report an Issue…", ISSUES)];
 
 /// A link the web browser couldn't open (`ui.failedLink`): the address and the reason.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -37,7 +37,7 @@ pub fn url_for(command: &str) -> Option<&'static str> {
 }
 
 /// What a Help menu item does, shown when the pointer rests on it: just the address a link opens
-/// in the web browser, or what an item that stays inside Open Definitive Editor does.
+/// in the web browser, or what an item that stays inside Open Definitive Video Editor does.
 pub fn menu_hint(command: &str) -> Option<String> {
     let url = if command == "help.openeditorHelp" { Some(crate::panels::keyboard::HELP_URL) } else { url_for(command) };
     if let Some(url) = url {
@@ -48,8 +48,8 @@ pub fn menu_hint(command: &str) -> Option<String> {
             "help.revealLogFiles" => tl!("Saves this session's log and shows it in your file manager."),
             "help.systemCompatibilityReport" => tl!("Shows a report on this computer."),
             "help.systemInfo" => tl!("Shows this computer's details to copy into a bug report."),
-            "app.about" => tl!("Shows the version, links and credits in an Open Definitive Editor window."),
-            "app.checkForUpdates" => tl!("Looks for a newer Open Definitive Editor release and offers to update."),
+            "app.about" => tl!("Shows the version, links and credits in an Open Definitive Video Editor window."),
+            "app.checkForUpdates" => tl!("Looks for a newer Open Definitive Video Editor release and offers to update."),
             _ => return None,
         }
         .to_string(),

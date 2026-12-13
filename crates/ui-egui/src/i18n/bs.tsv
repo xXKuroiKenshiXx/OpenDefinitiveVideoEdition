@@ -1,12 +1,12 @@
 @id	language.name	Bosanski
 # Bosnian (bs) catalog, Latin script, Ijekavian. Columns separated by TAB: context <TAB> source <TAB> translation
 # Empty context is a plain UI string. Escapes: \n, \t, \\; preserve placeholders and trailing …
-# Original clean-room translations from the meaning of Open Definitive Editor's English labels, using standard
+# Original clean-room translations from the meaning of Open Definitive Video Editor's English labels, using standard
 # Bosnian video-editing vocabulary (sekvenca, glava za reprodukciju, radno područje). No proprietary
 # localization resources were used. AI-assisted, not yet reviewed by a native speaker;
 # the wording is shared with storytold/craft-i18n (locales/bs/openeditor.tsv and common.tsv).
 
-	About Open Definitive Editor	O Open Definitive Editoru
+	About Open Definitive Video Editor	O Open Definitive Video Editoru
 	Add Audio Submix Track	Dodaj audio podmiks traku
 	Add Caption at Playhead	Dodaj titl na glavu za reprodukciju
 	Add Chapter Marker…	Dodaj marker poglavlja…
@@ -128,9 +128,9 @@
 	File	Datoteka
 	File…	Datoteka…
 	Fill frame	Ispuni kadar
-	Open Definitive Editor Help…	Pomoć za Open Definitive Editor…
-	Open Definitive Editor on GitHub	Open Definitive Editor na GitHubu
-	Open Definitive Editor on getartcraft.com	Open Definitive Editor na getartcraft.com
+	Open Definitive Video Editor Help…	Pomoć za Open Definitive Video Editor…
+	Open Definitive Video Editor on GitHub	Open Definitive Video Editor na GitHubu
+	Open Definitive Video Editor on getartcraft.com	Open Definitive Video Editor na getartcraft.com
 	Find Next	Pronađi sljedeće
 	Find…	Pronađi…
 	Fit	Uklopi
@@ -299,7 +299,7 @@
 	Select Previous Graphic	Odaberi prethodnu grafiku
 	Select Previous Layer	Odaberi prethodni sloj
 	Selection Follows Playhead	Odabir prati glavu za reprodukciju
-	Selection as Open Definitive Editor Project…	Odabir kao Open Definitive Editor projekat…
+	Selection as Open Definitive Video Editor Project…	Odabir kao Open Definitive Video Editor projekat…
 	Selection…	Odabir…
 	Send Backward	Pomakni nazad
 	Send to Back	Postavi na dno
@@ -372,7 +372,7 @@
 	FCPXML…	FCPXML…
 	Final Cut Pro XML…	Final Cut Pro XML…
 	General…	Općenito…
-	Hide Open Definitive Editor	Sakrij Open Definitive Editor
+	Hide Open Definitive Video Editor	Sakrij Open Definitive Video Editor
 	Hide Others	Sakrij ostale
 	Iris	Iris
 	Magenta	Magenta
@@ -380,7 +380,7 @@
 	OMF…	OMF…
 	OpenTimelineIO…	OpenTimelineIO…
 	Proxy	Proksi
-	Quit Open Definitive Editor	Zatvori Open Definitive Editor
+	Quit Open Definitive Video Editor	Zatvori Open Definitive Video Editor
 	Save Changes to this Workspace	Sačuvaj promjene u ovom radnom prostoru
 	Save as New Workspace…	Sačuvaj kao novi radni prostor…
 	Refresh Changed Media	Osvježi promijenjene medije
@@ -458,8 +458,8 @@
 	No background jobs.	Nema pozadinskih zadataka.
 	Recover Unsaved Changes	Oporavi nesačuvane promjene
 	Untitled	Bez naslova
-	Open Definitive Editor was closed while “{name}” had unsaved changes.	Open Definitive Editor je zatvoren dok je „{name}” imao nesačuvane promjene.
-	Open Definitive Editor quit unexpectedly while “{name}” had unsaved changes.	Open Definitive Editor se neočekivano zatvorio dok je „{name}” imao nesačuvane promjene.
+	Open Definitive Video Editor was closed while “{name}” had unsaved changes.	Open Definitive Video Editor je zatvoren dok je „{name}” imao nesačuvane promjene.
+	Open Definitive Video Editor quit unexpectedly while “{name}” had unsaved changes.	Open Definitive Video Editor se neočekivano zatvorio dok je „{name}” imao nesačuvane promjene.
 	Recover unsaved changes from {when}?	Oporaviti nesačuvane promjene od {when}?
 	The project had not been saved yet.	Projekat još nije bio sačuvan.
 	{n} sessions have unsaved changes:	Sesije s nesačuvanim promjenama: {n}
@@ -986,7 +986,7 @@
 	Font family	Porodica fonta
 	Label Colors	Boje oznaka
 	Decoded frames held for the monitors and thumbnails: {used} of {budget}.	Dekodirane sličice zadržane za monitore i sličice: {used} od {budget}.
-	Open Definitive Editor keeps the rest of the RAM free for other applications.	Open Definitive Editor ostavlja ostatak RAM-a slobodnim za druge aplikacije.
+	Open Definitive Video Editor keeps the rest of the RAM free for other applications.	Open Definitive Video Editor ostavlja ostatak RAM-a slobodnim za druge aplikacije.
 	not available in this session	nije dostupno u ovoj sesiji
 	Currently: {loc} — {files} file(s), {size}	Trenutno: {loc} — datoteka: {files}, {size}
 	 ({ch} output channels)	 ({ch} izlaznih kanala)
@@ -1098,7 +1098,7 @@
 	Video Frame	Video sličica
 	Pin To	Prikvači uz
 	Pinned Edges	Prikvačene ivice
-	Open Definitive Editor Graphics Template	Grafički predložak Open Definitive Editora
+	Open Definitive Video Editor Graphics Template	Grafički predložak Open Definitive Video Editora
 	{n} Font	{n} font
 	{n} Size	{n} veličina
 	{n} Color	{n} boja
@@ -1108,7 +1108,7 @@
 	Export As Motion Graphics Template	Izvezi kao predložak animirane grafike
 	Category:	Kategorija:
 	Editable properties:	Svojstva koja se mogu uređivati:
-	Saved as an Open Definitive Editor graphics template (.fcgt) in your templates folder.	Sačuvano kao grafički predložak Open Definitive Editora (.fcgt) u vašem folderu predložaka.
+	Saved as an Open Definitive Video Editor graphics template (.fcgt) in your templates folder.	Sačuvano kao grafički predložak Open Definitive Video Editora (.fcgt) u vašem folderu predložaka.
 	Exported graphics template to {path}	Grafički predložak izvezen u {path}
 	Replace Fonts in Projects	Zamijeni fontove u projektima
 	Fonts used in the project:	Fontovi korišteni u projektu:
@@ -1477,7 +1477,7 @@
 	Center of Sphere	Središte sfere
 	Cents	Centi
 	Change to Color	Promijeni u boju
-	Changes are copied in the background a moment after each edit. If Open Definitive Editor quits unexpectedly, they are offered the next time it starts.	Promjene se kopiraju u pozadini trenutak nakon svake izmjene. Ako se Open Definitive Editor neočekivano zatvori, nude se pri sljedećem pokretanju.
+	Changes are copied in the background a moment after each edit. If Open Definitive Video Editor quits unexpectedly, they are offered the next time it starts.	Promjene se kopiraju u pozadini trenutak nakon svake izmjene. Ako se Open Definitive Video Editor neočekivano zatvori, nude se pri sljedećem pokretanju.
 	Channel	Kanal
 	Channel Blur	Zamućenje kanala
 	Channel Mix	Miks kanala
@@ -1848,7 +1848,7 @@
 	Hard Limiter	Tvrdi limiter
 	Hard Mix	Tvrdo miješanje
 	Hardware decoding	Hardversko dekodiranje
-	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and Open Definitive Editor's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	Hardversko dekodiranje: Automatski koristi video dekoder sistema (VideoToolbox na macOS-u, Media Foundation na Windowsu, VA-API ili NVDEC za H.264 i HEVC na Linuxu) za tokove koje podržava, an Open Definitive Editorov vlastiti dekoder za sve ostalo ili ako hardver zakaže. Mediji koji su već otvoreni zadržavaju svoj dekoder dok se ponovo ne otvore.
+	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and Open Definitive Video Editor's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	Hardversko dekodiranje: Automatski koristi video dekoder sistema (VideoToolbox na macOS-u, Media Foundation na Windowsu, VA-API ili NVDEC za H.264 i HEVC na Linuxu) za tokove koje podržava, an Open Definitive Video Editorov vlastiti dekoder za sve ostalo ili ako hardver zakaže. Mediji koji su već otvoreni zadržavaju svoj dekoder dok se ponovo ne otvore.
 	Head Size	Veličina glave
 	Heart	Srce
 	Height	Visina
@@ -2120,7 +2120,7 @@
 	Night	Noć
 	No Motion	Bez pokreta
 	No Scroll	Bez pomjeranja
-	No plugins are installed. Changes will take effect the next time you start Open Definitive Editor.	Nema instaliranih dodataka. Promjene će stupiti na snagu pri sljedećem pokretanju Open Definitive Editora.
+	No plugins are installed. Changes will take effect the next time you start Open Definitive Video Editor.	Nema instaliranih dodataka. Promjene će stupiti na snagu pri sljedećem pokretanju Open Definitive Video Editora.
 	Noise	Šum
 	Noise & Grain	Šum i zrno
 	Noise (Legacy)	Šum (naslijeđeno)
@@ -2551,7 +2551,7 @@
 	Template Properties	Svojstva predloška
 	Text Animator	Animator teksta
 	Text Color	Boja teksta
-	The media cache holds render previews of unsaved projects and other files Open Definitive Editor can recreate. Deleting them is always safe; Open Definitive Editor rebuilds them as needed.	Keš medija sadrži preglede iscrtavanja nesačuvanih projekata i druge datoteke koje Open Definitive Editor može ponovo kreirati. Njihovo brisanje je uvijek sigurno; Open Definitive Editor ih ponovo gradi po potrebi.
+	The media cache holds render previews of unsaved projects and other files Open Definitive Video Editor can recreate. Deleting them is always safe; Open Definitive Video Editor rebuilds them as needed.	Keš medija sadrži preglede iscrtavanja nesačuvanih projekata i druge datoteke koje Open Definitive Video Editor može ponovo kreirati. Njihovo brisanje je uvijek sigurno; Open Definitive Video Editor ih ponovo gradi po potrebi.
 	Thickness	Debljina
 	Tile Gradient	Popločaj gradijent
 	Tilt	Nagib
@@ -2748,7 +2748,7 @@
 	System Compatibility Report	Izvještaj o kompatibilnosti sistema
 	no GPU adapter: the CPU compositor is used	nema GPU adaptera: koristi se CPU kompozitor
 	Avid Log Exchange	Avid Log Exchange
-	Open Definitive Editor Project	Open Definitive Editor projekat
+	Open Definitive Video Editor Project	Open Definitive Video Editor projekat
 	{name} Selection.fcproj	{name} odabir.fcproj
 	{name} (Simplified)	{name} (pojednostavljeno)
 	Find in:	Pronađi u:
@@ -2888,7 +2888,7 @@
 	Start Queue	Pokreni red
 	Stop	Zaustavi
 	Clear Finished	Očisti završene
-	Not supported by Open Definitive Editor's encoders yet	Open Definitive Editorovi koderi to još ne podržavaju
+	Not supported by Open Definitive Video Editor's encoders yet	Open Definitive Video Editorovi koderi to još ne podržavaju
 	Sequence name	Naziv sekvence
 	Folder	Folder
 	Preset	Unaprijed postavljeno
@@ -2978,7 +2978,7 @@
 	Drag a clip to slide it between its neighbours.	Prevucite klip da ga kližete između susjednih.
 	Drag to scroll the timeline.	Prevucite za pomjeranje vremenske linije.
 	Click to zoom in; Opt-click to zoom out.	Kliknite za uvećanje; Opt-klik za umanjenje.
-	Open Definitive Editor hit an error	Open Definitive Editor je naišao na grešku
+	Open Definitive Video Editor hit an error	Open Definitive Video Editor je naišao na grešku
 	Details: {path}	Detalji: {path}
 	Opened {url}	Otvoreno: {url}
 	(empty)	(prazno)
@@ -3541,8 +3541,8 @@
 	Composite in Linear Color	Kompozit u linearnoj boji
 	Auto Tone Map Media (HDR and log into SDR)	Automatsko tonsko mapiranje medija (HDR i log u SDR)
 	Configure…	Podesi…
-	Not supported in Open Definitive Editor yet	Još nije podržano u Open Definitive Editoru
-	Open Definitive Editor always composites in linear light	Open Definitive Editor uvijek kompozitira u linearnom svjetlu
+	Not supported in Open Definitive Video Editor yet	Još nije podržano u Open Definitive Video Editoru
+	Open Definitive Video Editor always composites in linear light	Open Definitive Video Editor uvijek kompozitira u linearnom svjetlu
 	Loop marked range	Ponavljaj označeni raspon
 	Play Source	Reprodukuj izvor
 	Source Play/Stop	Reprodukuj/zaustavi izvor
@@ -3600,7 +3600,7 @@
 	Opens in your web browser: {url}	Otvara se u vašem web pregledniku: {url}
 	Saves this session's log and shows it in your file manager.	Čuva zapisnik ove sesije i prikazuje ga u upravitelju datoteka.
 	Shows a report on this computer.	Prikazuje izvještaj o ovom računaru.
-	Shows the version, community links and credits in an Open Definitive Editor window.	Prikazuje verziju, veze zajednice i zasluge u Open Definitive Editor prozoru.
+	Shows the version, community links and credits in an Open Definitive Video Editor window.	Prikazuje verziju, veze zajednice i zasluge u Open Definitive Video Editor prozoru.
 	Couldn't open your web browser	Nije moguće otvoriti vaš web preglednik
 	Open this address in your browser yourself:	Sami otvorite ovu adresu u svom pregledniku:
 	The control server is disabled: OPENEDITOR_CONTROL_TOKEN must contain 64 random hex characters (see docs/control-protocol.md)	Kontrolni server je onemogućen: OPENEDITOR_CONTROL_TOKEN mora sadržavati 64 nasumična heksadecimalna znaka (pogledajte docs/control-protocol.md)
@@ -3619,9 +3619,9 @@
 	No text graphics in this sequence. Add text with the Type tool.	U ovoj sekvenci nema tekstualnih grafika. Dodajte tekst alatom za tekst.
 	No matching text.	Nema odgovarajućeg teksta.
 	Set Playhead	Postavi glavu za reprodukciju
-	H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and Open Definitive Editor has no software H.265 encoder yet. Choose H.264 or ProRes instead.	H.265 (HEVC) zahtijeva hardverski enkoder (NVENC na NVIDIA GPU-ovima, VideoToolbox na macOS-u); na ovom računaru nije pronađen nijedan, an Open Definitive Editor još nema softverski H.265 enkoder. Umjesto toga odaberite H.264 ili ProRes.
-	AV1 needs a hardware encoder; none was found on this machine, and Open Definitive Editor has no software AV1 encoder yet.	AV1 zahtijeva hardverski enkoder; na ovom računaru nije pronađen nijedan, an Open Definitive Editor još nema softverski AV1 enkoder.
-	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API for H.264 and HEVC on Linux) for the streams it supports, and Open Definitive Editor's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	Hardversko dekodiranje: Automatski koristi video dekoder sistema (VideoToolbox na macOS-u, Media Foundation na Windowsu, VA-API za H.264 i HEVC na Linuxu) za tokove koje podržava, an Open Definitive Editorov vlastiti dekoder za sve ostalo ili ako hardver zakaže. Mediji koji su već otvoreni zadržavaju svoj dekoder dok se ponovo ne otvore.
+	H.265 (HEVC) needs a hardware encoder (NVENC on NVIDIA GPUs, VideoToolbox on macOS); none was found on this machine, and Open Definitive Video Editor has no software H.265 encoder yet. Choose H.264 or ProRes instead.	H.265 (HEVC) zahtijeva hardverski enkoder (NVENC na NVIDIA GPU-ovima, VideoToolbox na macOS-u); na ovom računaru nije pronađen nijedan, an Open Definitive Video Editor još nema softverski H.265 enkoder. Umjesto toga odaberite H.264 ili ProRes.
+	AV1 needs a hardware encoder; none was found on this machine, and Open Definitive Video Editor has no software AV1 encoder yet.	AV1 zahtijeva hardverski enkoder; na ovom računaru nije pronađen nijedan, an Open Definitive Video Editor još nema softverski AV1 enkoder.
+	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API for H.264 and HEVC on Linux) for the streams it supports, and Open Definitive Video Editor's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	Hardversko dekodiranje: Automatski koristi video dekoder sistema (VideoToolbox na macOS-u, Media Foundation na Windowsu, VA-API za H.264 i HEVC na Linuxu) za tokove koje podržava, an Open Definitive Video Editorov vlastiti dekoder za sve ostalo ili ako hardver zakaže. Mediji koji su već otvoreni zadržavaju svoj dekoder dok se ponovo ne otvore.
 	1/2	1/2
 	Audio Names	Nazivi zvuka
 	Audio output failed: playing without sound (check Settings ▸ Audio Hardware)	Audio izlaz nije uspio: reprodukcija bez zvuka (provjerite Postavke ▸ Audio hardver)
@@ -3640,13 +3640,13 @@
 	Edit Marker…	Uredi marker…
 	End at Cut	Završi na rezu
 	Enter a positive duration within the supported speed range.	Unesite pozitivno trajanje unutar podržanog raspona brzine.
-	Open Definitive Editor Updates	Open Definitive Editor ažuriranja
-	Open Definitive Editor {version} is currently the newest version available.	Open Definitive Editor {version} je trenutno najnovija dostupna verzija.
+	Open Definitive Video Editor Updates	Open Definitive Video Editor ažuriranja
+	Open Definitive Video Editor {version} is currently the newest version available.	Open Definitive Video Editor {version} je trenutno najnovija dostupna verzija.
 	Flash Cue Point	Flash tačka znaka
 	In:	Ulaz:
 	Invalid duration: {error}	Nevažeće trajanje: {error}
 	Keep Existing Settings	Zadrži postojeće postavke
-	Looks for a newer Open Definitive Editor release and offers to update.	Traži noviju verziju Open Definitive Editora i nudi ažuriranje.
+	Looks for a newer Open Definitive Video Editor release and offers to update.	Traži noviju verziju Open Definitive Video Editora i nudi ažuriranje.
 	Marker Color:	Boja markera:
 	Options:	Opcije:
 	Replace	Zamijeni

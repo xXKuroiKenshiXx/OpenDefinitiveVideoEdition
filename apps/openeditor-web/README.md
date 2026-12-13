@@ -1,6 +1,6 @@
 # openeditor-web
 
-Open Definitive Editor in the browser (wasm32): the engine and egui UI on eframe's web runner, with browser
+Open Definitive Video Editor in the browser (wasm32): the engine and egui UI on eframe's web runner, with browser
 implementations of the host services (Blob media reads, downloads, OPFS auto-save and recovery,
 WebAudio output, WebCodecs decoding) and the `window.openeditor` agent API.
 

@@ -16,7 +16,7 @@ use craft::ui::buttons::{ActiveLook, LinkLook, PushButtonLook, SwitchTones, Text
 use craft::ui::choice::ChoiceLook;
 use craft::ui::contract::{FormControls, HeadCaptionColon, UncaptionedRows};
 use craft::ui::controls::disclosure::DropdownArrow;
-use craft::ui::dialog::{DialogHeaderLook, DialogTitleAlign, PromptLook, RevertAnswerLook, SaveQuestionLook};
+use craft::ui::dialog::{DialogHeaderLook, DialogTitleAlign, PromptLook, RevertAnswerLook};
 use craft::ui::fonts::{EmbeddedFace, Family, FontRef, I18nScripts, SEMIBOLD, UiFonts};
 use craft::ui::list::{ChosenOption, CommandHighlight};
 use craft::ui::menu::{ContextMenuShortcuts, MenuIcons, ValueMark};
@@ -36,12 +36,12 @@ use serde::Deserialize as _;
 
 use crate::OpenEditorApp;
 
-/// Open Definitive Editor's id in a theme's per-app pins (`apps.openeditor`).
+/// Open Definitive Video Editor's id in a theme's per-app pins (`apps.openeditor`).
 pub const APP_ID: &str = "openeditor";
 
-/// The suite theme Open Definitive Editor's Darkest look pins: Open Definitive Editor Dark.
+/// The suite theme Open Definitive Video Editor's Darkest look pins: Open Definitive Video Editor Dark.
 const STUDIO: &str = "craft.studio";
-/// The suite theme Open Definitive Editor's Dark (Medium) and Light looks pin.
+/// The suite theme Open Definitive Video Editor's Dark (Medium) and Light looks pin.
 const PRO: &str = "craft.pro";
 
 /// The egui family the medium-weight labels draw with.
@@ -71,7 +71,7 @@ fn theme_id(id: &str) -> ThemeId {
     ThemeId::parse(id).unwrap_or_else(|_| ThemeId::suite_default())
 }
 
-/// What Open Definitive Editor shows for every field the suite has not chosen: Open Definitive Editor Dark in dark mode,
+/// What Open Definitive Video Editor shows for every field the suite has not chosen: Open Definitive Video Editor Dark in dark mode,
 /// the light look in light mode, dark mode, the compact sizes and the creative component set (the
 /// defaults of the old `darkTheme`, `lightTheme` and `appearanceMode`).
 fn defaults() -> AppDefaults {
@@ -85,10 +85,10 @@ fn defaults() -> AppDefaults {
 }
 
 /// The root environment for the suite store's accepted selection, the system's appearance and the
-/// saved highlight colour (`appearance.highlightColor`): the chosen fields over Open Definitive Editor's
+/// saved highlight colour (`appearance.highlightColor`): the chosen fields over Open Definitive Video Editor's
 /// defaults, the theme of the mode shown (a `System` mode with no answer from the OS shows light,
 /// as `RootEnv::resolved_for` resolves it), the highlight as the accent ([`accent`]), the app's
-/// sizes, held shortcut keys that repeat, Open Definitive Editor's document tabs (the Timeline's sequence
+/// sizes, held shortcut keys that repeat, Open Definitive Video Editor's document tabs (the Timeline's sequence
 /// tabs): labels on the panel surface, the shown one underlined, as production drew them, and
 /// number fields that write their step's decimals in full ("0.0", "1.00"), and marker flags whose
 /// names show in their tooltips, as production did.
@@ -193,7 +193,7 @@ pub fn root_env(selection: &Accepted, system: &SystemState, highlight: &str) -> 
     // Production's inspectors with nothing selected show only their quiet message in the middle, with no header.
     env.values.set(InspectorEmptyLook::Caption);
     // An icon toggle or a segment that is on shows the pressed fill with its glyph in the text colour, as most of
-    // Open Definitive Editor's toggles and switchers did.
+    // Open Definitive Video Editor's toggles and switchers did.
     env.values.set(ActiveLook::Pressed);
     // A toggle with a text label that is on (a pinned edge, Comparison View) is a solid accent tile with its label in
     // the ink that reads on it, and its label alone while off, as production's labelled toggles were.
@@ -230,7 +230,7 @@ pub fn root_env(selection: &Accepted, system: &SystemState, highlight: &str) -> 
     env.values.set(MenuIcons::Hidden);
     // A value menu marks its current value with the chosen option's fill and no glyph, as production's did.
     env.values.set(ValueMark::Fill);
-    // Open Definitive Editor's panels, windows and wells take the theme's colours: egui's own style follows the theme.
+    // Open Definitive Video Editor's panels, windows and wells take the theme's colours: egui's own style follows the theme.
     env.values.set(craft::ui::runtime::egui::style::EguiStyle::Theme);
     // A focused part takes Delete only when it declares it, so Delete after a click on a timeline clip stays the app's command.
     env.values.set(craft::ui::runtime::focus::DeleteRouting::Declared);
@@ -242,8 +242,6 @@ pub fn root_env(selection: &Accepted, system: &SystemState, highlight: &str) -> 
     env.values.set(SectionHeaderLook::Row);
     // Production's prompts were message boxes apart from its form dialogs: the title at the start, roomier, wider.
     env.values.set(PromptLook::Message);
-    // Its save question (Save Project) was one of its form dialogs, the title on the centre (row 1582).
-    env.values.set(SaveQuestionLook::Dialog);
     // Its Revert question was a plain No beside an accented Yes, with nothing focused (row 1840).
     env.values.set(RevertAnswerLook::Accent);
     // A drag-opened tool flyout stays open when the press is released away from it, as production's.
@@ -388,7 +386,7 @@ pub fn covers_language(ctx: &egui::Context, code: &str) -> bool {
     craft::ui::fonts::covers_language(ctx, code, true)
 }
 
-/// The Color Themes Open Definitive Editor offers, in menu order: the `view.theme.<suffix>` command suffix, the
+/// The Color Themes Open Definitive Video Editor offers, in menu order: the `view.theme.<suffix>` command suffix, the
 /// saved name (`appearance.darkTheme`, `appearance.lightTheme`, `appearance.favoriteThemes`) and the
 /// English label. View ▸ Appearance and Settings ▸ Appearance list this table; [`theme_for`] gives
 /// each name's suite theme and mode.
@@ -561,7 +559,7 @@ mod tests {
         assert_eq!(saved_theme_name("sepia"), None);
     }
 
-    /// A build without craft-fonts still leads every family with Open Definitive Editor's own face.
+    /// A build without craft-fonts still leads every family with Open Definitive Video Editor's own face.
     #[test]
     fn works_without_craft_fonts() {
         let stack = fonts_with(&I18nScripts, "en", &[]).system_fonts(SystemFonts::Off).stack();
@@ -667,10 +665,10 @@ mod tests {
         assert!(sizes.as_ref().is_ok_and(|s| !s.is_empty()), "{sizes:?}");
     }
 
-    /// The tokens of `theme` in `mode` with Open Definitive Editor's pins, resolved as the window resolves them.
+    /// The tokens of `theme` in `mode` with Open Definitive Video Editor's pins, resolved as the window resolves them.
     fn tokens(theme: &str, mode: Mode) -> craft::theme::Tokens {
         use craft::theme::{AppId, Appearance, Contrast, TextSize, builtins, resolve};
-        let app = AppId::parse(APP_ID).expect("Open Definitive Editor's app id has the id form");
+        let app = AppId::parse(APP_ID).expect("Open Definitive Video Editor's app id has the id form");
         let themes = builtins();
         let system = craft::ui::runtime::env::system_appearance(&egui::Context::default());
         let env = root_env(&chosen(theme, mode), &system, DEFAULT_HIGHLIGHT);
@@ -690,7 +688,7 @@ mod tests {
     }
 
     /// The Light look's chrome, lanes, wells and pressed fills are lighter than both dark looks', and
-    /// on Light the grips and icons stay darker than the wells and pressed fills they sit on: Open Definitive Editor's
+    /// on Light the grips and icons stay darker than the wells and pressed fills they sit on: Open Definitive Video Editor's
     /// pins in the suite themes, resolved as the window resolves them.
     #[test]
     fn light_theme_has_light_chrome_and_plot_surfaces() {

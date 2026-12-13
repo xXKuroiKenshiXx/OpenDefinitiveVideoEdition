@@ -45,9 +45,9 @@ pub fn speech_available() -> bool {
     asr::available()
 }
 
-/// A recogniser's transcript as Open Definitive Editor saves it. craft-asr's [`asr::Transcript`] has the same
-/// fields and serialized form as [`Transcript`]; Open Definitive Editor keeps its own type for the project file
-/// and its Open Definitive Editor-only lookups, and converts here, where a [`Transcriber`] hands one over.
+/// A recogniser's transcript as Open Definitive Video Editor saves it. craft-asr's [`asr::Transcript`] has the same
+/// fields and serialized form as [`Transcript`]; Open Definitive Video Editor keeps its own type for the project file
+/// and its Open Definitive Video Editor-only lookups, and converts here, where a [`Transcriber`] hands one over.
 pub fn from_asr(t: asr::Transcript) -> Transcript {
     use openeditor_project::transcript::{Speaker, Word};
     Transcript {

@@ -1,6 +1,6 @@
 # openeditor-codecs
 
-The L2 container and codec hub connects media sources to Open Definitive Editor's software and registered
+The L2 container and codec hub connects media sources to Open Definitive Video Editor's software and registered
 hardware decoders. It provides container openers, GOP-aware video seeking, packet audio decoding
 and standalone audio imports. See the crate-level API documentation in `src/lib.rs` and
 [`docs/architecture.md`](../../docs/architecture.md) for the source and decoder interfaces.

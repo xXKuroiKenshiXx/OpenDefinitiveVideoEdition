@@ -1,5 +1,5 @@
 #!/bin/sh
-# The Open Definitive Editor Nightly launcher for the Arch handoff (packaging/linux/nightly-arch-tar.sh): the
+# The Open Definitive Video Editor Nightly launcher for the Arch handoff (packaging/linux/nightly-arch-tar.sh): the
 # real GUI stays in .openeditor-nightly/, and this starts it with the Launcher's private profile,
 # as every other Nightly package does.
 set -eu

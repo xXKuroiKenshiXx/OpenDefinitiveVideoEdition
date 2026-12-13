@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build, sign and package Open Definitive Editor for Windows.
+  Build, sign and package Open Definitive Video Editor for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
@@ -61,7 +61,7 @@ if (-not $Nightly) {
   if (-not $env:OPENEDITOR_BUILD_DATE) { $env:OPENEDITOR_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') }
 }
 
-Write-Output "Open Definitive Editor $Version for Windows $Arch ($Target)"
+Write-Output "Open Definitive Video Editor $Version for Windows $Arch ($Target)"
 
 if ($Nightly) {
   & (Join-Path $PSScriptRoot 'nightly.ps1') -Arch $Arch -Version $Version -Target $Target -TargetDir $TargetDir -Dist $Dist -SkipBuild:$SkipBuild -BuildOnly:$BuildOnly
@@ -101,7 +101,7 @@ foreach ($check in @(@('openeditor.exe', 2), @('openeditor-cli.exe', 3))) {
   if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
   Write-Output "ok $($check[0]): $Arch, PE subsystem $($h.Subsystem)"
 }
-if ((Get-Item -LiteralPath (Join-Path $Bin 'openeditor.exe')).VersionInfo.ProductName -eq 'Open Definitive Editor Nightly') {
+if ((Get-Item -LiteralPath (Join-Path $Bin 'openeditor.exe')).VersionInfo.ProductName -eq 'Open Definitive Video Editor Nightly') {
   throw 'a nightly executable cannot be packaged as stable'
 }
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
@@ -146,10 +146,10 @@ $Portable = Join-Path $TargetDir "windows-package\openeditor-$Version-windows-$A
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe') $Portable
-# The marker that makes Open Definitive Editor keep its data in .\data next to the exe instead of %APPDATA% (#139).
+# The marker that makes Open Definitive Video Editor keep its data in .\data next to the exe instead of %APPDATA% (#139).
 Set-Content -Encoding ascii -Path (Join-Path $Portable 'portable.txt') -Value @(
-  'Open Definitive Editor portable: preferences, presets, logs and crash recovery are kept in the data folder',
-  'next to openeditor.exe. Delete this file to use %APPDATA%\Open Definitive Editor instead.'
+  'Open Definitive Video Editor portable: preferences, presets, logs and crash recovery are kept in the data folder',
+  'next to openeditor.exe. Delete this file to use %APPDATA%\Open Definitive Video Editor instead.'
 )
 foreach ($f in 'README.md', 'LICENSE', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE') {
   $p = Join-Path $Root $f

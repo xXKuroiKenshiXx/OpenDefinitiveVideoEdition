@@ -1,9 +1,9 @@
 # Agents
 
-Open Definitive Editor is built to be driven by AI agents, and largely built by them. Part 1 covers using
-Open Definitive Editor from an agent. Part 2 covers developing Open Definitive Editor as an agent.
+Open Definitive Video Editor is built to be driven by AI agents, and largely built by them. Part 1 covers using
+Open Definitive Video Editor from an agent. Part 2 covers developing Open Definitive Video Editor as an agent.
 
-# Part 1: driving Open Definitive Editor
+# Part 1: driving Open Definitive Video Editor
 
 ## 1. MCP server
 
@@ -12,7 +12,7 @@ command, so you register the command and its arguments with the client once. It 
 
 | Mode | Command | What it drives |
 |---|---|---|
-| Live | `openeditor-cli mcp` | the open Open Definitive Editor window while agents are on in Open Definitive Editor; while they are on and Open Definitive Editor is closed, `--when-closed` opens it, works without a window or answers an error; while they are off, a session without a window |
+| Live | `openeditor-cli mcp` | the open Open Definitive Video Editor window while agents are on in Open Definitive Video Editor; while they are on and Open Definitive Video Editor is closed, `--when-closed` opens it, works without a window or answers an error; while they are off, a session without a window |
 | Headless | `openeditor-cli mcp --headless`, `--demo` or `--project p.fcproj` | an in-process engine session, no window |
 | Bridge (deprecated) | `openeditor-cli mcp --bridge 127.0.0.1:9886` | the running desktop app started with `openeditor --control 9886`; still works for now, prints a deprecation line |
 
@@ -22,7 +22,7 @@ flags such as `--automation-read-root` yet, so the server can read and write whe
 
 ### Setting up an MCP client
 
-**Get the CLI.** From the root of an Open Definitive Editor checkout:
+**Get the CLI.** From the root of an Open Definitive Video Editor checkout:
 
 ```sh
 cargo install --path apps/openeditor-cli --locked    # installs openeditor-cli into ~/.cargo/bin
@@ -37,13 +37,13 @@ or use a release build's `openeditor-cli` (`cargo build --release -p openeditor-
 **The open window.** The client starts plain `openeditor-cli mcp`; its configuration holds no port
 and no token.
 
-1. Turn on agents in Open Definitive Editor: Settings › AI Integrations › *Let AI agents use this window* (off by
+1. Turn on agents in Open Definitive Video Editor: Settings › AI Integrations › *Let AI agents use this window* (off by
    default; Allow Agent Control stays on), then select **OK** to save it. The open app then serves
    its agent link (below) at once, without a restart, and the page says the port agents can connect
    on. With the suite's `AI-MCP` flag the ArtCraft Launcher's switch lets agents in instead
-   (below). A Nightly Open Definitive Editor can't take agents in its window; use `mcp --headless` with it. A
-   Open Definitive Editor started with `--control` (or with `OPENEDITOR_CONTROL_PORT` set) serves only that channel
-   and publishes no connection file, so plain `mcp` can't find it: start Open Definitive Editor without
+   (below). A Nightly Open Definitive Video Editor can't take agents in its window; use `mcp --headless` with it. A
+   Open Definitive Video Editor started with `--control` (or with `OPENEDITOR_CONTROL_PORT` set) serves only that channel
+   and publishes no connection file, so plain `mcp` can't find it: start Open Definitive Video Editor without
    `--control` and with `OPENEDITOR_CONTROL_PORT` unset, or use the bridge (below). Control Port picks the port;
    0 is any free one, published for `mcp` to find.
 2. Register the command with your MCP client, for example:
@@ -52,10 +52,10 @@ and no token.
    { "mcpServers": { "openeditor": { "command": "/abs/path/to/openeditor-cli", "args": ["mcp"] } } }
    ```
 
-3. Use Open Definitive Editor as usual. Each tool call finds the window by itself through
-   `agent-connection.json`, so Open Definitive Editor may start, quit or move to another port while the client
-   stays connected. What happens while Open Definitive Editor is closed: `--when-closed` (below). A session that
-   went headless (Open Definitive Editor closed and the closed-app choice set to work without a window, or agents
+3. Use Open Definitive Video Editor as usual. Each tool call finds the window by itself through
+   `agent-connection.json`, so Open Definitive Video Editor may start, quit or move to another port while the client
+   stays connected. What happens while Open Definitive Video Editor is closed: `--when-closed` (below). A session that
+   went headless (Open Definitive Video Editor closed and the closed-app choice set to work without a window, or agents
    off) stays headless after the window opens: restart the MCP server in your client to reach the
    window.
 
@@ -64,7 +64,7 @@ on both sides ([control-protocol.md](control-protocol.md#desktop-control-channel
 now; it is deprecated.
 
 **Without a window.** The client starts `openeditor-cli mcp --headless` (or `--demo`, or
-`--project /abs/path/p.fcproj`): an engine session of its own, no Open Definitive Editor window needed.
+`--project /abs/path/p.fcproj`): an engine session of its own, no Open Definitive Video Editor window needed.
 
 ```json
 { "mcpServers": { "openeditor-headless": { "command": "/abs/path/to/openeditor-cli", "args": ["mcp", "--headless"] } } }
@@ -77,17 +77,17 @@ those files.
 
 ### Agents in the open window
 
-- Who lets agents in: Open Definitive Editor's own Settings › AI Integrations › *Let AI agents use this window*
+- Who lets agents in: Open Definitive Video Editor's own Settings › AI Integrations › *Let AI agents use this window*
   (`integrations.connectAgents`, off by default, also in a preferences file saved before it existed;
   a saved Control Port alone doesn't turn it on). Allow Agent Control off keeps agents out either way. With the
   suite's `AI-MCP` flag, the ArtCraft Launcher's switch decides instead (its Settings › AI agents ›
   *Let AI agents use Craft apps*, which also writes the MCP client entries); the page then also
   shows the agent folders and the closed-app choice.
-  On macOS, leave the `AI-MCP` flag off and use Open Definitive Editor's own setting for now: the launcher lists
+  On macOS, leave the `AI-MCP` flag off and use Open Definitive Video Editor's own setting for now: the launcher lists
   no apps there today ([craft-launcher#1653](https://github.com/storytold/craft-launcher/issues/1653)),
   so with the flag on the open window never takes agents. Turn the flag on once a launcher with the
   fix ([craft-launcher#1697](https://github.com/storytold/craft-launcher/pull/1697)) is released.
-- While agents may use Open Definitive Editor, the open app serves its control channel on `127.0.0.1` for agents
+- While agents may use Open Definitive Video Editor, the open app serves its control channel on `127.0.0.1` for agents
   (Settings › AI Integrations › Control Port; 0 picks a free port) with a token kept in its data folder (`agent-token`,
   owner-only), and publishes the port, its process id and the token file in `agent-connection.json`
   beside it. When agents are turned off, the server stops and the file goes, without a restart.
@@ -95,12 +95,12 @@ those files.
 - `openeditor-cli mcp` reads that file on every tool call, so the app may start, quit or change port
   while the MCP client stays connected. It signs in with the challenge handshake: the app first
   proves it holds the token, and the token never crosses the wire.
-- While agents may use Open Definitive Editor but it is closed, Settings › AI Integrations › When Open Definitive Editor Is
-  Closed decides (`--when-closed launch|headless|error` overrides it): open Open Definitive Editor and wait for it,
+- While agents may use Open Definitive Video Editor but it is closed, Settings › AI Integrations › When Open Definitive Video Editor Is
+  Closed decides (`--when-closed launch|headless|error` overrides it): open Open Definitive Video Editor and wait for it,
   work without a window, or answer with an error that says to open it. A session that went headless
   stays headless, so the project doesn't move under the agent.
-- `agent_folders` tells the agent where to put files for Open Definitive Editor and where it saves:
-  Settings › AI Integrations' folders, else `Documents/ArtCraft/Agents/Open Definitive Editor`. Open Definitive Editor does not
+- `agent_folders` tells the agent where to put files for Open Definitive Video Editor and where it saves:
+  Settings › AI Integrations' folders, else `Documents/ArtCraft/Agents/Open Definitive Video Editor`. Open Definitive Video Editor does not
   hold agents to them yet (`"confined": false`); the folder lock is
   [#4289](https://github.com/storytold/filmcraft/pull/4289).
 - Only the person changes Settings › AI Integrations: `prefs.set` and `prefs.reset` refuse the
@@ -108,7 +108,7 @@ those files.
   puts back values that control input (`ui.click`, `ui.type`, `ui.key`) changed, so an agent can't
   turn itself on or widen its own folders.
 
-**Developing Open Definitive Editor.** The repository's `.mcp.json` registers both servers (`openeditor` = bridge,
+**Developing Open Definitive Video Editor.** The repository's `.mcp.json` registers both servers (`openeditor` = bridge,
 `openeditor-headless` = demo). Both point at `target/release/openeditor-cli`, so build it first:
 
 ```sh
@@ -153,17 +153,17 @@ The release packages ship `openeditor-cli` alongside the desktop app, so no buil
 
 | Install | CLI |
 |---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\Open Definitive Editor\openeditor-cli.exe` by default (`C:\Program Files\ArtCraft\Open Definitive Editor\openeditor-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
+| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\Open Definitive Video Editor\openeditor-cli.exe` by default (`C:\Program Files\ArtCraft\Open Definitive Video Editor\openeditor-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
 | Linux (deb, rpm) | `/usr/bin/openeditor-cli` |
-| macOS | `/Applications/Open Definitive Editor.app/Contents/MacOS/openeditor-cli` (inside the app, wherever you put it), or the separate `openeditor-cli-<version>-macos-<arch>.zip` release asset for use without the app |
+| macOS | `/Applications/Open Definitive Video Editor.app/Contents/MacOS/openeditor-cli` (inside the app, wherever you put it), or the separate `openeditor-cli-<version>-macos-<arch>.zip` release asset for use without the app |
 
 ```sh
 # Windows (PowerShell), default install folder
-claude mcp add openeditor -- "$env:LOCALAPPDATA\Programs\ArtCraft\Open Definitive Editor\openeditor-cli.exe" mcp
+claude mcp add openeditor -- "$env:LOCALAPPDATA\Programs\ArtCraft\Open Definitive Video Editor\openeditor-cli.exe" mcp
 # Linux, or macOS with the CLI unzipped onto PATH
 claude mcp add openeditor -- openeditor-cli mcp
 # macOS, the CLI inside the app
-claude mcp add openeditor -- /Applications/Open Definitive Editor.app/Contents/MacOS/openeditor-cli mcp
+claude mcp add openeditor -- /Applications/Open Definitive Video Editor.app/Contents/MacOS/openeditor-cli mcp
 ```
 
 ### Tools
@@ -198,11 +198,11 @@ and markers that touch that window; every track is still listed.
 ### Conventions
 
 The server follows a few conventions that make it predictable for agents. They are not
-Open Definitive Editor-specific: the sibling craft apps' MCP servers can follow the same ones, so an agent that has
+Open Definitive Video Editor-specific: the sibling craft apps' MCP servers can follow the same ones, so an agent that has
 driven one app can drive the others.
 
 - **Core tools.** `command_list`, `command_run`, `command_batch`, `doc_inspect` and `render_preview`
-  work in both modes. The Open Definitive Editor tools above stay as they are.
+  work in both modes. The Open Definitive Video Editor tools above stay as they are.
 - **Titles and annotations.** Every tool has a `title` and the four MCP hints (`readOnlyHint`,
   `destructiveHint`, `idempotentHint`, `openWorldHint`), so a client can let the read-only tools
   (lists, inspects, renders, screenshots) run without asking and ask before edits. When you add a
@@ -260,7 +260,7 @@ progress and stop it:
   the exit status. Frame counts here use the sequence rate, even when the export rate differs.
 - A finished export's `result` (`file.exportMedia` with `wait: true`, its job in `jobs.list`, each
   finished item of `export.queue.list` and `export.queue.add`) names the video encoder that ran in `encoder`: `"NVENC"` or `"VideoToolbox"`, or `"software"` for
-  Open Definitive Editor's own (absent for audio, image sequences and GIF). `hardwareEncoding: "auto"` asks for
+  Open Definitive Video Editor's own (absent for audio, image sequences and GIF). `hardwareEncoding: "auto"` asks for
   a hardware encoder but does not promise one: when it declines the export (two-pass VBR, HDR, MXF,
   no driver…) the software encoder runs, and `result.warnings` says so with the reason when there is
   one, e.g. `hardware encoding declined (NVENC: two-pass VBR); the software H.264 encoder ran`. The
@@ -427,10 +427,10 @@ For any UI change, look at the result:
 3. Assert on `ui.inspect`, `ui.elements` and `sequence.inspect`.
 4. Take `ui.screenshot` (the whole window and the panel you changed) and open the PNG.
 
-Screenshots you commit must follow [standards/clean-room.md](https://github.com/storytold/craft-contrib/blob/main/standards/clean-room.md): Open Definitive Editor only, openly licensed
+Screenshots you commit must follow [standards/clean-room.md](https://github.com/storytold/craft-contrib/blob/main/standards/clean-room.md): Open Definitive Video Editor only, openly licensed
 media, sidecar and `ATTRIBUTION.md` entry.
 
-# Part 2: developing Open Definitive Editor
+# Part 2: developing Open Definitive Video Editor
 
 ## 4. Orientation, in this order
 
@@ -563,7 +563,7 @@ report URL loss. Imported addresses are checked again before opening.
 `colors.addCustom {color:"#RRGGBB"}` saves a reusable project-local marker/clip swatch (maximum 64). Duplicate colors are no-ops. Palette additions are independently undoable from marker edits.
 Interchange imports fill missing names on existing swatches while preserving target names,
 even when the palette is full. Formats that cannot retain the saved palette warn about its
-loss even if none of its colors are assigned; Open Definitive Editor projects and OTIO retain it.
+loss even if none of its colors are assigned; Open Definitive Video Editor projects and OTIO retain it.
 An OTIO collection unions its timelines' saved palettes in encounter order, preserving the
 first valid name and filling missing names for retained colors. Empty later palettes do
 not clear earlier colors. Colors beyond the project's 64-entry limit produce a warning.

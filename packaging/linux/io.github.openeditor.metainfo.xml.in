@@ -5,14 +5,14 @@
   <id>io.github.openeditor</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
-  <name>Open Definitive Editor</name>
+  <name>Open Definitive Video Editor</name>
   <summary>Edit video, color and sound</summary>
   <developer id="ai.storyteller">
     <name>Learning Machines LLC</name>
   </developer>
   <description>
     <p>
-      Open Definitive Editor is a video editor. Edit video, color and sound
+      Open Definitive Video Editor is a video editor. Edit video, color and sound
     </p>
   </description>
   <launchable type="desktop-id">io.github.openeditor.desktop</launchable>

@@ -1,4 +1,4 @@
-//! The Open Definitive Editor egui frontend.
+//! The Open Definitive Video Editor egui frontend.
 //!
 //! Thin by design: all project changes go through `openeditor_engine::Session::execute`; this crate
 //! owns only presentation state ([`state::UiState`]), GPU textures, the playback clock and the
@@ -6,7 +6,7 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
-/// Open Definitive Editor as craft-update knows it, with its 128 px icon and accent colour: the update
+/// Open Definitive Video Editor as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
@@ -14,8 +14,8 @@ pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     accent: Some([0x2f, 0x6b, 0xdf]),
     // Releases come from our own repository, not FilmCraft's.
     id: "openeditor",
-    name: "Open Definitive Editor",
-    repo: "xXKuroiKenshiXx/OpenDefinitiveEdition",
+    name: "Open Definitive Video Editor",
+    repo: "xXKuroiKenshiXx/OpenDefinitiveVideoEdition",
     developer: "xXKuroiKenshiXx",
     ..craft::update::suite::FILMCRAFT
 };

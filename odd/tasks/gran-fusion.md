@@ -1,6 +1,6 @@
 # La gran fusión
 
-Objetivo: un solo programa (Open Definitive Editor) y una sola carpeta con edición, color y VFX.
+Objetivo: un solo programa (Open Definitive Video Editor) y una sola carpeta con edición, color y VFX.
 Rama `openeditor`. Pruebas con `cargo test -p <crate>`; compilación diaria con `compilar.bat`.
 
 ## Specs
@@ -14,7 +14,7 @@ Rama `openeditor`. Pruebas con `cargo test -p <crate>`; compilación diaria con 
 - **S5** «tener el Effect Craft […] en nuestro programa de Open Editor, pero no va a ser un programa aparte, va a ser
   integrar todas esas funciones», como «otro apartado» para «hacer VFX», con «todas las dependencias» en una «única
   carpeta».
-- **S6** «Open Definitive Editor podríamos usar ese nombre […] y ponerlo en todos lados».
+- **S6** «Open Definitive Video Editor podríamos usar ese nombre […] y ponerlo en todos lados».
 
 ## Estado de partida (comprobado el 2026-12-13)
 
@@ -45,7 +45,7 @@ Rama `openeditor`. Pruebas con `cargo test -p <crate>`; compilación diaria con 
 
 | ID | Specs | Tarea | Estado |
 |---|---|---|---|
-| T1 | S6 | Nombre visible Open Definitive Editor | hecho, falta compilar y probar |
+| T1 | S6 | Nombre visible Open Definitive Video Editor | hecho, falta compilar y probar |
 | T2 | S1 | Orden «marcar y cortar al ritmo» | pendiente |
 | T3 | S1 | Probar quitar pausas y muletillas con audio real | pendiente |
 | T4 | S5 | Traer EffectCraft a la carpeta y compilarlo junto | pendiente |

@@ -1,6 +1,6 @@
 # openeditor-platform
 
-OS media integration for Open Definitive Editor (layer L5): hardware video decoding through the operating
+OS media integration for Open Definitive Video Editor (layer L5): hardware video decoding through the operating
 system's codecs, behind `openeditor_codecs::VideoDecoder`, and hardware H.264 and H.265 (HEVC)
 encoding, behind `openeditor_export::VideoEncoder`. It holds OS media FFI and, on macOS, the call
 that lowers the priority of background job threads, and nothing else. It is the one crate of the
@@ -29,7 +29,7 @@ let availability = openeditor_platform::register(); // Available("VideoToolbox")
   10-bit 4:2:0 (HEVC Main 10, VP9 profile 2, AV1 main 10)
   (`media_foundation/`). A Direct3D-aware decoder MFT (Microsoft's H.264 decoder, the HEVC Video
   Extensions' decoder, or a vendor's synchronous hardware MFT) is driven at the level of single
-  access units, so there is no Source Reader and no second demuxer: the container samples Open Definitive Editor
+  access units, so there is no Source Reader and no second demuxer: the container samples Open Definitive Video Editor
   already read go in as Annex B (`annexb.rs`; parameter sets are put in front of the first sample of
   a run). The process-wide Direct3D 11 device (`D3D11_CREATE_DEVICE_VIDEO_SUPPORT`, multithread
   protected) is handed to the MFT through an `IMFDXGIDeviceManager`, which makes it decode with DXVA
@@ -59,7 +59,7 @@ let availability = openeditor_platform::register(); // Available("VideoToolbox")
     `av1_color` are shared with them). A VP9 key frame of another size or format, or an AV1 sequence
     header unlike `av1C`'s, hands the stream to the software decoder (`HybridDecoder`).
   - `mfplat.dll` is loaded at run time (`mft.rs`), not linked: Windows "N" editions without the Media
-    Feature Pack still start Open Definitive Editor, which then decodes in software.
+    Feature Pack still start Open Definitive Video Editor, which then decodes in software.
   - After a `flush` (which drains the MFT) the MFT only restarts at an IDR picture; the GOP cache
     always seeks after a flush, and a caller that continues from the middle of a GOP gets an error
     that `HybridDecoder` answers by replaying the run in software.
@@ -149,11 +149,11 @@ let availability = openeditor_platform::register(); // Available("VideoToolbox")
 
 ### Linux NVIDIA Program Monitor
 
-Start Open Definitive Editor with `OPENEDITOR_NVDEC_VULKAN=1` to enable resident 8-bit H.264
+Start Open Definitive Video Editor with `OPENEDITOR_NVDEC_VULKAN=1` to enable resident 8-bit H.264
 preview on a matching NVIDIA Vulkan device. NVDEC fills a shared GPU buffer and
 wgpu copies its luma and chroma to textures for the Program Monitor. The
 decoder reuses its transfer buffer while the frame cache owns the finished
-textures. The GPU driver and Open Definitive Editor must expose the same physical device UUID
+textures. The GPU driver and Open Definitive Video Editor must expose the same physical device UUID
 and support the external-memory and external-semaphore FD extensions and
 exportable timeline semaphores. Resident preview also needs the Default graphics
 mode and the GPU compositor: it stays off in a saved fallback mode, with

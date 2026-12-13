@@ -1,4 +1,4 @@
-//! YCbCr TIFF still adapter. Codec/colour conversion lives in craft-tiff; Open Definitive Editor
+//! YCbCr TIFF still adapter. Codec/colour conversion lives in craft-tiff; Open Definitive Video Editor
 //! retains its classic-TIFF compatibility and upright-image policy.
 use super::Raster;
 use crate::{MediaError, Result};

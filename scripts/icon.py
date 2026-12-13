@@ -3,6 +3,7 @@
 Needs Pillow. Run from the repository root:  python scripts/icon.py
 """
 
+import math
 import pathlib
 
 from PIL import Image, ImageDraw
@@ -10,45 +11,57 @@ from PIL import Image, ImageDraw
 FOLDERS = ("assets/app-icon", "apps/openeditor-web/web")
 UNIT = 512
 BACK = "#17181c"
-ACCENT = "#2f9bff"
-NIGHTLY = "#ff9f1c"
-PAPER = "#f2f4f8"
-# (x0, y0, x1, y1, colour key) clip bars under the play mark, in 512-unit coordinates.
-BARS = ((72, 340, 250, 384, "accent"), (264, 340, 440, 384, "paper"),
-        (72, 398, 180, 442, "paper"), (194, 398, 440, 442, "accent"))
-PLAY = ((188, 80), (188, 296), (372, 188))
-HEAD_X = 256
+# One colour for each initial of Open Definitive Video Editor.
+BLUE, RED, YELLOW, GREEN = "#4285f4", "#ea4335", "#fbbc05", "#34a853"
+NIGHTLY_BACK = "#3a2350"
+THICK = 46
+CELL_W, CELL_H = 164, 176
+LEFT, TOP, GAP_X, GAP_Y = 72, 62, 40, 36
 
 
-def colours(nightly):
-    return {"accent": NIGHTLY if nightly else ACCENT, "paper": PAPER}
+def arc(cx, cy, rx, ry, start, end, steps=48):
+    angles = (math.radians(start + (end - start) * i / steps) for i in range(steps + 1))
+    return [(round(cx + rx * math.cos(a), 1), round(cy + ry * math.sin(a), 1)) for a in angles]
+
+
+def shapes(back):
+    """The four letters as filled polygons, in drawing order: (points, colour)."""
+    w, h, t = CELL_W, CELL_H, THICK
+    x0, x1 = LEFT, LEFT + w + GAP_X
+    y0, y1 = TOP, TOP + h + GAP_Y
+    ring = lambda inset: arc(x0 + w / 2, y0 + h / 2, w / 2 - inset, h / 2 - inset, 0, 360)
+    bowl = lambda inset: ([(x1 + inset, y0 + inset)]
+                          + arc(x1 + w - h / 2, y0 + h / 2, h / 2 - inset, h / 2 - inset, -90, 90)
+                          + [(x1 + inset, y0 + h - inset)])
+    vee = [(x0, y1), (x0 + 52, y1), (x0 + w / 2, y1 + 110), (x0 + w - 52, y1), (x0 + w, y1),
+           (x0 + w / 2 + 30, y1 + h), (x0 + w / 2 - 30, y1 + h)]
+    mid = y1 + (h - t) / 2
+    e = [(x1, y1), (x1 + w, y1), (x1 + w, y1 + t), (x1 + t, y1 + t), (x1 + t, mid), (x1 + w - 24, mid),
+         (x1 + w - 24, mid + t), (x1 + t, mid + t), (x1 + t, y1 + h - t), (x1 + w, y1 + h - t),
+         (x1 + w, y1 + h), (x1, y1 + h)]
+    return [(ring(0), BLUE), (ring(t), back), (bowl(0), RED), (bowl(t), back), (vee, YELLOW), (e, GREEN)]
 
 
 def draw(size, nightly):
     scale = 4
     side = size * scale
     k = side / UNIT
+    back = NIGHTLY_BACK if nightly else BACK
     image = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     pen = ImageDraw.Draw(image)
-    ink = colours(nightly)
-    pen.rounded_rectangle((0, 0, side - 1, side - 1), radius=112 * k, fill=BACK)
-    pen.polygon([(x * k, y * k) for x, y in PLAY], fill=ink["accent"])
-    for x0, y0, x1, y1, colour in BARS:
-        pen.rounded_rectangle((x0 * k, y0 * k, x1 * k, y1 * k), radius=12 * k, fill=ink[colour])
-    pen.rectangle(((HEAD_X - 5) * k, 316 * k, (HEAD_X + 5) * k, 466 * k), fill=PAPER)
+    pen.rounded_rectangle((0, 0, side - 1, side - 1), radius=112 * k, fill=back)
+    for points, colour in shapes(back):
+        pen.polygon([(x * k, y * k) for x, y in points], fill=colour)
     return image.resize((size, size), Image.LANCZOS)
 
 
 def svg(nightly):
-    ink = colours(nightly)
-    points = " ".join(f"{x},{y}" for x, y in PLAY)
-    bars = "".join(
-        f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" rx="12" fill="{ink[c]}"/>'
-        for x0, y0, x1, y1, c in BARS)
+    back = NIGHTLY_BACK if nightly else BACK
+    letters = "".join(
+        f'<polygon points="{" ".join(f"{x:g},{y:g}" for x, y in points)}" fill="{colour}"/>'
+        for points, colour in shapes(back))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {UNIT} {UNIT}">'
-            f'<rect width="{UNIT}" height="{UNIT}" rx="112" fill="{BACK}"/>'
-            f'<polygon points="{points}" fill="{ink["accent"]}"/>{bars}'
-            f'<rect x="{HEAD_X - 5}" y="316" width="10" height="150" fill="{PAPER}"/></svg>\n')
+            f'<rect width="{UNIT}" height="{UNIT}" rx="112" fill="{back}"/>{letters}</svg>\n')
 
 
 def main():

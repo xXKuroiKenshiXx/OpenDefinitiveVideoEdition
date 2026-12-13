@@ -1,4 +1,4 @@
-//! Golden-image tests for Open Definitive Editor's renderer (test-only crate; the library is empty).
+//! Golden-image tests for Open Definitive Video Editor's renderer (test-only crate; the library is empty).
 //!
 //! `tests/golden.rs` builds small procedural projects (no media files), renders one frame of each
 //! through the CPU reference compositor (`openeditor-render`) and compares it with a committed PNG

@@ -1,4 +1,4 @@
-//! Conversion between Open Definitive Editor effect values and the shared timeline model.
+//! Conversion between Open Definitive Video Editor effect values and the shared timeline model.
 
 use craft_timeline::interchange as shared;
 use openeditor_project as film;
@@ -73,7 +73,7 @@ fn to_effect(effect: &film::EffectInstance) -> Result<shared::EffectInstance, se
             Ok((name.clone(), shared::Param { value: to_value(&param.value)?, keyframes }))
         })
         .collect::<Result<_, serde_json::Error>>()?;
-    // Shared OTIO emits extension fields after the shared fields; retain Open Definitive Editor's effect-only data.
+    // Shared OTIO emits extension fields after the shared fields; retain Open Definitive Video Editor's effect-only data.
     let ext = serde_json::json!({"masks": effect.masks, "post_fader": effect.post_fader, "essential": effect.essential, "layer": effect.layer, "analysis": effect.analysis});
     Ok(shared::EffectInstance { effect: effect.effect.clone(), enabled: effect.enabled, params, ext: Some(serde_json::to_string(&ext)?) })
 }
@@ -162,7 +162,7 @@ fn from_marker(marker: &shared::Marker) -> Result<film::Marker, serde_json::Erro
 }
 
 // The neutral interchange model carries only the settings common to timeline formats.
-// The complete Open Definitive Editor value is retained separately in item metadata by the adapter.
+// The complete Open Definitive Video Editor value is retained separately in item metadata by the adapter.
 fn to_settings(settings: &film::SequenceSettings) -> shared::SequenceSettings {
     shared::SequenceSettings {
         width: settings.width,
@@ -201,7 +201,7 @@ fn from_channels(channels: shared::AudioChannels) -> film::AudioChannels {
         shared::AudioChannels::Stereo => film::AudioChannels::Stereo,
         shared::AudioChannels::Surround51 => film::AudioChannels::Surround51,
         shared::AudioChannels::Adaptive => film::AudioChannels::Adaptive,
-        // Open Definitive Editor has no 7.1 track layout yet, although craft-fcproj-format's schema 22 already allows one in a
+        // Open Definitive Video Editor has no 7.1 track layout yet, although craft-fcproj-format's schema 22 already allows one in a
         // project file. Before the shared model learned it, a 7.1 layout was unknown and the track kept the default,
         // Stereo; keep that, and say so in the import report ([`report_surround71`]).
         shared::AudioChannels::Surround71 => film::AudioChannels::Stereo,
@@ -567,7 +567,7 @@ fn to_project(project: &film::Project, root: film::ItemId) -> Result<shared::Pro
     }
     Ok(out)
 }
-/// Warns about the 7.1 audio tracks of `project`: Open Definitive Editor has no 7.1 track, so each becomes a stereo track, the
+/// Warns about the 7.1 audio tracks of `project`: Open Definitive Video Editor has no 7.1 track, so each becomes a stereo track, the
 /// layout an unknown one got before.
 fn report_surround71(project: &shared::Project, report: &mut crate::Report) {
     let tracks = project
@@ -581,7 +581,7 @@ fn report_surround71(project: &shared::Project, report: &mut crate::Report) {
     if tracks > 0 {
         report.push_n(
             crate::Level::Warning,
-            "Open Definitive Editor has no 7.1 audio track: a 7.1 track was imported as a stereo track.",
+            "Open Definitive Video Editor has no 7.1 audio track: a 7.1 track was imported as a stereo track.",
             u32::try_from(tracks).unwrap_or(u32::MAX),
         );
     }
@@ -764,8 +764,8 @@ fn merge_otio_palette(project: &mut film::Project, meta: Option<&serde_json::Val
         }
     }
 }
-/// Convert third-party clip controls to the same metadata the shared reader uses for Open Definitive Editor
-/// clips. Keep its time-warp handling and leave richer Open Definitive Editor effects intact.
+/// Convert third-party clip controls to the same metadata the shared reader uses for Open Definitive Video Editor
+/// clips. Keep its time-warp handling and leave richer Open Definitive Video Editor effects intact.
 fn normalize_otio_clips(value: &mut serde_json::Value, kind: film::TrackKind, bananav_v1: bool, report: &mut crate::Report) {
     use serde_json::Value;
 
@@ -958,7 +958,7 @@ type SharedImport = fn(&str, &craft_timeline::ImportOptions, &mut craft_timeline
 type SharedExport =
     fn(&shared::Project, shared::ItemId, &craft_timeline::ExportOptions, &mut craft_timeline::Report, Option<usize>) -> craft_timeline::Result<String>;
 
-/// Read `text` with a shared timeline reader, keeping its report notes, into Open Definitive Editor's model.
+/// Read `text` with a shared timeline reader, keeping its report notes, into Open Definitive Video Editor's model.
 fn import_shared(text: &str, opts: &crate::ImportOptions, report: &mut crate::Report, import: SharedImport) -> crate::Result<crate::Imported> {
     let catalog = FilmCatalog;
     let shared_opts =
@@ -969,14 +969,14 @@ fn import_shared(text: &str, opts: &crate::ImportOptions, report: &mut crate::Re
     into_film(result.map_err(convert_error)?, report)
 }
 
-/// Convert a shared reader's result into Open Definitive Editor's model, reporting what it has no place for.
+/// Convert a shared reader's result into Open Definitive Video Editor's model, reporting what it has no place for.
 fn into_film(imported: craft_timeline::Imported, report: &mut crate::Report) -> crate::Result<crate::Imported> {
     let project = from_project(&imported.project).map_err(|e| crate::Error::Other(e.to_string()))?;
     report_surround71(&imported.project, report);
     Ok(crate::Imported { project, sequences: imported.sequences.into_iter().map(|id| film::ItemId(id.0)).collect() })
 }
 
-/// Read a Premiere Pro project (gzip or plain XML bytes) with `craft-prproj` into Open Definitive Editor's model.
+/// Read a Premiere Pro project (gzip or plain XML bytes) with `craft-prproj` into Open Definitive Video Editor's model.
 pub(crate) fn import_prproj(bytes: &[u8], opts: &crate::ImportOptions, report: &mut crate::Report) -> crate::Result<crate::Imported> {
     let catalog = FilmCatalog;
     let shared_opts =
@@ -1020,7 +1020,7 @@ fn export_shared(
 /// Warn when a connected clip's `lane` is not an `i32`.
 ///
 /// `craft-timeline` still does `attribute("lane").and_then(|l| l.parse::<i32>().ok())` and
-/// `continue`, so those clips vanish with a clean report. #2255 added the warning to Open Definitive Editor's
+/// `continue`, so those clips vanish with a clean report. #2255 added the warning to Open Definitive Video Editor's
 /// legacy parser, but `import()` goes through this wrapper, and the pin cannot pick up a
 /// craft-libs fix without jumping hundreds of commits. Scan the document here so the
 /// already-landed interchange test, and a lossy import, see the warning.
@@ -1219,7 +1219,7 @@ fn insert_adjust_conform_none(text: &mut String, range: std::ops::Range<usize>) 
 
 /// After the live exporter, write `adjust-conform type="none"` for clips that are not fitted.
 ///
-/// An absent element means fit, so an Open Definitive Editor clip that keeps its native pixels must say `none`
+/// An absent element means fit, so an Open Definitive Video Editor clip that keeps its native pixels must say `none`
 /// or a later import would scale it into the frame. The pin does not write the element.
 fn write_fcpxml_adjust_conform(project: &film::Project, seq: film::ItemId, text: &mut String) {
     let Some(doc) = parse_fcpxml_doc(text) else {
@@ -1613,7 +1613,7 @@ mod tests {
             assert_eq!(times(&report, "could not be kept"), 1);
             assert_eq!(times(&report, "Unknown plugin"), 0);
         }
-        // the same for an Open Definitive Editor namespace that is not an object
+        // the same for an Open Definitive Video Editor namespace that is not an object
         let mut clip = json!({"OTIO_SCHEMA": "Clip.2", "metadata": {"openeditor": "text"}, "effects": effects});
         let mut report = crate::Report::default();
         super::normalize_otio_clip(&mut clip, film::TrackKind::Video, false, &mut report);

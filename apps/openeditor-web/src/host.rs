@@ -1,20 +1,20 @@
-//! Host modes: a page that runs Open Definitive Editor (as an `<iframe>`, or in its own document) opens
+//! Host modes: a page that runs Open Definitive Video Editor (as an `<iframe>`, or in its own document) opens
 //! projects in it and stores what it saves instead of the browser downloading. The messages and
 //! the two transports are `craft-web-host`'s (storytold/craft-libs), the same contract as the
-//! other Craft apps' bridges, with the `openeditor:` prefix. This module is Open Definitive Editor's part of it.
+//! other Craft apps' bridges, with the `openeditor:` prefix. This module is Open Definitive Video Editor's part of it.
 //!
 //! - `?host=parent` (an `<iframe>`, such as a Nextcloud app) talks to the same-origin parent over
 //!   `postMessage`; `data-host="page"` on the canvas (the page's own document) uses DOM
 //!   `CustomEvent`s on the canvas instead. `?host=parent` wins when both are present. With no
 //!   parent, or a parent on another origin, there is no bridge: the normal app with downloads.
-//! - `openeditor:ready` once the app is running and listening; send a file now. Open Definitive Editor reads
+//! - `openeditor:ready` once the app is running and listening; send a file now. Open Definitive Video Editor reads
 //!   bytes, so it says `file: false` and a host sends `bytes`.
 //! - `openeditor:open` (from the host): `{ name, bytes }`. A `.fcproj` opens like a project picked
 //!   with File › Open or dropped on the page; any other file imports like a dropped one. Over
 //!   [`MAX_OPEN_BYTES`] (512 MiB), or a project over [`PROJECT_OPEN_MAX`] (256 MiB, the whole-file
 //!   read), refused before any byte is copied; anything malformed is a message in the app's
 //!   status bar, never a crash.
-//! - `openeditor:save` (to the host): `{ name, saveAs, bytes }` for every file Open Definitive Editor would
+//! - `openeditor:save` (to the host): `{ name, saveAs, bytes }` for every file Open Definitive Video Editor would
 //!   otherwise download — see the `saveAs` rule below.
 //! - `openeditor:dirty` whenever unsaved changes appear or go away (the session's own
 //!   unsaved-changes state), `openeditor:failed` when the app couldn't start.
@@ -46,7 +46,7 @@
 //! In host mode the host sends the document to edit, so no demo project opens and nothing from
 //! an earlier visit is recovered (no OPFS snapshot, no restored media), saves are handed to the
 //! host rather than downloaded, and the host guards leaving the page while changes are
-//! unsaved. Open Definitive Editor has no user names that work could be signed with, so there is no
+//! unsaved. Open Definitive Video Editor has no user names that work could be signed with, so there is no
 //! `?author=`.
 
 use std::cell::RefCell;
@@ -61,7 +61,7 @@ use crate::hostmode::is_save_as;
 const APP: &str = "openeditor";
 
 /// The file name used when an open request carries no usable one: an untitled project — what
-/// a host that never names a file still opens (Open Definitive Editor's document is its project file).
+/// a host that never names a file still opens (Open Definitive Video Editor's document is its project file).
 const DEFAULT_OPEN_NAME: &str = "Untitled.fcproj";
 
 /// The extension that makes a host's file open like File › Open; anything else imports like a
@@ -74,7 +74,7 @@ pub fn is_project(name: &str) -> bool {
     name.to_ascii_lowercase().ends_with(PROJECT_EXT)
 }
 
-/// The largest `openeditor:open` payload, refused before any byte is copied. Open Definitive Editor has no
+/// The largest `openeditor:open` payload, refused before any byte is copied. Open Definitive Video Editor has no
 /// single open limit (media is read through a chunked cache, projects whole at 256 MiB), so
 /// the bridge takes the family's sane default.
 const MAX_OPEN_BYTES: u64 = 512 << 20;
@@ -113,7 +113,7 @@ pub struct Saves {
 }
 
 impl Bridge {
-    /// The bridge for this page, or `None` when Open Definitive Editor isn't hosted: no `?host=parent` and no
+    /// The bridge for this page, or `None` when Open Definitive Video Editor isn't hosted: no `?host=parent` and no
     /// `data-host="page"` on the canvas, an unframed `?host=parent` page (it stays the normal app
     /// with downloads), or a parent on another origin.
     pub fn connect(canvas: &web_sys::HtmlCanvasElement) -> Option<Self> {
@@ -220,7 +220,7 @@ impl Saves {
 /// picked or dropped. `name` is `None` when the host sent none it could clean; the file then takes the default name.
 fn deliver_open(bridge: &Bridge, name: Option<&str>, data: &FileData) {
     let FileData::Bytes(array) = data else {
-        return rejected_open("Open Definitive Editor reads bytes, not a File".to_string());
+        return rejected_open("Open Definitive Video Editor reads bytes, not a File".to_string());
     };
     // The data's own length, as a number: a 4 GiB view must not wrap to 0 and pass the check.
     let len = data.size() as u64;

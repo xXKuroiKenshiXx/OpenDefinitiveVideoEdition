@@ -22,7 +22,7 @@
 //!   stretch of characters a style and a text description (each line counts one more character
 //!   than it has: its end).
 //!
-//! Each line of a text chain becomes one Open Definitive Editor text layer: point text placed by the line's
+//! Each line of a text chain becomes one Open Definitive Video Editor text layer: point text placed by the line's
 //! alignment point in the chain's box, on the line's own baseline. A line advances by the font
 //! size in a title and by the font's own line height in a text layer here, so one layer for a
 //! whole block would put its lines somewhere else; a layer for each line puts every line where

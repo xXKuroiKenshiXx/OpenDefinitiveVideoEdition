@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Repackage an Open Definitive Editor Linux tarball as a single-file Flatpak bundle:
+# Repackage an Open Definitive Video Editor Linux tarball as a single-file Flatpak bundle:
 #
 #   $DIST/openeditor-<version>-linux-<arch>.flatpak
 #
@@ -51,7 +51,7 @@ for tool in flatpak flatpak-builder; do
   command -v "$tool" >/dev/null || { echo "error: $tool not found (apt install flatpak flatpak-builder librsvg2-common)" >&2; exit 1; }
 done
 
-echo "==> Open Definitive Editor $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
+echo "==> Open Definitive Video Editor $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
 
 WORK="$CARGO_TARGET_DIR/flatpak-bundle"
 rm -rf "$WORK"
@@ -70,7 +70,7 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
   fi
   cat >"$WORK/stage/bin/openeditor" <<'WRAPPER'
 #!/bin/sh
-# Open Definitive Editor Nightly: the GUI runs with the Launcher's private profile, which holds every per-user
+# Open Definitive Video Editor Nightly: the GUI runs with the Launcher's private profile, which holds every per-user
 # file (preferences, recovery autosaves, media cache, presets, logs, downloaded models).
 set -eu
 bin=/app/libexec/openeditor
@@ -98,14 +98,14 @@ WRAPPER
     exit 2
   fi
   sed -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
-      -e "s|^Name=Open Definitive Editor$|Name=Open Definitive Editor Nightly|" \
+      -e "s|^Name=Open Definitive Video Editor$|Name=Open Definitive Video Editor Nightly|" \
       -e 's|^StartupWMClass=.*|StartupWMClass=io.github.openeditor.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
   # The Nightly claims no associations, so its metainfo advertises none and it registers no MIME.
   sed -e "s|<id>$APP_ID</id>|<id>$FLATPAK_ID</id>|g" \
-      -e "s|<name>Open Definitive Editor</name>|<name>Open Definitive Editor Nightly</name>|g" \
+      -e "s|<name>Open Definitive Video Editor</name>|<name>Open Definitive Video Editor Nightly</name>|g" \
       -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$FLATPAK_ID.desktop</launchable>|g" \
       -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$FLATPAK_ID</icon>|g" \
       -e '/<mediatype>/d' \

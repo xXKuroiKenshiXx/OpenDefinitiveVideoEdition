@@ -333,8 +333,14 @@ pub fn prepare_audio(s: &Session, seq: ItemId, plan: &AudioPlan, media_dir: &str
                             ids: craft_media::mxf::PackageIds::from_seed(&path, &name),
                             timecode: None,
                         };
-                        craft_media::mxf::write_opatom_pcm_as(&opts, &samples, "Open Definitive Editor", "Open Definitive Editor", env!("CARGO_PKG_VERSION"))
-                            .map_err(|e| EngineError::Other(format!("{path}: {e}")))?
+                        craft_media::mxf::write_opatom_pcm_as(
+                            &opts,
+                            &samples,
+                            "Open Definitive Video Editor",
+                            "Open Definitive Video Editor",
+                            env!("CARGO_PKG_VERSION"),
+                        )
+                        .map_err(|e| EngineError::Other(format!("{path}: {e}")))?
                     } else if plan.aiff {
                         openeditor_interchange::wav::aiff_file(&pcm, n as u16, plan.sample_rate, plan.bits)
                     } else {

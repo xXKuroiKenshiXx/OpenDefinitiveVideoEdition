@@ -231,7 +231,7 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
                 }
                 let id = self.builder.generator_media(&media_key, name, generator, &spec, bin);
                 self.solids.insert(id);
-                self.report.info("Premiere colour mattes and black video were imported as Open Definitive Editor generators");
+                self.report.info("Premiere colour mattes and black video were imported as Open Definitive Video Editor generators");
                 return Ok(id);
             }
             let id = self.offline_source(&media_key, name, &shortened(kind, 120), bin);
@@ -258,7 +258,7 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
                     Ok(found) => found,
                     Err(_) => {
                         self.report.warn(format!(
-                            "Premiere media \"{}\" stores a frame duration Open Definitive Editor cannot use ({period} ticks); 24 fps is assumed until the file is linked",
+                            "Premiere media \"{}\" stores a frame duration Open Definitive Video Editor cannot use ({period} ticks); 24 fps is assumed until the file is linked",
                             shortened(name, 120)
                         ));
                         (FrameRate::FPS_24, false)
@@ -460,14 +460,14 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
             }
         }
         if at(node, &["Node", "Properties"]).is_some_and(|p| elements(p).any(|n| n.tag_name().name().contains("Color") && n.text().is_some())) {
-            self.report.info("Premiere sequence colour-management settings use the Open Definitive Editor sequence defaults");
+            self.report.info("Premiere sequence colour-management settings use the Open Definitive Video Editor sequence defaults");
         }
         self.builder.put_sequence(id, sequence);
         Ok(())
     }
 
     /// A clip of a graphic, title or generator made inside Premiere: its text layers become
-    /// Open Definitive Editor text layers on a transparent canvas, and a generator starts at its own start.
+    /// Open Definitive Video Editor text layers on a transparent canvas, and a generator starts at its own start.
     fn finish_generated(
         &mut self,
         imported: &mut openeditor_project::TrackItem,
@@ -528,8 +528,9 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
             for effect in &mut imported.effects {
                 text::shift_keyframes(effect, moved);
             }
-            self.report
-                .info("Premiere text layers were imported as Open Definitive Editor text layers; a font that is not installed here is replaced by a stand-in");
+            self.report.info(
+                "Premiere text layers were imported as Open Definitive Video Editor text layers; a font that is not installed here is replaced by a stand-in",
+            );
         }
         if self.solids.contains(&source_item) {
             // A generator has no time of its own: the clip starts at its start (the
@@ -574,7 +575,7 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
             "AE.ADBE Dip To White" | "ADBE Dip To White" => "dip_to_white",
             "ADBE Additive Dissolve" => "additive_dissolve",
             "ADBE Film Dissolve" => "film_dissolve",
-            // transitions Open Definitive Editor has under the same name; of their controls only the edge a
+            // transitions Open Definitive Video Editor has under the same name; of their controls only the edge a
             // slide or a wipe comes from is carried over (below)
             "ADBE Slide" => "slide",
             "ADBE Wipe" => "wipe",
@@ -599,7 +600,7 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
         };
         let Some(mut effect) = find_effect(effect).map(|d| d.instance()) else { return Ok(None) };
         // The edge a slide or a wipe comes from. The file has one bit for each edge and corner
-        // (top 1, right 2, bottom 4, left 8, then the corners); Open Definitive Editor's have the four edges.
+        // (top 1, right 2, bottom 4, left 8, then the corners); Open Definitive Video Editor's have the four edges.
         if let Some(param) = effect.params.get_mut("direction")
             && let Some(edge) = child_text(node, "Direction").and_then(|v| v.trim().parse::<u32>().ok())
         {
@@ -609,7 +610,7 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
                 4 => *param = Param::new(ParamValue::Choice(2)),
                 8 => *param = Param::new(ParamValue::Choice(3)),
                 _ => self.report.warn(format!(
-                    "Premiere transition \"{name}\" comes from a corner or has no direction Open Definitive Editor has; its direction was left at Open Definitive Editor's default"
+                    "Premiere transition \"{name}\" comes from a corner or has no direction Open Definitive Video Editor has; its direction was left at Open Definitive Video Editor's default"
                 )),
             }
         }
@@ -647,7 +648,7 @@ impl<'a, 'i> Importer<'a, 'i, '_, '_> {
     }
 }
 
-/// The generator that a source made inside the application is, when Open Definitive Editor has the same one.
+/// The generator that a source made inside the application is, when Open Definitive Video Editor has the same one.
 /// `code` is the number where the path belongs, a four-character code: `COLR` is a colour matte,
 /// whose `ImporterPrefs` value starts with its red, green and blue bytes (greys settle nothing
 /// about the order; red first is an assumption), and `BLAK` is black video.
@@ -663,7 +664,7 @@ fn solid(code: &str, prefs: Option<&str>) -> Option<Generator> {
     }
 }
 
-/// The Open Definitive Editor audio transition nearest to a "Custom Fade", the audio crossfade with an
+/// The Open Definitive Video Editor audio transition nearest to a "Custom Fade", the audio crossfade with an
 /// adjustable curve that newer projects write. It stores a shape type and a shape value, and the
 /// same files store the three named fades with them too: Constant Gain as type 0, value 0;
 /// Exponential Fade as type 0, value -35; Constant Power as type 1, value 19. A custom fade takes

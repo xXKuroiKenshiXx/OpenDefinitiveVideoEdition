@@ -33,15 +33,15 @@ def render(template: bytes, version: str, commit: str) -> bytes:
     for key in ASSOCIATIONS:
         data.pop(key, None)
     data.update(
-        CFBundleDisplayName="Open Definitive Editor Nightly",
-        CFBundleName="Open Definitive Editor Nightly",
+        CFBundleDisplayName="Open Definitive Video Editor Nightly",
+        CFBundleName="Open Definitive Video Editor Nightly",
         CFBundleIdentifier=IDENTIFIER,
-        CFBundleExecutable="Open Definitive Editor",
+        CFBundleExecutable="Open Definitive Video Editor",
         CFBundleIconFile="openeditor-nightly",
         CFBundleShortVersionString=match[1],
         CFBundleVersion=match[1],
-        Open Definitive EditorVersion=version,
-        Open Definitive EditorBuildCommit=commit,
+        Open Definitive Video EditorVersion=version,
+        Open Definitive Video EditorBuildCommit=commit,
     )
     return plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False)
 

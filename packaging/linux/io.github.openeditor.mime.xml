@@ -4,7 +4,7 @@
      The type name matches the macOS UTI's public.mime-type in packaging/macos/Info.plist.in. -->
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-openeditor">
-    <comment>Open Definitive Editor project</comment>
+    <comment>Open Definitive Video Editor project</comment>
     <sub-class-of type="application/json"/>
     <icon name="io.github.openeditor"/>
     <glob pattern="*.fcproj"/>

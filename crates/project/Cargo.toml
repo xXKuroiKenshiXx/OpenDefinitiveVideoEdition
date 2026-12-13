@@ -1,6 +1,6 @@
 [package]
 name = "openeditor-project"
-description = "Open Definitive Editor document model: projects, bins, clips, sequences, tracks, effects, keyframes, markers"
+description = "Open Definitive Video Editor document model: projects, bins, clips, sequences, tracks, effects, keyframes, markers"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

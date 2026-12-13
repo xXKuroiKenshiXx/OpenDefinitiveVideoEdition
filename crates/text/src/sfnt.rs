@@ -1,4 +1,4 @@
-//! SFNT face metadata discovery for Open Definitive Editor fonts.
+//! SFNT face metadata discovery for Open Definitive Video Editor fonts.
 pub use craft::font_catalog::sfnt::{FaceNames, read_faces, read_faces_bytes};
 
 #[cfg(test)]

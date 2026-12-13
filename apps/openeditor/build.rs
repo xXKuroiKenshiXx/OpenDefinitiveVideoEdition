@@ -71,9 +71,9 @@ mod windows {
     pub fn embed_resources(nightly: bool, version: &str) {
         let mut res = winresource::WindowsResource::new();
         res.set_icon(super::build_channel::windows_icon_path(nightly))
-            .set("ProductName", if nightly { "Open Definitive Editor Nightly" } else { "Open Definitive Editor" })
-            .set("FileDescription", if nightly { "Open Definitive Editor Nightly video editor" } else { "Open Definitive Editor video editor" })
-            .set("LegalCopyright", "Copyright (c) the Open Definitive Editor contributors. MIT OR Apache-2.0.")
+            .set("ProductName", if nightly { "Open Definitive Video Editor Nightly" } else { "Open Definitive Video Editor" })
+            .set("FileDescription", if nightly { "Open Definitive Video Editor Nightly video editor" } else { "Open Definitive Video Editor video editor" })
+            .set("LegalCopyright", "Copyright (c) the Open Definitive Video Editor contributors. MIT OR Apache-2.0.")
             .set("OriginalFilename", "openeditor.exe")
             .set("InternalName", "openeditor");
         if nightly {

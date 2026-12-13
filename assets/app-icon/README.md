@@ -1,4 +1,4 @@
-# Open Definitive Editor app icon
+# Open Definitive Video Editor app icon
 
-A play mark over two timeline tracks and a playhead. Every file here is drawn by `python scripts/icon.py`
+The initials O, D, V and E, each in its own colour. Every file here is drawn by `python scripts/icon.py`
 (needs Pillow); change the drawing there, not the files.

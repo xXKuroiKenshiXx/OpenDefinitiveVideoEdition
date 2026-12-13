@@ -59,10 +59,10 @@ only). "Tested" names the evidence.
 2. Set **Edit ▸ Preferences ▸ Media ▸ Indeterminate Media Timebase** to the frame rate you want.
 3. Choose **File ▸ Import Image Sequence…** and select the first numbered frame you want. In the
    **Media Browser**, you can instead right-click that frame and choose **Import as Image Sequence**.
-4. Open Definitive Editor adds one clip to the Project panel. Drag it to the Timeline as you would a video clip.
+4. Open Definitive Video Editor adds one clip to the Project panel. Drag it to the Timeline as you would a video clip.
 
 The selected image sets the starting frame. If the numbering has a gap later in the sequence,
-Open Definitive Editor holds the previous frame through that gap.
+Open Definitive Video Editor holds the previous frame through that gap.
 
 For CinemaDNG, a valid frame-rate tag on the first imported frame takes precedence. For example,
 frames tagged at 23.976 fps import at that rate with a 25 fps preference. Check the imported clip's

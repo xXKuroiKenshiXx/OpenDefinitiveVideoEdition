@@ -1,5 +1,5 @@
 //! Premiere Pro projects through `file.import`: the user's path from the document on disk to a
-//! saved Open Definitive Editor project that opens again, with the media the project names linked.
+//! saved Open Definitive Video Editor project that opens again, with the media the project names linked.
 
 use openeditor_media::DemoScene;
 use openeditor_project::ItemId;

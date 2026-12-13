@@ -52,10 +52,10 @@ pub fn export(project: &Project, sequence: ItemId, opts: &OmfOptions) -> Result<
         report.info("video tracks are not written to OMF (audio only)");
     }
     let identity = craft_aaf::Identity {
-        company: "Open Definitive Editor",
-        product: "Open Definitive Editor",
+        company: "Open Definitive Video Editor",
+        product: "Open Definitive Video Editor",
         version: env!("CARGO_PKG_VERSION"),
-        platform: "Open Definitive Editor",
+        platform: "Open Definitive Video Editor",
         product_id: [0; 16],
     };
     let mut shared_report = craft_aaf::Report::default();

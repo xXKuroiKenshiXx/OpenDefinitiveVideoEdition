@@ -16,7 +16,7 @@ use crate::OpenEditorApp;
 use crate::i18n::{I18N, lang};
 
 /// How the dialog looks: nearly the whole window, the drawn keyboard over the table, a taken shortcut moving at once, Show listing Application and each panel as production's
-/// Commands list did, and the shortcut files Open Definitive Editor reads.
+/// Commands list did, and the shortcut files Open Definitive Video Editor reads.
 fn options() -> Options {
     Options::default().with(|o| {
         o.title = Some(tl!("Keyboard Shortcuts").to_owned());
@@ -35,7 +35,7 @@ fn options() -> Options {
         // Production's preset row offered no summary.
         o.summary = false;
         o.import_formats = vec![
-            Format::new("openeditor", tl!("Open Definitive Editor shortcuts"), &["json"]),
+            Format::new("openeditor", tl!("Open Definitive Video Editor shortcuts"), &["json"]),
             Format::new("premiere", tl!("Premiere Pro shortcuts"), &["kys"]),
         ];
         // An edit in the dialog follows the twin and copy rules of `shortcuts.set` and `shortcuts.clear`.
@@ -85,7 +85,7 @@ pub(crate) fn poll(app: &mut OpenEditorApp, ctx: &egui::Context) {
             }
             Outcome::Export { name, json, .. } => {
                 let request = PickRequest::save("shortcuts")
-                    .title(tl!("Open Definitive Editor shortcuts"))
+                    .title(tl!("Open Definitive Video Editor shortcuts"))
                     .file_name(format!("{name}.json"))
                     .suggested_extension("json")
                     .filter("JSON", &["json"]);

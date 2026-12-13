@@ -1,4 +1,4 @@
-//! What the OS asks of the app from outside: files opened while Open Definitive Editor runs (macOS: a Finder
+//! What the OS asks of the app from outside: files opened while Open Definitive Video Editor runs (macOS: a Finder
 //! double-click, Open With, a drop on the Dock icon) and the Dock's Quit.
 
 use std::path::{Path, PathBuf};

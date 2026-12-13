@@ -1,6 +1,6 @@
 //! `cargo run -p openeditor-tts --release --features kokoro --example narrate -- <models dir> <voice id> <script.txt> <out.wav>`
 //!
-//! Speaks a script file with any Open Definitive Editor voice (built in or natural) through the full pipeline
+//! Speaks a script file with any Open Definitive Video Editor voice (built in or natural) through the full pipeline
 //! (normalizer, pronunciation, Kokoro) and writes a mono 32-bit float WAV.
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

@@ -1,4 +1,4 @@
-# Open Definitive Editor
+# Open Definitive Video Editor
 
 Editor de vídeo en Rust, derivado de FilmCraft. Lee primero `README.md` y `ROADMAP.md`.
 
@@ -20,7 +20,7 @@ Editor de vídeo en Rust, derivado de FilmCraft. Lee primero `README.md` y `ROAD
 - Compilar: `compilar.bat` o `cargo build --profile local -p openeditor` (queda en `target/local/`).
 - Probar sin clics: `openeditor --control <puerto>` (ver `docs/control-protocol.md`). Las pruebas necesitan
   `RUST_MIN_STACK=16777216`.
-- Las crates y el ejecutable se llaman `openeditor`; el nombre visible es Open Definitive Editor. Los proyectos
+- Las crates y el ejecutable se llaman `openeditor`; el nombre visible es Open Definitive Video Editor. Los proyectos
   conservan el formato de FilmCraft.
 - Pendientes: `FEATURES.md`. Código de otros forks: `docs/credits-forks.md`.
 

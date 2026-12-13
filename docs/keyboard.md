@@ -1,23 +1,23 @@
 # Keyboard parity with Premiere Pro
 
-Open Definitive Editor's **Premiere Pro Compatible** shortcut preset (Edit ▸ Keyboard Shortcuts…) follows
+Open Definitive Video Editor's **Premiere Pro Compatible** shortcut preset (Edit ▸ Keyboard Shortcuts…) follows
 Premiere's default keyboard (macOS). The table lives in `crates/engine/src/shortcut_presets.rs`:
 `PREMIERE` (application-wide keys and a few panel keys) and `PREMIERE_PANEL` (panel-scoped keys
-that Open Definitive Editor Default uses as well). `presets::premiere()` is the whole preset.
+that Open Definitive Video Editor Default uses as well). `presets::premiere()` is the whole preset.
 
-Keyboard Shortcuts ▸ Export… / Import… write and read Open Definitive Editor's own JSON preset files. An imported
+Keyboard Shortcuts ▸ Export… / Import… write and read Open Definitive Video Editor's own JSON preset files. An imported
 file becomes a custom preset named after the set in it (or the file), with " (Imported)" added when
 that is a built-in preset's name, so an exported built-in set comes back as its own entry (#2489).
 Premiere's `.kys` files can't be imported yet: choosing one says so.
 
-Every entry names an Open Definitive Editor command id. Engine commands run through `Session::execute`; UI
+Every entry names an Open Definitive Video Editor command id. Engine commands run through `Session::execute`; UI
 commands (frames, panels, monitor zoom, Project and Text panel navigation) run through
 `menus::invoke`. Both are reachable by id from the CLI (`openeditor-cli exec <id>`), the control
 channel (`engine.execute` / `ui.menu.invoke`) and MCP (`command_run`).
 
 Tests: `crates/engine/src/keyboard_tests.rs` (no key used twice in one scope; behaviour of the
 keyboard commands, with undo) and `crates/ui-egui/tests/it/keyboard_ui.rs` (no dangling ids in the
-tables, no conflicts in Open Definitive Editor Default or the Premiere preset, keys pressed in the headless app).
+tables, no conflicts in Open Definitive Video Editor Default or the Premiere preset, keys pressed in the headless app).
 
 ## Keyboard-only commands (M3.12)
 
@@ -50,7 +50,7 @@ Paste Insert in the Timeline, the Audio Track Mixer Loop). The Audio Track Mixer
 Show/Hide Tracks… and Meter Input(s) Only are the commands `mixer.showHideTracks` and
 `mixer.meterInputOnly`, on Cmd+Alt+T and Ctrl+Shift+I with the Audio Track Mixer focused.
 
-Open Definitive Editor Default keeps its own keys where they differ (Shift+E is Clip ▸ Enable there, so Export
+Open Definitive Video Editor Default keeps its own keys where they differ (Shift+E is Clip ▸ Enable there, so Export
 Frame has no default key; the Premiere preset moves Shift+E to Export Frame and Enable to ⇧⌘E).
 
 ## One key per marker color
@@ -68,9 +68,9 @@ Tests: `crates/engine/src/marker_color_commands.rs` and
 
 | Premiere command (key, scope) | Reason |
 |---|---|
-| Generative Media Tool (⇧V) | Adobe Firefly cloud generation; not part of Open Definitive Editor. |
-| Add to object / Subtract from object (⌘= / ⌘-) | Refine an AI object mask (Object Mask tool); Open Definitive Editor has no AI object masks. |
-| Change Draw Mode (⌥⌘L) | Premiere's shape draw modes for the Pen/shape tools; Open Definitive Editor's shape tools have no draw modes. |
+| Generative Media Tool (⇧V) | Adobe Firefly cloud generation; not part of Open Definitive Video Editor. |
+| Add to object / Subtract from object (⌘= / ⌘-) | Refine an AI object mask (Object Mask tool); Open Definitive Video Editor has no AI object masks. |
+| Change Draw Mode (⌥⌘L) | Premiere's shape draw modes for the Pen/shape tools; Open Definitive Video Editor's shape tools have no draw modes. |
 | Production panel: New Project, New Folder, Close Project, Make a Copy, Move Selection Home/End/Page Up/Page Down, Move To Trash, Open Project, Zoom In/Out (12 keys) | Productions (shared multi-project folders) are not implemented; there is no Production panel. |
 | Search panel: Open in Source Monitor (⇧O) | No separate Search panel; Open Search (⇧⌘F) focuses the Project panel search. |
 | Effect Controls: Remove Selected Effect (Delete), Loop During Audio-Only Playback (⌘L) | Effect Controls has no effect selection state and no audio-only playback mode; effects are removed from their context menu or `effects.remove`. |
@@ -83,7 +83,7 @@ Tests: `crates/engine/src/marker_color_commands.rs` and
 
 ## Numpad keys
 
-Open Definitive Editor's shortcut engine runs on egui, which maps numpad digits to the same `Key::Num*` variants as the main keyboard row. This means **numpad digits cannot currently be bound independently** of their main-keyboard equivalents — binding `0` on the numpad binds `0` everywhere, and vice versa.
+Open Definitive Video Editor's shortcut engine runs on egui, which maps numpad digits to the same `Key::Num*` variants as the main keyboard row. This means **numpad digits cannot currently be bound independently** of their main-keyboard equivalents — binding `0` on the numpad binds `0` everywhere, and vice versa.
 
 This is because egui reports numpad digits as the main-row digit keys (it does not expose distinct `Key::Numpad*` variants).
 

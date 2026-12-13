@@ -11,7 +11,7 @@
 //!
 //! The folder:
 //!
-//! * saved project `/path/Film.fcproj` → `/path/Open Definitive Editor Previews/Film/`;
+//! * saved project `/path/Film.fcproj` → `/path/Open Definitive Video Editor Previews/Film/`;
 //! * unsaved project → a per-process folder in the system temp dir; its files move into the
 //!   project's folder on the first save.
 //!
@@ -597,7 +597,7 @@ fn default_temp_dir() -> Option<PathBuf> {
     if cfg!(target_arch = "wasm32") {
         return None;
     }
-    Some(untitled_dir(&crate::temp_dir().join("Open Definitive Editor Previews")))
+    Some(untitled_dir(&crate::temp_dir().join("Open Definitive Video Editor Previews")))
 }
 
 /// A fresh per-process folder for an unsaved project's previews under `root`.
@@ -610,7 +610,7 @@ fn untitled_dir(root: &Path) -> PathBuf {
 pub fn dir_for_project(project_path: &str) -> PathBuf {
     let p = Path::new(project_path);
     let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "Untitled".into());
-    p.parent().unwrap_or(Path::new(".")).join("Open Definitive Editor Previews").join(stem)
+    p.parent().unwrap_or(Path::new(".")).join("Open Definitive Video Editor Previews").join(stem)
 }
 
 // ---------------------------------------------------------------- commands

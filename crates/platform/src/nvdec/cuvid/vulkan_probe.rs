@@ -31,7 +31,7 @@ fn h264_4k_nvdec_feeds_vulkan_plane_textures_without_host_pixels() {
     assert!(vulkan::install(&device, &queue).is_some());
 
     let ffmpeg = openeditor_testkit::ffmpeg().expect("ffmpeg required for the NVDEC oracle");
-    // Open Definitive Editor-generated Rec.709 test pattern with two closed GOPs and B-pictures.
+    // Open Definitive Video Editor-generated Rec.709 test pattern with two closed GOPs and B-pictures.
     let path = fixtures::fixture(
         &ffmpeg,
         "nvdec_vulkan_4k.mp4",

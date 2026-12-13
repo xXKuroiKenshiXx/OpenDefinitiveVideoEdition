@@ -1,4 +1,4 @@
-//! Text front end for Open Definitive Editor's Text to Speech (phase P2a).
+//! Text front end for Open Definitive Video Editor's Text to Speech (phase P2a).
 //!
 //! [`normalize`] turns a narration script into plain spoken words, structured as
 //! [`Token`]s: words, pauses ([`Token::Pause`], from `[pause 1s]`-style markers),

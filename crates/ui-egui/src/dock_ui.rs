@@ -1,5 +1,5 @@
-//! Open Definitive Editor's panels in craft-ui's `DockArea`. craft-ui draws the frames, tab strips, panel menus,
-//! floating windows and drag previews and owns the gestures; Open Definitive Editor draws the panel bodies, the
+//! Open Definitive Video Editor's panels in craft-ui's `DockArea`. craft-ui draws the frames, tab strips, panel menus,
+//! floating windows and drag previews and owns the gestures; Open Definitive Video Editor draws the panel bodies, the
 //! Timeline's sequence tabs in its group header and the rows of each panel's menu, and maps its
 //! control commands onto craft-ui's dock commands.
 //!
@@ -35,7 +35,7 @@ fn path_id(path: &[bool]) -> String {
     path.iter().map(|second| if *second { 'b' } else { 'a' }).collect()
 }
 
-/// Open Definitive Editor's `window.panel.*` control commands: the docking vocabulary of its control channel.
+/// Open Definitive Video Editor's `window.panel.*` control commands: the docking vocabulary of its control channel.
 const PANEL_COMMANDS: [&str; 9] = [
     "window.panel.move",
     "window.panel.float",
@@ -146,7 +146,7 @@ fn destination(params: &Value) -> Result<DockTo<PanelKind>, String> {
     }
 }
 
-/// Open Definitive Editor's own docking commands, as its `window.panel.*` commands. `panel` defaults to the
+/// Open Definitive Video Editor's own docking commands, as its `window.panel.*` commands. `panel` defaults to the
 /// focused panel.
 fn alias(app: &mut OpenEditorApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
     let panel = panel_param(params, "panel")?.unwrap_or(app.ui.focused);
@@ -186,8 +186,8 @@ impl OpenEditorApp {
         crate::menus::invoke(self, ctx, "window.dockAction", json!({"action": value})).map(|_| ())
     }
 
-    /// Run one of Open Definitive Editor's `window.panel.*` commands on the current layout, all or nothing.
-    /// Workspaces are Open Definitive Editor's own (Window ▸ Workspaces).
+    /// Run one of Open Definitive Video Editor's `window.panel.*` commands on the current layout, all or nothing.
+    /// Workspaces are Open Definitive Video Editor's own (Window ▸ Workspaces).
     pub(crate) fn run_panel_command(&mut self, ctx: &egui::Context, id: &str, params: &Value) -> Result<(), String> {
         if id == "window.panel.layout" {
             let value = params.get("action").cloned().ok_or("missing docking action")?;
@@ -195,7 +195,7 @@ impl OpenEditorApp {
             return self.apply_dock(action);
         }
         let panel = panel_param(params, "panel")?.ok_or("missing panel")?;
-        // A closed panel reopens through Open Definitive Editor's own path: where it was, floating again if it
+        // A closed panel reopens through Open Definitive Video Editor's own path: where it was, floating again if it
         // was closed floating (#1985).
         if id == "window.panel.activate" {
             if !self.ui.dock.contains(&panel) {
@@ -351,9 +351,9 @@ impl OpenEditorApp {
         let maximized = self.ui.keys.maximized.filter(|panel| self.ui.dock.is_docked(*panel));
         let workspace = Arc::clone(&self.dock_live);
         let specs = std::mem::replace(&mut self.dock_specs, Tracked::new(FilmSpecs::default()));
-        // Open Definitive Editor's window is all groups: drops on all four window edges, Ctrl/Cmd-drag undocks,
+        // Open Definitive Video Editor's window is all groups: drops on all four window edges, Ctrl/Cmd-drag undocks,
         // a release over no target cancels, and a floating window's title bar only moves it. The
-        // groups' tabs are Open Definitive Editor's: labels on the panel surface, the shown one underlined, and
+        // groups' tabs are Open Definitive Video Editor's: labels on the panel surface, the shown one underlined, and
         // the panel menu button is production's ≡. The focused panel's group is outlined, as
         // production framed it.
         let config = DockConfig::default()
@@ -450,7 +450,7 @@ impl OpenEditorApp {
                 DockEvent::ToggleMaximize { panel, .. } => {
                     panels::keyboard::toggle_maximize(self, panel);
                 }
-                // Open Definitive Editor asks for no destination: a panel or group moves by its tab or bar.
+                // Open Definitive Video Editor asks for no destination: a panel or group moves by its tab or bar.
                 DockEvent::PanelCommand { .. } => self.ui.status = tl!("Drag the tab to move the panel").into(),
                 _ => {}
             }
@@ -498,7 +498,7 @@ impl OpenEditorApp {
     }
 }
 
-/// Open Definitive Editor's side of the dock area for one pass.
+/// Open Definitive Video Editor's side of the dock area for one pass.
 struct FilmPanels<'a> {
     app: &'a mut OpenEditorApp,
     /// The open sequences, `(project item id, name)`, in tab order.
@@ -544,7 +544,7 @@ impl DockPanels<PanelKind> for FilmPanels<'_> {
         let rect = ui.max_rect();
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt(("panel", panel.id())));
         child.set_clip_rect(rect.intersect(ui.clip_rect()));
-        // The Timeline is Open Definitive Editor's document view: Tab stays in egui for it; the edit chords run as commands.
+        // The Timeline is Open Definitive Video Editor's document view: Tab stays in egui for it; the edit chords run as commands.
         if *panel == PanelKind::Timeline {
             crate::framework::host_canvas(ui.ctx(), child.scope_id());
         }

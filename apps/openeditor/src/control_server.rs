@@ -1,4 +1,4 @@
-//! Loopback control server with Open Definitive Editor's explicit credential policy.
+//! Loopback control server with Open Definitive Video Editor's explicit credential policy.
 
 use craft::automation::{
     args::ControlOptions,

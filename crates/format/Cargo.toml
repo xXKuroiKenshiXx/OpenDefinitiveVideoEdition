@@ -1,6 +1,6 @@
 [package]
 name = "openeditor-format"
-description = "Open Definitive Editor .fcproj files: schema versions + migrations, atomic saves, auto-save naming and rotation"
+description = "Open Definitive Video Editor .fcproj files: schema versions + migrations, atomic saves, auto-save naming and rotation"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

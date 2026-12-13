@@ -1,6 +1,6 @@
 [package]
 name = "openeditor-engine"
-description = "Open Definitive Editor engine façade: session, command registry, history, media pool"
+description = "Open Definitive Video Editor engine façade: session, command registry, history, media pool"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

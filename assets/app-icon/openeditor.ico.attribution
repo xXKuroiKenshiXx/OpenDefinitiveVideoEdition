@@ -1,8 +1,8 @@
 asset:        openeditor.ico
-title:        Open Definitive Editor app icon, Windows .ico (16-256 px)
-author:       Open Definitive Editor project
+title:        Open Definitive Video Editor app icon, Windows .ico (16-256 px)
+author:       Open Definitive Video Editor project
 source:       original work (drawn by scripts/icon.py)
 license:      MIT OR Apache-2.0
 license-file: assets/app-icon/LICENSE.txt
-added:        2026-12-13 by Claude (agent) for the Open Definitive Editor owner
+added:        2026-12-13 by Claude (agent) for the Open Definitive Video Editor owner
 notes:        Regenerate with python scripts/icon.py.

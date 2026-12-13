@@ -1,4 +1,4 @@
-name: Open Definitive Editor unsigned nightly
+name: Open Definitive Video Editor unsigned nightly
 
 # Automated daily schedule (03:00 UTC) plus supervised manual runs by the reviewed manual actors.
 on:

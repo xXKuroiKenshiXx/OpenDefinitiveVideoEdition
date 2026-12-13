@@ -1,4 +1,4 @@
-//! Media sources for Open Definitive Editor.
+//! Media sources for Open Definitive Video Editor.
 //!
 //! A [`MediaSource`] is anything that yields video frames and/or audio for a media time: decoded
 //! files (containers + codecs), stills, image sequences and synthetic generators (bars & tone,
@@ -160,15 +160,15 @@ pub struct VideoStreamInfo {
     /// HDR static metadata (mastering display, content light level) when the file carries it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hdr: Option<openeditor_color::HdrMetadata>,
-    /// Which values of `color` Open Definitive Editor defaulted or approximated. Matrix code 10
-    /// is flagged because Open Definitive Editor treats it as BT.2020 non-constant luminance. `None`
+    /// Which values of `color` Open Definitive Video Editor defaulted or approximated. Matrix code 10
+    /// is flagged because Open Definitive Video Editor treats it as BT.2020 non-constant luminance. `None`
     /// where the source doesn't say: stills, generated media, MPEG program and transport streams,
     /// and media info saved before this was recorded.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_assumed: Option<openeditor_color::ColorAssumed>,
     /// The Dolby Vision configuration of the video track the source decodes, read from that same
     /// track; `None` when it carries none, for sources that don't read one, and in media info
-    /// saved before this was recorded. Open Definitive Editor decodes only the stream's base layer
+    /// saved before this was recorded. Open Definitive Video Editor decodes only the stream's base layer
     /// ([`DolbyVisionSummary::base_layer`](craft_media::dolby_vision::DolbyVisionSummary::base_layer)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dolby_vision: Option<craft_media::dolby_vision::DolbyVisionSummary>,

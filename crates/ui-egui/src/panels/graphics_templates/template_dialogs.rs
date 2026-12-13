@@ -188,7 +188,7 @@ fn build_export(ctx: &egui::Context, name: String, controls: Vec<ExportControl>)
         );
         params.push(
             Param::custom("saveNote", "", |ui, _, _| {
-                Text::new(tl!("Saved as an Open Definitive Editor graphics template (.fcgt) in your templates folder.").to_string())
+                Text::new(tl!("Saved as an Open Definitive Video Editor graphics template (.fcgt) in your templates folder.").to_string())
                     .shade(craft::ui::display::Shade::Faint)
                     .show(ui)
             })
@@ -272,8 +272,8 @@ pub(crate) fn route(app: &mut OpenEditorApp, ctx: &egui::Context, id: &str, para
     match id {
         "graphics.template.install" if params.get("path").is_none() => {
             let request = craft::host::PickRequest::open("graphicsTemplate")
-                .title(tl!("Open Definitive Editor Graphics Template"))
-                .filter(tl!("Open Definitive Editor Graphics Template"), &["fcgt"]);
+                .title(tl!("Open Definitive Video Editor Graphics Template"))
+                .filter(tl!("Open Definitive Video Editor Graphics Template"), &["fcgt"]);
             Some(app.pick(request, |app, picked| {
                 if let craft::host::Picked::Paths(paths) = picked
                     && let Some(path) = paths.first()

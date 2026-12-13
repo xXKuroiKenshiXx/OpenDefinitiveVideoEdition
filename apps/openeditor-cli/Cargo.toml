@@ -1,6 +1,6 @@
 [package]
 name = "openeditor-cli"
-description = "Open Definitive Editor headless CLI and MCP server"
+description = "Open Definitive Video Editor headless CLI and MCP server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -29,7 +29,7 @@ pub enum FormatError {
     #[error("not a FilmCraft project: {0}")]
     NotAProject(String),
     #[error(
-        "this project was saved by a newer version of Open Definitive Editor (project schema v{found}); this build reads up to v{supported}. Update Open Definitive Editor to open it."
+        "this project was saved by a newer version of Open Definitive Video Editor (project schema v{found}); this build reads up to v{supported}. Update Open Definitive Video Editor to open it."
     )]
     TooNew { found: u32, supported: u32 },
     #[error("project schema v{found} is too old for this build (oldest supported: v{oldest})")]

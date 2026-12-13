@@ -1,4 +1,4 @@
-Open Definitive Editor app icon (openeditor*.svg and every file derived from it here, and the web favicon).
+Open Definitive Video Editor app icon (openeditor*.svg and every file derived from it here, and the web favicon).
 
 Original artwork for this project, drawn by scripts/icon.py. No third-party material. Licensed like the rest of
 the project, under either of

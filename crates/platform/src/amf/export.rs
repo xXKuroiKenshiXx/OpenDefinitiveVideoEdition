@@ -1,4 +1,4 @@
-//! AMD AMF integration with Open Definitive Editor export pipeline.
+//! AMD AMF integration with Open Definitive Video Editor export pipeline.
 
 use openeditor_export::{
     BitrateMode, ColorSignal, EncodedPacket, EncoderFrame, ExportError, ExportSettings, FieldOrder, Format, H264Pass, H264Profile, HardwareEncoding, Result,

@@ -475,7 +475,7 @@ fn premiere_media_with_a_time_base_for_a_frame_rate_does_not_refuse_the_project(
         project_xml().replace("<VideoStream ObjectID=\"40\"><FrameRate>10594584000</FrameRate>", "<VideoStream ObjectID=\"40\"><FrameRate>2822400</FrameRate>");
     assert_ne!(xml, project_xml());
     let (imported, report) = premiere::import_project(xml.as_bytes(), &ImportOptions::default()).unwrap();
-    assert!(report.to_string().contains("frame duration Open Definitive Editor cannot use (2822400 ticks)"), "{report}");
+    assert!(report.to_string().contains("frame duration Open Definitive Video Editor cannot use (2822400 ticks)"), "{report}");
     let sequence = imported.project.sequence(imported.sequences[0]).unwrap();
     assert_eq!(sequence.settings.frame_rate, FrameRate::FPS_23_976, "the sequence keeps its own rate");
     let media = imported.project.item(sequence.video_tracks[0].items[0].item).unwrap().as_media().unwrap();
@@ -652,7 +652,7 @@ fn premiere_dissolves_without_controls_are_timeline_transitions() {
     }
 }
 
-/// Transitions Open Definitive Editor has under the same name come across; a slide or a wipe comes from the
+/// Transitions Open Definitive Video Editor has under the same name come across; a slide or a wipe comes from the
 /// edge it had (the file has one bit for each edge: top 1, right 2, bottom 4, left 8).
 #[test]
 fn premiere_slide_wipe_morph_cut_and_their_like_are_timeline_transitions() {
@@ -681,7 +681,7 @@ fn premiere_slide_wipe_morph_cut_and_their_like_are_timeline_transitions() {
             assert!(matches!(value, ParamValue::Choice(v) if *v == want), "{match_name} from edge {edge}: {value:?}");
         }
     }
-    // a slide from a corner: Open Definitive Editor's comes from an edge, so it keeps its default and says so
+    // a slide from a corner: Open Definitive Video Editor's comes from an edge, so it keeps its default and says so
     let xml = project_with_transition(true, "ADBE Slide", "<Direction>128</Direction>");
     let (imported, report) = premiere::import_project(xml.as_bytes(), &ImportOptions::default()).unwrap();
     assert_eq!(imported.project.sequence(imported.sequences[0]).unwrap().video_tracks[0].transitions.len(), 1);
@@ -689,7 +689,7 @@ fn premiere_slide_wipe_morph_cut_and_their_like_are_timeline_transitions() {
 }
 
 /// Newer projects write an audio crossfade with an adjustable curve as "Custom Fade", with a
-/// shape type and value. It becomes the nearest of the three fades Open Definitive Editor has, and the
+/// shape type and value. It becomes the nearest of the three fades Open Definitive Video Editor has, and the
 /// report says the curve itself was not kept.
 #[test]
 fn premiere_custom_audio_fade_becomes_the_nearest_named_fade() {
@@ -838,7 +838,7 @@ const TITLE_JSON: &str = r#"{"mTextParam":{"mAlignment":1,"mLeading":0,"mLigatur
   "mStrokeVisible":{"mParamValues":[[0,true]]},"mStrokeWidth":{"mParamValues":[[0,4]]},"mStrokeColor":{"mParamValues":[[0,0]]},
   "mTracking":{"mParamValues":[[0,20]]},"mFauxBold":{"mParamValues":[[0,true]]},"mCapsOption":{"mParamValues":[[0,1]]}}},"mVersion":1}"#;
 
-/// Source Text numbers the alignments left 0, right 1, centre 2; Open Definitive Editor's choices run Left,
+/// Source Text numbers the alignments left 0, right 1, centre 2; Open Definitive Video Editor's choices run Left,
 /// Center, Right. A right-aligned title must not come in centred on its right end (half of it
 /// past the edge of the frame), nor a centred one right-aligned on the middle.
 #[test]
@@ -868,7 +868,7 @@ fn premiere_text_of_a_graphic_becomes_a_text_layer() {
     let xml = project_with_text_layer(&source_text_json(TITLE_JSON));
     let (imported, report) = premiere::import_project(xml.as_bytes(), &ImportOptions::default()).unwrap();
     let said = report.to_string();
-    assert!(said.contains("imported as Open Definitive Editor text layers"), "{said}");
+    assert!(said.contains("imported as Open Definitive Video Editor text layers"), "{said}");
     assert!(!said.contains("AE.ADBE Text"), "the text component was read, not skipped: {said}");
     let sequence = imported.project.sequence(imported.sequences[0]).unwrap();
     let video = &sequence.video_tracks[0].items[0];
@@ -1365,7 +1365,7 @@ fn premiere_legacy_title_becomes_a_text_layer() {
     for xml in [whole, by_hash] {
         let (imported, report) = premiere::import_project(xml.as_bytes(), &ImportOptions::default()).unwrap();
         let said = report.to_string();
-        assert!(said.contains("imported as Open Definitive Editor text layers"), "{said}");
+        assert!(said.contains("imported as Open Definitive Video Editor text layers"), "{said}");
         let sequence = imported.project.sequence(imported.sequences[0]).unwrap();
         let video = &sequence.video_tracks[0].items[0];
         assert!(video.enabled, "a title whose text was read is shown");
@@ -1523,7 +1523,7 @@ fn premiere_colour_matte_and_black_video_are_generators() {
     ] {
         let (imported, report) = with(code, title, prefs);
         let said = report.to_string();
-        assert!(said.contains("imported as Open Definitive Editor generators"), "{title}: {said}");
+        assert!(said.contains("imported as Open Definitive Video Editor generators"), "{title}: {said}");
         assert!(!said.contains("offline placeholder"), "{title}: {said}");
         let sequence = imported.project.sequence(imported.sequences[0]).unwrap();
         let video = &sequence.video_tracks[0].items[0];
@@ -1632,7 +1632,7 @@ fn premiere_text_on_the_master_clip_of_a_graphic_becomes_a_text_layer() {
     assert!(xml.contains("<MasterClip ObjectURef=\"movie-master\"/>") && xml.contains("<VideoComponentChain ObjectRef=\"90\"/>"));
     let (imported, report) = premiere::import_project(xml.as_bytes(), &ImportOptions::default()).unwrap();
     let said = report.to_string();
-    assert!(said.contains("imported as Open Definitive Editor text layers"), "{said}");
+    assert!(said.contains("imported as Open Definitive Video Editor text layers"), "{said}");
     let video = &imported.project.sequence(imported.sequences[0]).unwrap().video_tracks[0].items[0];
     assert!(video.enabled);
     let layers: Vec<_> = video.graphic_layers().collect();

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # App-owned GUI-only Nightly for macOS, compile step only (no signing material):
 #
-#   $DIST/openeditor-<version>-macos-$ARCH-nightly.zip   Open Definitive Editor Nightly.app, unsigned
+#   $DIST/openeditor-<version>-macos-$ARCH-nightly.zip   Open Definitive Video Editor Nightly.app, unsigned
 #
 # Usage: packaging/macos/nightly.sh --arch aarch64|x86_64
 #
@@ -37,8 +37,8 @@ nightly_compile_gui
 
 APP="$NIGHTLY_WORK/stage/$MAC_NIGHTLY_APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/docs"
-cp "$NIGHTLY_GUI" "$APP/Contents/MacOS/Open Definitive Editor"
-chmod 755 "$APP/Contents/MacOS/Open Definitive Editor"
+cp "$NIGHTLY_GUI" "$APP/Contents/MacOS/Open Definitive Video Editor"
+chmod 755 "$APP/Contents/MacOS/Open Definitive Video Editor"
 cp "$ROOT/assets/app-icon/openeditor-nightly.icns" "$APP/Contents/Resources/openeditor-nightly.icns"
 # Launcher admits notices under Resources/docs, not beside the icon.
 nightly_copy_notices "$APP/Contents/Resources/docs"

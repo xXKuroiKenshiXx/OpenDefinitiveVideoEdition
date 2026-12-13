@@ -1,6 +1,6 @@
 # Graphics
 
-Open Definitive Editor's graphics work like Premiere's Essential Graphics: a **graphic clip** on a video track
+Open Definitive Video Editor's graphics work like Premiere's Essential Graphics: a **graphic clip** on a video track
 holds **text** and **shape** layers. Text is set by the text engine in `crates/text`
 ([README](../crates/text/README.md)): bundled OFL fonts plus system fonts, OpenType shaping with
 kerning and ligatures, bidi, line breaking, all drawn as vectors in linear light.
@@ -214,7 +214,7 @@ These settings are `TrackItem::graphic` (`GraphicMeta`, schema v12).
 
 ## Graphics templates (`.fcgt`)
 
-Open Definitive Editor's equivalent of motion graphics templates is its **own** format: a `.fcgt` file is
+Open Definitive Video Editor's equivalent of motion graphics templates is its **own** format: a `.fcgt` file is
 documented, versioned JSON (`openeditor_project::gtemplate`):
 
 | Field | Meaning |
@@ -234,9 +234,9 @@ on a 1920×1080 sequence scales both axes by 0.5. Keyframe times and interpolati
 Imported layers that omit either scale parameter use its definition default before fitting;
 explicit values and keyframes are retained and scaled.
 
-**Open Definitive Editor never reads or imports Adobe `.mogrt` files** (or any other application's template
+**Open Definitive Video Editor never reads or imports Adobe `.mogrt` files** (or any other application's template
 packages): Install refuses `.mogrt` paths without opening them, and the reader rejects ZIP
-archives. Built-in templates are original designs made for Open Definitive Editor in code (no image, font or
+archives. Built-in templates are original designs made for Open Definitive Video Editor in code (no image, font or
 template files): lower thirds (Slab, Rule, Ticker crawl), titles (Centered, Boxed), end credits
 (Roll) and callouts (Pointer, Tag), with the bundled Inter font. Thumbnails are rendered by the
 engine at runtime.

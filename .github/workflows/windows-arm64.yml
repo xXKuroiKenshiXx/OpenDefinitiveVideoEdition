@@ -31,6 +31,6 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/windows-arm64.yml@main
     with:
       app-name: openeditor
-      app-dir: Open Definitive Editor
-      install-relative-path: Programs/ArtCraft/Open Definitive Editor
+      app-dir: Open Definitive Video Editor
+      install-relative-path: Programs/ArtCraft/Open Definitive Video Editor
       install-scope: perUser

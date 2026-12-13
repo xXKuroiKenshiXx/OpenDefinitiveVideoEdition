@@ -1,5 +1,5 @@
 @echo off
-rem Builds Open Definitive Editor and opens it. Double-click, or run "compilar.bat nolaunch" to only build.
+rem Builds Open Definitive Video Editor and opens it. Double-click, or run "compilar.bat nolaunch" to only build.
 setlocal
 cd /d "%~dp0"
 
@@ -12,12 +12,12 @@ if errorlevel 1 (
 
 tasklist /fi "imagename eq openeditor.exe" 2>nul | find /i "openeditor.exe" >nul
 if not errorlevel 1 (
-  echo Open Definitive Editor esta abierto. Cerralo y volve a ejecutar este archivo.
+  echo Open Definitive Video Editor esta abierto. Cerralo y volve a ejecutar este archivo.
   pause
   exit /b 1
 )
 
-echo Compilando Open Definitive Editor. La primera vez tarda bastante; despues es mas rapido.
+echo Compilando Open Definitive Video Editor. La primera vez tarda bastante; despues es mas rapido.
 cargo build --profile local -p openeditor
 if errorlevel 1 (
   echo.

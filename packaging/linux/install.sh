@@ -4,7 +4,7 @@ set -euo pipefail
 
 usage() {
   echo 'Usage: ./install.sh [--prefix /absolute/path]'
-  echo 'Installs Open Definitive Editor and its desktop integration into ~/.local by default.'
+  echo 'Installs Open Definitive Video Editor and its desktop integration into ~/.local by default.'
   echo 'For all users: sudo ./install.sh --prefix /usr/local'
 }
 fail() { echo "error: $*" >&2; exit 1; }
@@ -36,13 +36,13 @@ done
 nightly=0
 if [[ -f "$source_dir/bin/openeditor-bin" ]]; then
   nightly=1
-  product='Open Definitive Editor Nightly'
+  product='Open Definitive Video Editor Nightly'
   launcher=openeditor-nightly
   cli=openeditor-nightly-cli
   doc=openeditor-nightly
   desktop_id="$app_id.nightly-v1"
 else
-  product=Open Definitive Editor
+  product=Open Definitive Video Editor
   launcher=openeditor
   cli=openeditor-cli
   doc=openeditor
@@ -80,7 +80,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     # outside the install is Stable's.
     case "$line" in
       MimeType=*) continue ;;
-      "Name=Open Definitive Editor") line="Name=$product" ;;
+      "Name=Open Definitive Video Editor") line="Name=$product" ;;
       "Icon=$app_id") line="Icon=$desktop_id" ;;
     esac
   fi

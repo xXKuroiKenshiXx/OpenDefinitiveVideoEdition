@@ -1,6 +1,6 @@
 [package]
 name = "openeditor-ui-egui"
-description = "The Open Definitive Editor egui frontend (swappable): panels, docking, timeline, monitors, control channel"
+description = "The Open Definitive Video Editor egui frontend (swappable): panels, docking, timeline, monitors, control channel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

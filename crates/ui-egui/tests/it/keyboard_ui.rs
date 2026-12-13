@@ -98,7 +98,7 @@ fn import_through_the_dialog(d: &mut Driver, path: &std::path::Path) {
     d.frames(4);
 }
 
-/// A preset file an earlier Open Definitive Editor wrote, picked through the dialog's Import, becomes a set of the dialog whose keys
+/// A preset file an earlier Open Definitive Video Editor wrote, picked through the dialog's Import, becomes a set of the dialog whose keys
 /// OK puts in force; a Premiere `.kys` shows the engine's message and changes no binding (#2489).
 #[test]
 fn importing_an_old_preset_and_a_premiere_file_through_the_dialog() {
@@ -138,7 +138,7 @@ fn windows_session(dir: &std::path::Path) -> Session {
     s
 }
 
-/// A preset file an earlier Open Definitive Editor wrote, named `name`: Range Marker's and Export's keys are one key off macOS.
+/// A preset file an earlier Open Definitive Video Editor wrote, named `name`: Range Marker's and Export's keys are one key off macOS.
 fn old_preset(name: &str) -> String {
     json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": name, "modified": true,
         "bindings": [{"command": "markers.addRangeInOut", "keys": "Ctrl+M"}, {"command": "mode.export", "keys": "Cmd+M"}]})
@@ -158,7 +158,7 @@ fn a_key_taken_out_of_an_old_shortcut_file_is_told_once() {
     let dir = std::env::temp_dir().join(format!("openeditor-keyboard-notice-{}", std::process::id()));
     let folder = dir.join("Keyboard Shortcuts");
     std::fs::create_dir_all(&folder).unwrap();
-    std::fs::write(folder.join("active.json"), old_preset("Open Definitive Editor Default")).unwrap();
+    std::fs::write(folder.join("active.json"), old_preset("Open Definitive Video Editor Default")).unwrap();
     let notices = |d: &mut Driver| d.ok("ui.elements", json!({"prefix": "shortcuts.notice"})).as_array().unwrap().len();
 
     let mut d = Driver::picking_on(windows_session(&dir));

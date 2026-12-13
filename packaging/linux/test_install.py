@@ -124,7 +124,7 @@ class InstallTests(unittest.TestCase):
         entry = prefix / "share/applications" / f"{APP_ID}.nightly-v1.desktop"
         text = entry.read_text()
         self.assertIn(f'Exec="{prefix}/bin/openeditor-nightly" %F\n', text)
-        self.assertIn("Name=Open Definitive Editor Nightly\n", text)
+        self.assertIn("Name=Open Definitive Video Editor Nightly\n", text)
         self.assertIn(f"Icon={APP_ID}.nightly-v1\n", text)
         self.assertNotIn("MimeType=", text, "a Nightly entry claims no file associations")
         self.assertTrue((prefix / "share/icons/hicolor/256x256/apps" / f"{APP_ID}.nightly-v1.png").is_file())
@@ -137,7 +137,7 @@ class InstallTests(unittest.TestCase):
         binaries.mkdir(parents=True)
         for name in ("openeditor", "openeditor-cli"):
             binary = binaries / name
-            binary.write_text("#!/bin/sh\necho 'Open Definitive Editor fixture'\n")
+            binary.write_text("#!/bin/sh\necho 'Open Definitive Video Editor fixture'\n")
             binary.chmod(0o755)
         dist = self.root / "nightly-dist"
         result = subprocess.run(
@@ -184,7 +184,7 @@ class InstallTests(unittest.TestCase):
         binaries.mkdir(parents=True)
         for name in ("openeditor", "openeditor-cli"):
             binary = binaries / name
-            binary.write_text("#!/bin/sh\necho 'Open Definitive Editor fixture'\n")
+            binary.write_text("#!/bin/sh\necho 'Open Definitive Video Editor fixture'\n")
             binary.chmod(0o755)
         dist = self.root / "dist"
         result = subprocess.run(

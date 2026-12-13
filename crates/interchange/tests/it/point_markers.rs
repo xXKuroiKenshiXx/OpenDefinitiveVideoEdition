@@ -1,4 +1,4 @@
-//! FCPXML point markers: a one-frame `<marker>` is an Open Definitive Editor point (duration 0), not a range.
+//! FCPXML point markers: a one-frame `<marker>` is an Open Definitive Video Editor point (duration 0), not a range.
 
 use crate::support;
 

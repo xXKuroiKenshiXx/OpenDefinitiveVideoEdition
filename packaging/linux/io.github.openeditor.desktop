@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Open Definitive Editor
+Name=Open Definitive Video Editor
 GenericName=Video Editor
 Comment=Edit video, color and sound
 Exec=openeditor %F

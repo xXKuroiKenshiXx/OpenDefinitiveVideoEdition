@@ -1,4 +1,4 @@
-//! The lockfile must not resolve `accesskit_macos` below 0.27.2: 0.27.1 crashes Open Definitive Editor on quit
+//! The lockfile must not resolve `accesskit_macos` below 0.27.2: 0.27.1 crashes Open Definitive Video Editor on quit
 //! on Macs with a Touch Bar.
 //!
 //! eframe's `accesskit` feature gives the window's `WinitView` an AccessKit subclass. When the
@@ -37,6 +37,6 @@ fn accesskit_macos_keeps_appkit_key_value_observers_on_quit() {
     let version = locked_version(&lock, "accesskit_macos").expect("accesskit_macos in Cargo.lock");
     assert!(
         version >= (0, 27, 2),
-        "accesskit_macos {version:?} resets the view's class on drop and crashes Open Definitive Editor on quit; need 0.27.2 or later"
+        "accesskit_macos {version:?} resets the view's class on drop and crashes Open Definitive Video Editor on quit; need 0.27.2 or later"
     );
 }

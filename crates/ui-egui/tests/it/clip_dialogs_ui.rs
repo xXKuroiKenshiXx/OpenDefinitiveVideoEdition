@@ -585,7 +585,7 @@ fn the_clip_menu_shows_user_label_names_untranslated() {
     d.frames(3);
     let typed = d.ok("ui.elements", json!({"prefix": "timeline.clipMenu.label.Blue"}));
     assert_eq!(typed[0]["label"], json!("Music"), "typed under another preset, as typed: {typed}");
-    // with the "Roles" preset selected, its name for Blue is one Open Definitive Editor ships, so it is translated
+    // with the "Roles" preset selected, its name for Blue is one Open Definitive Video Editor ships, so it is translated
     let roles = openeditor_engine::settings::LabelPreset::builtins().into_iter().find(|p| p.name == "Roles").expect("the Roles preset ships");
     roles.apply(&mut d.app().session.prefs.labels);
     d.frames(3);

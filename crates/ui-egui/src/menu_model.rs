@@ -93,7 +93,7 @@ fn rows(app: &OpenEditorApp) -> Vec<Row> {
         }
         let row = match label_choice_of(c.id) {
             // Edit ▸ Label and Markers ▸ Add Colored Marker items carry the names and colours from Settings ▸ Labels:
-            // a name the user typed is shown as typed, a name Open Definitive Editor ships is translated
+            // a name the user typed is shown as typed, a name Open Definitive Video Editor ships is translated
             Some(l) => {
                 let name = prefs.labels.name(l);
                 Row::new(c.menu, c.id, crate::panels::labels::menu_name(&prefs.labels, l)).english(name).swatch(crate::panels::labels::rgba(
@@ -276,7 +276,7 @@ pub(crate) fn sync(app: &mut OpenEditorApp, ctx: &egui::Context) {
         let bar = &app.menu_bar;
         let clashes = native.sync_with(&(revision.source, revision.count, generation), || {
             let label = |english: &'static str| translate(english);
-            mac_layout(&native_quit(bar), &LayoutOptions::new("Open Definitive Editor").label(&label))
+            mac_layout(&native_quit(bar), &LayoutOptions::new("Open Definitive Video Editor").label(&label))
         });
         for clash in clashes {
             log::warn!("the {} shortcut clashes with {}: {}", clash.shortcut.portable(), clash.system, clash.resolution);

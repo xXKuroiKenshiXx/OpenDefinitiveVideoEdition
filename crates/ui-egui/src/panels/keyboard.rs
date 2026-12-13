@@ -134,15 +134,15 @@ pub const COMMANDS: &[UiCommand] = &[
     uic!("mixer.showHideTracks", "Show/Hide Tracks…", [], None),
     uic!("mixer.meterInputOnly", "Meter Input(s) Only", [], None),
     uic!("graphics.beginTextEditing", "Begin Text Editing for a Graphic Layer", [], Some("Cmd+Alt+'")),
-    uic!("help.openeditorHelp", "Open Definitive Editor Help…", ["Help"], Some("F1")),
-    uic!("app.quit", "Quit Open Definitive Editor", [], Some("Cmd+Q")),
+    uic!("help.openeditorHelp", "Open Definitive Video Editor Help…", ["Help"], Some("F1")),
+    uic!("app.quit", "Quit Open Definitive Video Editor", [], Some("Cmd+Q")),
     // Last: on a key two commands share, the first one listed runs. A shortcut set saved while Ctrl+` was Toggle Full
     // Screen's may have given the key to another command, which keeps it.
     uic!("view.fullScreenProgram", "Full Screen Program Monitor", ["View"], Some("Ctrl+`")),
 ];
 
-/// Open Definitive Editor's documentation (Help ▸ Open Definitive Editor Help…, F1).
-pub const HELP_URL: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition/tree/main/docs";
+/// Open Definitive Video Editor's documentation (Help ▸ Open Definitive Video Editor Help…, F1).
+pub const HELP_URL: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition/tree/main/docs";
 
 pub(super) const HEIGHT_STEP: f32 = 12.0;
 pub(super) const MIN_TRACK_H: f32 = 24.0;
@@ -425,7 +425,7 @@ fn leave_monitor_fullscreen(app: &mut OpenEditorApp, ctx: &egui::Context, which:
     Ok(json!({"monitor": crate::panels::monitor_view::prefix(which), "fullScreen": false, "floating": true}))
 }
 
-/// View ▸ Restore Program Monitor: dock the Program Monitor where Open Definitive Editor shows it at startup.
+/// View ▸ Restore Program Monitor: dock the Program Monitor where Open Definitive Video Editor shows it at startup.
 /// Like Premiere's command it works from any state: a closed or floating preview comes back, and
 /// one docked elsewhere moves to its startup frame, with the workspace's own split size (in some
 /// workspaces the preview is not merely right of the Source but sits left of the Lumetri Color

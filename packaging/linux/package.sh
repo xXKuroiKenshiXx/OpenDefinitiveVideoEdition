@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and package Open Definitive Editor for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
+# Build and package Open Definitive Video Editor for Linux (<arch> is x86_64 or aarch64, or riscv64 when cross-compiling):
 #
 #   $DIST/openeditor-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
 #   $DIST/openeditor-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
@@ -47,7 +47,7 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export OPENEDITOR_MAINTAINER="${OPENEDITOR_MAINTAINER:-Open Definitive Editor maintainers <openeditor@storyteller.ai>}"
+export OPENEDITOR_MAINTAINER="${OPENEDITOR_MAINTAINER:-Open Definitive Video Editor maintainers <openeditor@storyteller.ai>}"
 IS_NIGHTLY=0
 if [[ "${OPENEDITOR_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
@@ -74,7 +74,7 @@ if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   exit 2
 fi
 
-echo "==> Open Definitive Editor $VERSION for Linux $ARCH ($FORMATS, channel=${OPENEDITOR_BUILD_CHANNEL:-stable})"
+echo "==> Open Definitive Video Editor $VERSION for Linux $ARCH ($FORMATS, channel=${OPENEDITOR_BUILD_CHANNEL:-stable})"
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
   if [[ -n "${CROSS_TARGET:-}" ]]; then
@@ -168,7 +168,7 @@ if has deb || has rpm; then
     install -Dm755 "$NFPM_STAGE/usr/bin/openeditor" "$NFPM_STAGE/usr/lib/openeditor-nightly/openeditor"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_BIN" <<'WRAPPER'
 #!/bin/sh
-# Open Definitive Editor Nightly: the GUI runs with the Launcher's private profile, which holds every per-user
+# Open Definitive Video Editor Nightly: the GUI runs with the Launcher's private profile, which holds every per-user
 # file (preferences, recovery autosaves, media cache, presets, logs, downloaded models).
 set -eu
 bin=/usr/lib/openeditor-nightly/openeditor
@@ -196,12 +196,12 @@ WRAPPER
     sed -e "s#^Exec=openeditor\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
         -e "s|^TryExec=openeditor$|TryExec=$NFPM_BIN|" \
         -e "s|^Icon=$APP_ID$|Icon=$NIGHTLY_DESK_ID|" \
-        -e "s|^Name=Open Definitive Editor$|Name=Open Definitive Editor Nightly|" \
+        -e "s|^Name=Open Definitive Video Editor$|Name=Open Definitive Video Editor Nightly|" \
         -e '/^MimeType=/d' \
         "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop" >"$NFPM_STAGE/usr/share/applications/$NIGHTLY_DESK_ID.desktop"
     rm -f "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop"
     sed -e "s|<id>$APP_ID</id>|<id>$NIGHTLY_DESK_ID</id>|g" \
-        -e "s|<name>Open Definitive Editor</name>|<name>Open Definitive Editor Nightly</name>|g" \
+        -e "s|<name>Open Definitive Video Editor</name>|<name>Open Definitive Video Editor Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$NIGHTLY_DESK_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$NIGHTLY_DESK_ID</icon>|g" \
         -e "s|<binary>openeditor</binary>|<binary>$NFPM_BIN</binary>|g" \
@@ -241,7 +241,7 @@ if has appimage; then
       ;;
     *) APPIMAGETOOL_SHA256='' RUNTIME_SHA256='' ;;
   esac
-  APPDIR="$WORK/Open Definitive Editor.AppDir"
+  APPDIR="$WORK/Open Definitive Video Editor.AppDir"
   cp -R "$STAGE" "$APPDIR"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     APPIMAGE_ID="$APP_ID.nightly-v1"
@@ -264,14 +264,14 @@ if has appimage; then
     mv "$APPDIR/AppRun.tmp" "$APPDIR/AppRun"
     chmod 755 "$APPDIR/AppRun"
     sed -e "s|^Icon=$APP_ID$|Icon=$APPIMAGE_ID|" \
-        -e "s|^Name=Open Definitive Editor$|Name=Open Definitive Editor Nightly|" \
+        -e "s|^Name=Open Definitive Video Editor$|Name=Open Definitive Video Editor Nightly|" \
         -e '/^MimeType=/d' \
         "$APPDIR/usr/share/applications/$APP_ID.desktop" >"$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop"
     rm -f "$APPDIR/usr/share/applications/$APP_ID.desktop"
     cp "$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop" "$APPDIR/$APPIMAGE_ID.desktop"
     # The Nightly claims no associations, so its metainfo must not advertise any either.
     sed -e "s|<id>$APP_ID</id>|<id>$APPIMAGE_ID</id>|g" \
-        -e "s|<name>Open Definitive Editor</name>|<name>Open Definitive Editor Nightly</name>|g" \
+        -e "s|<name>Open Definitive Video Editor</name>|<name>Open Definitive Video Editor Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$APPIMAGE_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$APPIMAGE_ID</icon>|g" \
         -e '/<mediatype>/d' \

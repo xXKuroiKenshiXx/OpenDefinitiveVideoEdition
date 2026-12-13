@@ -81,7 +81,7 @@ craft-sniff = { version = "0.1.0", path = "vendor/craft-libs/crates/sniff" }
 craft-doc = { version = "0.1.0", path = "vendor/craft-libs/crates/doc" }
 craft-cms = { version = "0.1.0", path = "vendor/craft-libs/crates/cms" }
 craft-image-codecs = { version = "0.1.0", path = "vendor/craft-libs/crates/image-codecs", default-features = false }
-# Shared OMF Bento container; its object model stays in Open Definitive Editor.
+# Shared OMF Bento container; its object model stays in Open Definitive Video Editor.
 craft-aaf = { version = "0.1.0", path = "vendor/craft-libs/crates/aaf" }
 craft-cfb = { version = "0.1.0", path = "vendor/craft-libs/crates/cfb" }
 craft-docpath = { version = "0.1.0", path = "vendor/craft-libs/crates/docpath" }
@@ -116,7 +116,7 @@ craft-ui = { version = "0.1.0", path = "vendor/craft-libs/crates/ui" }
 craft-behavior = { path = "vendor/craft-libs/crates/behavior" }
 craft-theme = { path = "vendor/craft-libs/crates/theme" }
 # egui 0.37: bundled fonts are opt-in, and the monochrome symbol/emoji faces moved to their own
-# feature. Open Definitive Editor paints ✔ ✓ ✖ ⚡ ⚠ ⚙ ♪ ☑ in panel chrome, so both features are part of the
+# feature. Open Definitive Video Editor paints ✔ ✓ ✖ ⚡ ⚠ ⚙ ♪ ☑ in panel chrome, so both features are part of the
 # production font policy (system_fonts stays off).
 egui = { version = "0.37", features = ["default_fonts", "monochrome_emoji_fonts"] }
 # Resizable table columns (About ▸ Contributors / Models); no image loaders.

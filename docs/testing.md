@@ -244,7 +244,7 @@ Each codec README has the full fixture matrix and the measured results.
   writes one contact-sheet PNG per folder for eyeballing (never commit them).
 - **Blessing:** `OPENEDITOR_BLESS=1 cargo test -p openeditor-golden` rewrites the references (and
   writes a `.attribution` sidecar for any new one; it prints the `ATTRIBUTION.md` row to add).
-  References are original work rendered by Open Definitive Editor, must stay under 50 KB (enforced on bless: an
+  References are original work rendered by Open Definitive Video Editor, must stay under 50 KB (enforced on bless: an
   oversized image is rejected before anything is written, so an existing reference stays as it was),
   and every one needs its sidecar and index row (`cargo xtask assets`). Look at a re-blessed PNG
   before committing it.

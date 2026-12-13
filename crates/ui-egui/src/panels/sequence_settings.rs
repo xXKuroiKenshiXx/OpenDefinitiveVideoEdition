@@ -10,8 +10,8 @@ use serde_json::{Map, Value, json};
 use super::command_forms::{self, Accepted, FormOwner};
 use crate::{OpenEditorApp, i18n::t};
 
-const NOT_YET: &str = "Not supported in Open Definitive Editor yet";
-const LINEAR: &str = "Open Definitive Editor always composites in linear light";
+const NOT_YET: &str = "Not supported in Open Definitive Video Editor yet";
+const LINEAR: &str = "Open Definitive Video Editor always composites in linear light";
 /// The Timebase list (frames per second as num/den), Premiere's common rates.
 const TIMEBASES: [(i64, i64); 15] = [
     (10, 1),
@@ -362,7 +362,7 @@ fn make_form(app: &mut OpenEditorApp, ctx: &egui::Context, cur: SequenceSettings
             ),
             fixed("audioDisplay", tl!("Display Format"), if audio_samples { tl!("Audio Samples") } else { tl!("Milliseconds") }.into()),
             Param::framed(tl!("Video Previews")),
-            // Configure… and Reset sit after their rows' values, disabled with the rows: Open Definitive Editor has no
+            // Configure… and Reset sit after their rows' values, disabled with the rows: Open Definitive Video Editor has no
             // preview codec options to configure nor a preview size apart from the frame size to reset.
             fixed("previewFormat", tl!("Preview File Format"), "QuickTime".into()).action("configurePreview", tl!("Configure…")),
             fixed("previewCodec", tl!("Codec"), build_cur.preview_codec.clone()),

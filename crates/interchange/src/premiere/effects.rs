@@ -27,7 +27,7 @@ const VECTOR_MOTION: &str = "AE.ADBE Graphic Group";
 pub(super) enum BadValue {
     /// Fail the import: a preset that would silently lose a value is not added.
     Reject,
-    /// Keep the Open Definitive Editor default and say so in the report: one odd value in one effect must
+    /// Keep the Open Definitive Video Editor default and say so in the report: one odd value in one effect must
     /// not keep a whole project, with years of edits in it, from opening.
     ReportAndDefault,
 }
@@ -156,7 +156,7 @@ pub(super) fn component(
                         other => other.to_string(),
                     };
                     report.warn(format!(
-                        "Premiere effect {match_name} parameter {number} could not be read ({reason}); the Open Definitive Editor default was used"
+                        "Premiere effect {match_name} parameter {number} could not be read ({reason}); the Open Definitive Video Editor default was used"
                     ));
                 }
                 Err(e) => return Err(e),
@@ -184,7 +184,7 @@ pub(super) fn component(
                         && native.has_tag_name("ArbVideoComponentParam")
                         && static_text(native).is_none()));
             if !neutral {
-                report.warn(format!("Premiere effect {match_name} parameter {number} is not supported; the Open Definitive Editor default was used"));
+                report.warn(format!("Premiere effect {match_name} parameter {number} is not supported; the Open Definitive Video Editor default was used"));
             }
         }
     }
@@ -311,7 +311,7 @@ pub(super) fn parameter(
     }
     if approximated {
         report.warn(format!(
-            "Premiere effect {match_name} temporal velocities or spatial tangents were approximated by Open Definitive Editor keyframe interpolation"
+            "Premiere effect {match_name} temporal velocities or spatial tangents were approximated by Open Definitive Video Editor keyframe interpolation"
         ));
     }
     Ok(p)

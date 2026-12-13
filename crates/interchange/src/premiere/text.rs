@@ -44,7 +44,7 @@ const MAX_SOURCE_TEXT_BASE64: usize = 4 << 20;
 /// The values of one style that are turned into style runs: a title has a handful.
 const MAX_STYLE_RUNS: usize = 4096;
 
-/// The Open Definitive Editor text layer for one `AE.ADBE Text` component, or `None` when its text cannot be
+/// The Open Definitive Video Editor text layer for one `AE.ADBE Text` component, or `None` when its text cannot be
 /// read (the caller reports it). Keyframe times are taken relative to `origin`; `shared` is the
 /// document's [`shared_values`].
 pub(super) fn layer(
@@ -223,7 +223,7 @@ fn transform<'a, 'i>(
                 layer.params.insert(target.to_string(), param);
             }
             Err(_) if !graph.exhausted() => {
-                report.warn(format!("Premiere text layer parameter {number} could not be read; the Open Definitive Editor default was used"));
+                report.warn(format!("Premiere text layer parameter {number} could not be read; the Open Definitive Video Editor default was used"));
             }
             Err(e) => return Err(e),
         }
@@ -441,7 +441,7 @@ mod binary {
     /// Which of 13, 15 and 16 is which was settled by their values over 1,124 titles: 13 holds
     /// negative numbers (an angle; the other two cannot be negative), 15 is nearly never written
     /// (a size is 0 unless someone sets it) and 16 nearly always (a blur is rarely left at 40).
-    /// A value at its default is not written. The defaults are Open Definitive Editor's too, except the
+    /// A value at its default is not written. The defaults are Open Definitive Video Editor's too, except the
     /// shadow's distance: 7 there, 10 here.
     pub(super) fn document(data: &[u8]) -> Option<Value> {
         let t = Tables(data);
@@ -542,8 +542,8 @@ fn choice(options: usize) -> impl Fn(&Value) -> Option<u32> {
     move |value| value.as_u64().filter(|v| (*v as usize) < options).map(|v| v as u32)
 }
 
-/// The alignment of a graphic's text as an Open Definitive Editor `align` choice. Source Text numbers them
-/// left 0, right 1, centre 2; Open Definitive Editor's list runs Left, Center, Right, so the last two change
+/// The alignment of a graphic's text as an Open Definitive Video Editor `align` choice. Source Text numbers them
+/// left 0, right 1, centre 2; Open Definitive Video Editor's list runs Left, Center, Right, so the last two change
 /// places. Observed in user-authored project files, in both forms of Source Text: the layers
 /// numbered 1 have their Position in the last tenth of the frame width or past it (a right
 /// margin), and those numbered 2 have it on the middle of the frame. A number past those is

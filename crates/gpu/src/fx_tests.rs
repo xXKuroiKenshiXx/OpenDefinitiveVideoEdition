@@ -374,7 +374,7 @@ fn gpu_effects_match_cpu_exactly() {
 }
 
 /// The same on DX12 with FXC, wgpu's shader compiler when `dxcompiler.dll` is not shipped (as in
-/// Open Definitive Editor's builds). FXC aborted on the effect stage ("internal error: compilation aborted
+/// Open Definitive Video Editor's builds). FXC aborted on the effect stage ("internal error: compilation aborted
 /// unexpectedly"), so every Windows device on DX12 rendered effects, previews and exports on the
 /// CPU. WARP stands in when there is no GPU.
 #[cfg(windows)]

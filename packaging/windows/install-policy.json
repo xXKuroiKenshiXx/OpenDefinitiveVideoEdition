@@ -1,6 +1,6 @@
 {
   "id": "openeditor",
-  "name": "Open Definitive Editor",
+  "name": "Open Definitive Video Editor",
   "upgradeCode": "31E6FB14-9DBC-41DD-B24B-26B71FB31B62",
   "sources": [
     "openeditor.wxs"

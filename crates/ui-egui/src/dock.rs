@@ -1,4 +1,4 @@
-//! Open Definitive Editor's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
+//! Open Definitive Video Editor's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
 //! floating windows and gestures (`dock_ui.rs` draws it); this module names the
 //! panels and builds the built-in workspaces.
 
@@ -151,7 +151,7 @@ impl PanelKind {
     }
 }
 
-/// An Open Definitive Editor panel arrangement: craft-ui's frame tree and floating windows.
+/// An Open Definitive Video Editor panel arrangement: craft-ui's frame tree and floating windows.
 pub type Layout = craft::behavior::dock::Layout<PanelKind>;
 /// What a saved workspace stores: its layout, closed panels and lock.
 pub type Workspace = craft::behavior::dock::Workspace<PanelKind>;
@@ -161,7 +161,7 @@ pub fn rect_of([x, y, width, height]: [f32; 4]) -> Rect {
     Rect::from_min_size(pos2(x, y), vec2(width, height))
 }
 
-/// `rect` as `[x, y, width, height]`, the form Open Definitive Editor's own files keep.
+/// `rect` as `[x, y, width, height]`, the form Open Definitive Video Editor's own files keep.
 pub fn array_of(rect: Rect) -> [f32; 4] {
     [rect.min.x, rect.min.y, rect.width(), rect.height()]
 }
@@ -662,7 +662,7 @@ mod workspace_compat {
     }
 }
 
-/// The frame tree and floating groups Open Definitive Editor wrote before its workspaces were craft-ui
+/// The frame tree and floating groups Open Definitive Video Editor wrote before its workspaces were craft-ui
 /// [`Workspace`]s.
 mod legacy {
     use super::{Axis, Floating, Layout, Node, PanelKind, SplitSize, array_of, rect_of};
@@ -971,7 +971,7 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
     }
 }
 
-/// Open Definitive Editor's queries and changes on a [`Layout`] beyond craft-ui's actions.
+/// Open Definitive Video Editor's queries and changes on a [`Layout`] beyond craft-ui's actions.
 pub trait LayoutExt {
     /// Whether `panel` is the shown tab of its frame or floating window.
     fn is_visible(&self, panel: PanelKind) -> bool;
@@ -1171,7 +1171,7 @@ mod tests {
         assert_eq!(d.root, Some(tabs(&[PanelKind::Project, PanelKind::MediaBrowser, PanelKind::Info, PanelKind::Events], 3)));
     }
 
-    /// A workspace file written before Open Definitive Editor saved craft-ui workspaces still opens, and a
+    /// A workspace file written before Open Definitive Video Editor saved craft-ui workspaces still opens, and a
     /// saved workspace reads back as written.
     #[test]
     fn saved_workspaces_read_earlier_files_and_round_trip() {

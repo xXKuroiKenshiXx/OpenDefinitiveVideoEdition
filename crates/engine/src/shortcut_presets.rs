@@ -1,14 +1,14 @@
 //! Built-in keyboard shortcut tables (command id, keys, panel; "" = application-wide).
 //!
 //! Key assignments are functional facts about how other editors are operated; these tables map
-//! them onto Open Definitive Editor's own command ids. No files from any other application are used.
-//! Keys use Open Definitive Editor's canonical notation (`Cmd` = ⌘ on macOS / Ctrl elsewhere, `Ctrl` = the
+//! them onto Open Definitive Video Editor's own command ids. No files from any other application are used.
+//! Keys use Open Definitive Video Editor's canonical notation (`Cmd` = ⌘ on macOS / Ctrl elsewhere, `Ctrl` = the
 //! macOS Control key, `Alt` = ⌥ Option / Alt; `Backspace` = the Mac "delete" key, `Delete` = the
 //! forward-delete key).
 
 pub type Entry = (&'static str, &'static str, &'static str);
 
-/// Open Definitive Editor additions to the per-command defaults: panel-specific shortcuts.
+/// Open Definitive Video Editor additions to the per-command defaults: panel-specific shortcuts.
 pub const OPENEDITOR_PANEL: &[Entry] = &[
     ("project.delete", "Backspace", "Project"),
     // the forward-delete key (Delete on Windows and Linux keyboards) clears timeline clips too;
@@ -24,7 +24,7 @@ pub const OPENEDITOR_PANEL: &[Entry] = &[
     ("edit.clear", "Delete", "Script"),
 ];
 
-/// Premiere Pro's default keyboard (macOS) mapped onto Open Definitive Editor commands. Open Definitive Editor Default takes
+/// Premiere Pro's default keyboard (macOS) mapped onto Open Definitive Video Editor commands. Open Definitive Video Editor Default takes
 /// every entry whose command has no shortcut yet and whose key is free (the shortcut audit);
 /// the "Premiere Pro Compatible" preset applies all of them.
 pub const PREMIERE: &[Entry] = &[
@@ -271,7 +271,7 @@ pub const PREMIERE: &[Entry] = &[
     ("history.deleteRedoable", "Backspace", "History"),
 ];
 
-/// Premiere's panel-scoped default keys for the keyboard-only commands (M3.12). Open Definitive Editor Default
+/// Premiere's panel-scoped default keys for the keyboard-only commands (M3.12). Open Definitive Video Editor Default
 /// uses them as they are, and they are part of the "Premiere Pro Compatible" preset ([`premiere`]).
 pub const PREMIERE_PANEL: &[Entry] = &[
     ("timeline.nudgeLeft", "Cmd+Left", "Timeline"),
@@ -357,7 +357,7 @@ pub fn premiere() -> Vec<Entry> {
     PREMIERE.iter().chain(PREMIERE_PANEL).copied().collect()
 }
 
-/// Final Cut Pro's default keys for the equivalent Open Definitive Editor commands.
+/// Final Cut Pro's default keys for the equivalent Open Definitive Video Editor commands.
 pub const FINAL_CUT: &[Entry] = &[
     ("tool.selection", "A", ""),
     ("tool.razor", "B", ""),
@@ -407,7 +407,7 @@ pub const FINAL_CUT: &[Entry] = &[
     ("sequence.renderInToOut", "Ctrl+Shift+R", ""),
 ];
 
-/// Avid Media Composer's default keys for the equivalent Open Definitive Editor commands.
+/// Avid Media Composer's default keys for the equivalent Open Definitive Video Editor commands.
 pub const AVID: &[Entry] = &[
     ("playback.reverse", "J", ""),
     ("playback.stop", "K", ""),

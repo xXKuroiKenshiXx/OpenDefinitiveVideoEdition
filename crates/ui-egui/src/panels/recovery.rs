@@ -20,9 +20,9 @@ pub(crate) fn offer(app: &mut OpenEditorApp, ctx: &egui::Context) {
         let age = Duration::from_secs(elapsed.saturating_sub(saved));
         let name = &candidate.meta.project_name;
         let note = if candidate.meta.clean_exit {
-            tlf!("Open Definitive Editor was closed while “{name}” had unsaved changes.", name)
+            tlf!("Open Definitive Video Editor was closed while “{name}” had unsaved changes.", name)
         } else {
-            tlf!("Open Definitive Editor quit unexpectedly while “{name}” had unsaved changes.", name)
+            tlf!("Open Definitive Video Editor quit unexpectedly while “{name}” had unsaved changes.", name)
         };
         let location = candidate.meta.project_path.as_deref().unwrap_or(tl!("The project had not been saved yet."));
         RecoveredDocument::new(&candidate.id, name, age).note(note).location(location)

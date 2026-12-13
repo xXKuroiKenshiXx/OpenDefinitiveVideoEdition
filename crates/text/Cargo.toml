@@ -1,6 +1,6 @@
 [package]
 name = "openeditor-text"
-description = "Open Definitive Editor text engine: font database (bundled + system), shaping, bidi, line breaking, paragraph layout and anti-aliased glyph/path rasterisation"
+description = "Open Definitive Video Editor text engine: font database (bundled + system), shaping, bidi, line breaking, paragraph layout and anti-aliased glyph/path rasterisation"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

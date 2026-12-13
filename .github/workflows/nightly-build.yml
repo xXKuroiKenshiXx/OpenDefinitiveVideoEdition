@@ -1,6 +1,6 @@
 name: Nightly build check
 
-# Builds the unsigned Open Definitive Editor Nightly for all three platforms on hosted runners and checks the
+# Builds the unsigned Open Definitive Video Editor Nightly for all three platforms on hosted runners and checks the
 # archive exactly as the Launcher unpacks it (packaging/*/nightly.sh, then the version query in
 # the Launcher's form). No secrets and no environment: the real Nightly is signed by the shared
 # release-ref signer (craft-common-actions), which calls the app's own signing scripts.

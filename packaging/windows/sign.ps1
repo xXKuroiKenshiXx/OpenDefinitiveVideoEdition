@@ -83,7 +83,7 @@ if (-not $haveCert -and -not $haveAzure) {
 }
 
 $script:SignTool = Find-SignTool
-$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'Open Definitive Editor', '/du', 'https://github.com/storytold/filmcraft')
+$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'Open Definitive Video Editor', '/du', 'https://github.com/storytold/filmcraft')
 $tmp = Join-Path ([IO.Path]::GetTempPath()) "openeditor-sign-$([IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tmp | Out-Null
 

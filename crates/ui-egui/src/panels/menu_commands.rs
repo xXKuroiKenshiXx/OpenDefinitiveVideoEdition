@@ -139,7 +139,7 @@ pub(crate) fn route(app: &mut OpenEditorApp, ctx: &egui::Context, id: &str, para
             let (filter, ext, name) = if id == "file.exportAle" {
                 (tl!("Avid Log Exchange"), "ale", format!("{}.ale", app.session.project.name))
             } else {
-                (tl!("Open Definitive Editor Project"), "fcproj", tlf!("{name} Selection.fcproj", name = app.session.project.name))
+                (tl!("Open Definitive Video Editor Project"), "fcproj", tlf!("{name} Selection.fcproj", name = app.session.project.name))
             };
             let mut p = params.as_object().cloned().unwrap_or_default();
             let id = id.to_string();

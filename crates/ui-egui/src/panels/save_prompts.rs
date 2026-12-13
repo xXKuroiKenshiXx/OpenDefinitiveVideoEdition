@@ -74,11 +74,7 @@ fn open(app: &mut OpenEditorApp, ctx: &egui::Context, after: After, guard: Close
     };
     let mut dialog = UnsavedChangesDialog::new(scope, &name).automation_key(key);
     if scope != CloseScope::Revert {
-        // Production's Save Project stood 360 points across, less its margins.
-        dialog = dialog
-            .title(tl!("Save Project"))
-            .message(tlf!("Save changes to “{name}” before closing?", name))
-            .box_width(craft::ui::contract::LeastWidth::Points(344));
+        dialog = dialog.title(tl!("Save Project")).message(tlf!("Save changes to “{name}” before closing?", name));
     }
     if let Some(reason) = reason {
         dialog = dialog.reason(reason);
@@ -268,7 +264,7 @@ fn advance(app: &mut OpenEditorApp, ctx: &egui::Context) {
             }
             let request = PickRequest::save("project")
                 .file_name(format!("{}.fcproj", app.session.project.name))
-                .filter(tl!("Open Definitive Editor Project"), &["fcproj"]);
+                .filter(tl!("Open Definitive Video Editor Project"), &["fcproj"]);
             let context = ctx.clone();
             app.save_prompt = Some(prompt);
             // In a browser, which picks no save path, this saves at once, as File ▸ Save As does.

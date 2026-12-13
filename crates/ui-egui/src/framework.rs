@@ -1,4 +1,4 @@
-//! Open Definitive Editor hosts the craft runtime from its own eframe `App` through the `craft::ui::shell::embed` hooks
+//! Open Definitive Video Editor hosts the craft runtime from its own eframe `App` through the `craft::ui::shell::embed` hooks
 //! (craft-libs docs/craft-framework.md, section 2.2): [`install`] once in the app creator, [`before_input`] in
 //! `raw_input_hook`, [`close_path`] last in `logic` and [`before_ui`] first in `ui`.
 //!
@@ -48,7 +48,7 @@ fn install_host(ctx: &Context, files: Arc<dyn craft::host::Files>) {
     ctx.plugin_or_default::<crate::panels::timeline::HeaderWheel>();
     if Host::try_of_ctx(ctx).is_none() {
         // The 128 px app icon: the update dialogs show it beside the name, as production did.
-        Host::builder(AppInfo { id: "openeditor", name: "Open Definitive Editor", version: env!("CARGO_PKG_VERSION") })
+        Host::builder(AppInfo { id: "openeditor", name: "Open Definitive Video Editor", version: env!("CARGO_PKG_VERSION") })
             .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/io.github.openeditor.png"))
             .files(files)
             .i18n(Arc::clone(&crate::i18n::I18N))
@@ -197,7 +197,7 @@ pub fn before_input(ctx: &Context, app: &mut OpenEditorApp) {
     let system = system_appearance(ctx);
     embed::before_input(ctx, |output| {
         app.fired.extend(output.fired);
-        // Paste and Paste Insert stay disabled while Open Definitive Editor's own clipboard is empty, as the menu shows them, but
+        // Paste and Paste Insert stay disabled while Open Definitive Video Editor's own clipboard is empty, as the menu shows them, but
         // their keys still paste files or an image from the system clipboard in the Timeline and the Project panel
         // (#611); `menus::route` tries the system clipboard first and otherwise says why nothing was pasted.
         let pastes: Vec<_> = output.declined.into_iter().filter(|fired| menus::pastes_system_media(app, fired.command.id.as_ref())).collect();

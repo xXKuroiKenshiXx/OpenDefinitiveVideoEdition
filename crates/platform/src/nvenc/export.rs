@@ -241,7 +241,7 @@ fn config(format: Format, w: u32, h: u32, rate: FrameRate, s: &ExportSettings) -
 pub fn factory(format: Format, w: u32, h: u32, rate: FrameRate, s: &ExportSettings) -> Option<Result<Box<dyn VideoEncoder>>> {
     if format == Format::Hevc {
         // Choosing the format is the opt-in: H.265 has no software encoder, and NVENC is
-        // Open Definitive Editor's HEVC encoder on every platform it runs on.
+        // Open Definitive Video Editor's HEVC encoder on every platform it runs on.
         return hevc_factory(w, h, rate, s);
     }
     if format == Format::Av1 {
@@ -294,7 +294,7 @@ fn factory_with(
     }
 }
 
-/// The H.265 side of [`factory`]: Open Definitive Editor's only HEVC encoder on Windows, so the Hardware encoding toggle
+/// The H.265 side of [`factory`]: Open Definitive Video Editor's only HEVC encoder on Windows, so the Hardware encoding toggle
 /// does not apply and a request NVENC cannot take is an error, not a fall-through.
 fn hevc_factory(w: u32, h: u32, rate: FrameRate, s: &ExportSettings) -> Option<Result<Box<dyn VideoEncoder>>> {
     let declined = |why: &str| {
@@ -320,7 +320,7 @@ fn hevc_factory(w: u32, h: u32, rate: FrameRate, s: &ExportSettings) -> Option<R
     }
 }
 
-/// The AV1 side of [`factory`]: Open Definitive Editor's hardware AV1 encoder on Windows, so the Hardware encoding toggle
+/// The AV1 side of [`factory`]: Open Definitive Video Editor's hardware AV1 encoder on Windows, so the Hardware encoding toggle
 /// does not apply and a request NVENC cannot take is an error, not a fall-through.
 fn av1_factory(w: u32, h: u32, rate: FrameRate, s: &ExportSettings) -> Option<Result<Box<dyn VideoEncoder>>> {
     let declined = |why: &str| {

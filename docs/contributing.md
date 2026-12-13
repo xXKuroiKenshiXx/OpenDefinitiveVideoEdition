@@ -41,7 +41,7 @@ cargo xtask web --serve 8765                          # the web app on http://12
 | `OPENEDITOR_CONTROL_PORT` | Same as `--control <port>` |
 | `OPENEDITOR_CONTROL_TOKEN` | Required for `--control`: 64 random hex characters, inherited by authorized clients; [setup](control-protocol.md) |
 | `OPENEDITOR_CPU_COMPOSITE=1` | Disables the GPU compositor |
-| `OPENEDITOR_DEV_DESKTOP_ENTRY=1` | Linux, opt-in: a run from a source tree installs a user-level desktop entry (and the icons from `assets/app-icon`) so the taskbar shows the Open Definitive Editor icon. Nothing is written without it; packaged runs never write one |
+| `OPENEDITOR_DEV_DESKTOP_ENTRY=1` | Linux, opt-in: a run from a source tree installs a user-level desktop entry (and the icons from `assets/app-icon`) so the taskbar shows the Open Definitive Video Editor icon. Nothing is written without it; packaged runs never write one |
 | `OPENEDITOR_DATA_DIR` | Same as `--data-dir <dir>`: auto-save, crash recovery, settings and logs |
 | `RUST_LOG` | Log levels for standard error and the log file (see [Logs](#logs)) |
 
@@ -56,7 +56,7 @@ playback and codec speed, use `--release`.
 
 The desktop app writes its `log` records to standard error and to `Logs/openeditor.log` in the data
 directory (`~/.local/share/openeditor/Logs/` or `$XDG_DATA_HOME/openeditor/Logs/` on Linux,
-`~/Library/Application Support/Open Definitive Editor/Logs/` on macOS, `%APPDATA%\Open Definitive Editor\Logs\` on Windows,
+`~/Library/Application Support/Open Definitive Video Editor/Logs/` on macOS, `%APPDATA%\Open Definitive Video Editor\Logs\` on Windows,
 or under `--data-dir` / `OPENEDITOR_DATA_DIR`), next to the crash logs; Help ▸ Reveal Log Files opens
 the folder. A start from a desktop menu or the Dock has no terminal, so this file is what to attach
 to a bug report: GPU compositor fallbacks, audio output problems, panicked frame jobs and container
@@ -64,7 +64,7 @@ warnings all land there. Each launch moves the previous log to `openeditor.1.log
 `openeditor.2.log`), so the log of a run that crashed survives the next start. The file stops growing
 at 16 MiB. `--help`, `--version` and command-line errors write no file.
 
-By default Open Definitive Editor's own crates log at `info` and everything else at `warn`. `RUST_LOG` replaces
+By default Open Definitive Video Editor's own crates log at `info` and everything else at `warn`. `RUST_LOG` replaces
 that with env_logger-style directives, for example `RUST_LOG=debug`,
 `RUST_LOG=warn,openeditor_codecs=trace` or `RUST_LOG=info,wgpu_core=warn`; a directive ending in `*`
 covers every target starting with it (`openeditor*=debug`). The logger is
@@ -88,7 +88,7 @@ resolve from there. `crates/text/build.rs` reads its `fonts/manifest.txt` and em
 Regular, Noto Sans Thai Regular and Noto Sans Devanagari Regular, to keep the wasm small). The Japanese ones become the last fallback of every UI font family
 (`crates/ui-egui/src/appearance.rs`, BIZ UDPGothic first) and fallback faces in the text engine (Gothic
 for sans text, Mincho for serif text). Without `CRAFT_FONTS_DIR`, `CRAFT_FONTS` is empty and
-Open Definitive Editor uses its bundled and system fonts. A `CRAFT_FONTS_DIR` that is not a checkout is a build
+Open Definitive Video Editor uses its bundled and system fonts. A `CRAFT_FONTS_DIR` that is not a checkout is a build
 warning, or an error with `CRAFT_FONTS_REQUIRED=1` (release builds set both). With
 `CRAFT_FONTS_REQUIRED=1`, a build without `CRAFT_FONTS_DIR` is an error too. Tests on these fonts'
 glyphs skip when it is empty; when you touch fonts, run the gates both with and without it.
@@ -268,7 +268,7 @@ In short:
   traced or "inspired-by" copies.
 - Open licences only (MIT, Apache-2.0, BSD, ISC, zlib, OFL, CC0, CC BY, CC BY-SA, or your own
   work under MIT OR Apache-2.0). No NC or ND licences. If the licence is unclear, leave the asset out.
-- Screenshots show only Open Definitive Editor (or other open projects) with media we generated or that is
+- Screenshots show only Open Definitive Video Editor (or other open projects) with media we generated or that is
   openly licensed.
 
 - **Fonts live in [storytold/craft-fonts](https://github.com/storytold/craft-fonts), not here.**

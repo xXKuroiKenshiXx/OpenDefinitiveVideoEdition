@@ -554,7 +554,7 @@ pub fn relink(s: &mut Session, p: &Value) -> Result<Value> {
     if c.source.is_none() {
         // Forced past a failed check: the file was never opened for its properties, so do it now
         // and let the item take the new file's own info instead of keeping the old file's, and
-        // what that open read as its record. A file Open Definitive Editor can't show is refused as the check
+        // what that open read as its record. A file Open Definitive Video Editor can't show is refused as the check
         // refuses it, saying why.
         let (src, record) = s
             .media

@@ -1,4 +1,4 @@
-//! Open Definitive Editor desktop app.
+//! Open Definitive Video Editor desktop app.
 //!
 //! Usage: `openeditor [--control <port>] [--demo|--empty] [--recover|--no-recover] [--data-dir <dir>]
 //! [project.fcproj | media files…]`; `--help` prints the options, `--version` the version. An
@@ -125,7 +125,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // Bare version queries do not resolve a profile or depend on HOME/LOCALAPPDATA.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && matches!(argv.as_slice(), [arg] if arg == "--version" || arg == "-V") {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "Open Definitive Editor {}", build_flavor::version(build_flavor::COMPILED, version_text()));
+        let _ = writeln!(std::io::stdout(), "Open Definitive Video Editor {}", build_flavor::version(build_flavor::COMPILED, version_text()));
         return None;
     }
     // The graphics test child is an internal re-entry of this same program
@@ -141,7 +141,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // -- --version`: answered before process identity, logging or any window.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && !internal && early.is_version_query() {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "Open Definitive Editor {}", build_flavor::version(build_flavor::COMPILED, version_text()));
+        let _ = writeln!(std::io::stdout(), "Open Definitive Video Editor {}", build_flavor::version(build_flavor::COMPILED, version_text()));
         return None;
     }
     if let Err(error) = initialize_nightly_process_identity() {
@@ -186,7 +186,9 @@ fn nightly_cli_override_error(nightly: bool, launch: &Launch) -> Option<&'static
         return None;
     }
     if launch.control.port.is_some() || launch.control_input_only {
-        return Some("openeditor: a nightly-v1 start does not start the stable control server; drive Open Definitive Editor Nightly through ArtCraft Launcher");
+        return Some(
+            "openeditor: a nightly-v1 start does not start the stable control server; drive Open Definitive Video Editor Nightly through ArtCraft Launcher",
+        );
     }
     if launch.data_dir.is_some() {
         return Some("openeditor: nightly-v1 cannot be combined with --data-dir; use --launch-profile nightly-v1 --profile-root <dir>");
@@ -287,7 +289,7 @@ fn main() -> eframe::Result {
     let mut graphics = Start::begin(data_root.as_deref(), launch.graphics, version_text());
     // Windows: test the mode in a child process first when anything changed since the last start
     // that worked, so a driver that hangs moves on to the next mode, or ends in a message saying
-    // what each mode did, instead of an Open Definitive Editor that runs with no window (#1061, #2634).
+    // what each mode did, instead of an Open Definitive Video Editor that runs with no window (#1061, #2634).
     // A Nightly's test child runs under the same private profile: its arguments follow the mode, and
     // `prepare_launch` reads them there.
     let child_args = launch_profile::current().root().map(|root| launch_profile::launch_arguments(root, &[])).unwrap_or_default();
@@ -297,7 +299,7 @@ fn main() -> eframe::Result {
         log::error!("{msg}");
         craft::platform::logs::crash::record(&msg);
         graphics.abandon();
-        let _ = rfd::MessageDialog::new().set_title("Open Definitive Editor").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
+        let _ = rfd::MessageDialog::new().set_title("Open Definitive Video Editor").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
         std::process::exit(1);
     }
     // The GPU export renderer creates its own wgpu instance with every backend; after a start
@@ -339,7 +341,7 @@ fn main() -> eframe::Result {
     let os_requests = OsRequests::new();
     #[cfg(target_os = "macos")]
     let _apple_events = craft::platform::open::apple_events::install(os_requests.intake.sender());
-    // A panic in an Open Definitive Editor started again for it saved the next mode for the next launch.
+    // A panic in an Open Definitive Video Editor started again for it saved the next mode for the next launch.
     let mut next_saved = false;
     let started = loop {
         let mut options = native_options(launch.control.port.is_some());
@@ -417,7 +419,7 @@ fn main() -> eframe::Result {
         }
         log::error!("{msg}");
         craft::platform::logs::crash::record(&msg);
-        let _ = rfd::MessageDialog::new().set_title("Open Definitive Editor").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
+        let _ = rfd::MessageDialog::new().set_title("Open Definitive Video Editor").set_description(&msg).set_level(rfd::MessageLevel::Error).show();
     }
     started
 }
@@ -464,10 +466,10 @@ fn native_options(agent: bool) -> eframe::NativeOptions {
 
 /// Who draws the main window's frame: the window opens with it (`native_options`) and the runtime is told it
 /// (`app_creator`), so the header keeps the room of the macOS traffic lights over a full-size content view. Where
-/// Open Definitive Editor draws its own caption buttons they are the Windows family on every desktop.
+/// Open Definitive Video Editor draws its own caption buttons they are the Windows family on every desktop.
 fn frame_decision() -> craft::window::policy::Decision {
     let backend = craft::host::target::Backend::from_env();
-    // Open Definitive Editor's caption buttons are the Windows ones wherever it draws them (KDE and GNOME too): 46 points wide, the
+    // Open Definitive Video Editor's caption buttons are the Windows ones wherever it draws them (KDE and GNOME too): 46 points wide, the
     // bar's height, flush with the window's edge, a line, a square and a cross, Close red under the pointer.
     craft::window::policy::decide_for_family(
         craft::window::Prefix::new("OPENEDITOR"),
@@ -642,16 +644,16 @@ fn app_creator(
             // A project opened at launch shows in the editor, whatever page the last session left.
             app.ui.mode = openeditor_ui_egui::state::Mode::Edit;
         }
-        // Upstream releases would replace this build with Open Definitive Editor, so it never updates itself.
+        // Upstream releases would replace this build with Open Definitive Video Editor, so it never updates itself.
         app.disable_updates();
         if let Some(health) = session_notice {
             // Updated by ArtCraft Launcher, never by the stable updater.
             app.disable_updates();
             if health.previous_unclean || health.warning {
                 let message = if health.previous_unclean {
-                    "The previous Open Definitive Editor Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
+                    "The previous Open Definitive Video Editor Nightly session did not finish normally. You can report a problem from About. No diagnostics have been sent."
                 } else {
-                    "Open Definitive Editor Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+                    "Open Definitive Video Editor Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
                 };
                 let mut notice = openeditor_ui_egui::notices::Notice::new(openeditor_ui_egui::os_window::name(), vec![message.to_owned()]);
                 // Cleared only once a kept pass drew the notice: closing before that keeps the
@@ -710,7 +712,7 @@ fn app_creator(
     })
 }
 
-/// Agents in the open window: while agents may use Open Definitive Editor (Settings ▸ AI Integrations; with the
+/// Agents in the open window: while agents may use Open Definitive Video Editor (Settings ▸ AI Integrations; with the
 /// suite's `AI-MCP` flag the ArtCraft Launcher's switch, Settings › AI agents), the agent link serves the control channel for `openeditor-cli mcp` and publishes
 /// `agent-connection.json` in the data folder (`openeditor_ui_egui::agents`). `--control` manages its
 /// own server for the whole run instead. A Nightly build is not the app the launcher's switch names,
@@ -725,11 +727,11 @@ fn agents(control_port: Option<u16>, data_dir: Option<std::path::PathBuf>, ctx: 
         remove_stale_connection(dir);
     }
     let wake = ctx.clone();
-    // The launcher's app list names Open Definitive Editor by its catalog id, the same as the Nightly profile's.
+    // The launcher's app list names Open Definitive Video Editor by its catalog id, the same as the Nightly profile's.
     let switch = AgentSwitch::watch(profile_root::APP_ID, move || wake.request_repaint());
     match control_port {
         Some(port) => openeditor_ui_egui::agents::Agents::managed_by_launch(port, switch),
-        None => openeditor_ui_egui::agents::Agents::new(AgentLink::new(data_dir, format!("Open Definitive Editor {}", version_text())), switch),
+        None => openeditor_ui_egui::agents::Agents::new(AgentLink::new(data_dir, format!("Open Definitive Video Editor {}", version_text())), switch),
     }
 }
 
@@ -815,7 +817,7 @@ mod tests {
         let child = os(&["--test-graphics-start", "default", "--launch-profile", "nightly-v1", "--profile-root", root, "--"]);
         let launch = crate::launch_profile::parse_startup(crate::build_flavor::BuildFlavor::NightlyV1, child[2..].to_vec()).unwrap();
         assert_eq!(super::runnable_argv(true, child.clone(), &launch), child);
-        assert!(crate::args::parse(argv).is_err(), "the raw Launcher line is not an Open Definitive Editor command line");
+        assert!(crate::args::parse(argv).is_err(), "the raw Launcher line is not an Open Definitive Video Editor command line");
     }
 
     /// The double-click that launches the app comes before its window: its files are the launch's, and a Quit that came
