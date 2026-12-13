@@ -10,6 +10,6 @@ No es asesoramiento legal.
 
 Pendiente:
 
-1. Preset de Windows con las 370 asignaciones observadas en AdobeAtlas, y usarlo por defecto.
+1. Preset de Windows con las 370 asignaciones observadas en Premiere, y usarlo por defecto.
 2. Comparar los rótulos de menús con los de Premiere e igualar los descriptivos.
 3. Importar archivos `.kys`.
