@@ -3,65 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Open Definitive Video Editor · Documentación</title>
-<style>
-  :root { --ink:#111827; --soft:#4b5563; --line:#e5e7eb; --paper:#fff; --accent:#2563eb; --code:#f3f4f6; }
-  @media (prefers-color-scheme: dark) { :root { --ink:#f3f4f6; --soft:#9ca3af; --line:#27303f; --paper:#0f131a; --accent:#60a5fa; --code:#1a202b; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.65 system-ui, sans-serif; }
-  header { position:sticky; top:0; z-index:1; display:flex; gap:16px; align-items:center; padding:12px 24px; border-bottom:1px solid var(--line); background:var(--paper); }
-  header b { white-space:nowrap; }
-  header input { margin-left:auto; width:min(280px, 40vw); padding:7px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); color:var(--ink); font:inherit; }
-  .layout { display:grid; grid-template-columns:240px minmax(0, 760px); gap:48px; max-width:1100px; margin:0 auto; padding:0 24px; }
-  nav { position:sticky; top:62px; align-self:start; max-height:calc(100vh - 62px); overflow:auto; padding:24px 0; }
-  nav h2 { margin:20px 0 6px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
-  nav a { display:block; padding:3px 0; color:var(--soft); text-decoration:none; }
-  nav a[aria-current="page"] { color:var(--accent); font-weight:600; }
-  main { padding:32px 0 80px; }
-  h1 { font-size:32px; margin:0 0 8px; line-height:1.2; }
-  h2 { margin-top:36px; }
-  a { color:var(--accent); }
-  kbd, code { padding:2px 6px; border-radius:6px; background:var(--code); font:14px ui-monospace, monospace; }
-  table { width:100%; border-collapse:collapse; } td, th { padding:8px; border-bottom:1px solid var(--line); text-align:left; }
-  article { display:none; } article.on { display:block; }
-  @media (max-width:760px) { .layout { grid-template-columns:1fr; gap:0; } nav { position:static; max-height:none; border-bottom:1px solid var(--line); } }
-</style>
+<title>Documentación · Open Definitive Video Editor</title>
+<link rel="icon" href="img/logo.svg">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><b>Open Definitive Video Editor</b><input type="search" placeholder="Buscar en la documentación" aria-label="Buscar"></header>
+<div class="banner">Documentación en construcción: crece con cada función nueva.
+  <a href="https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition">Ver el código →</a></div>
+
+<header class="top">
+  <button class="menu" type="button" aria-label="Abrir el menú" aria-expanded="false">☰</button>
+  <a class="brand" href="#inicio"><img src="img/logo.svg" alt="" width="32" height="32"><span>Open Definitive <b>Video Editor</b></span></a>
+  <button class="search-open" type="button">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <span>Buscar en la documentación</span><kbd>Ctrl K</kbd>
+  </button>
+  <button class="theme" type="button" aria-label="Cambiar entre claro y oscuro">◐</button>
+</header>
+
 <div class="layout">
-<nav>
-  <h2>Primeros pasos</h2><a href="#inicio">Introducción</a><a href="#instalar">Compilar y abrir</a>
-  <h2>Edición</h2><a href="#premiere">Si vienes de Premiere</a><a href="#audio">Limpiar audio</a><a href="#sonidos">Efectos de sonido</a>
+<nav class="side" aria-label="Secciones">
+  <a class="main-link" href="#inicio"><i style="--c:#ec4899">★</i>Inicio</a>
+  <a class="main-link" href="#primeros-pasos"><i style="--c:#8b5cf6">▶</i>Primeros pasos</a>
+  <a class="main-link" href="#premiere"><i style="--c:#f59e0b">⇄</i>Vienes de otro editor</a>
+  <h2>Primeros pasos</h2>
+  <a href="#instalar">Compilar y abrir</a><a href="#primeros-pasos">Tu primera edición</a><a href="#atajos">Atajos básicos</a>
+  <h2>Importar</h2>
+  <a href="#premiere">Proyectos de Premiere</a><a href="#libres">Editores libres</a>
+  <h2>Audio</h2>
+  <a href="#audio">Limpiar una voz</a><a href="#sonidos">Efectos de sonido</a>
+  <h2>Automatización</h2>
+  <a href="#control">Controlar el programa</a>
 </nav>
-<main>
-  <article id="inicio"><h1>Introducción</h1><p>Un editor de vídeo libre escrito en Rust, derivado de FilmCraft. Esta web es una primera demostración de la documentación.</p>
-    <p>Ejemplo: abre el proyecto de demostración desde la pantalla de inicio, mueve el cabezal con las flechas y pulsa <kbd>Espacio</kbd> para reproducir.</p></article>
-  <article id="instalar"><h1>Compilar y abrir</h1><p>En Windows, doble clic en <code>compilar.bat</code>. O bien:</p><p><code>cargo run --profile local -p openeditor</code></p></article>
-  <article id="premiere"><h1>Si vienes de Premiere</h1><p>Abre un proyecto <code>.prproj</code>: se importan sus secuencias, clips, títulos, color y la mayoría de los efectos.</p>
-    <p>Para bajar la versión de un proyecto usa <b>Archivo ▸ Downgrade Premiere Project…</b></p></article>
-  <article id="audio"><h1>Limpiar audio</h1><p>En el panel Efectos, abre <b>Presets</b> y arrastra uno a un clip de audio.</p>
-    <table><tr><th>Preset</th><th>Qué hace</th></tr>
-    <tr><td>Voice Noise Cleanup</td><td>Quita graves molestos y reduce el ruido constante.</td></tr>
-    <tr><td>Voice Podcast</td><td>Limpieza, compresión suave y algo de presencia.</td></tr></table></article>
-  <article id="sonidos"><h1>Efectos de sonido</h1><p>En <code>assets/sfx</code> hay sonidos propios (CC0): transiciones, obturador, pitidos e impactos. Se importan como cualquier archivo de audio.</p></article>
+
+<main id="content">
+<article id="inicio">
+  <h1>Empieza con Open Definitive Video Editor</h1>
+  <p class="lead">Un editor de vídeo libre escrito en Rust, derivado de FilmCraft. Elige por dónde empezar.</p>
+  <div class="cards">
+    <a class="card purple" href="#primeros-pasos"><h3>Aprende a editar</h3><p>Abre la demostración y haz tu primer montaje.</p><span>Empezar</span></a>
+    <a class="card pink" href="#premiere"><h3>Trae tus proyectos</h3><p>Importa lo que ya tienes hecho en Premiere.</p><span>Importar</span></a>
+    <a class="card orange" href="#audio"><h3>Limpia tu audio</h3><p>Dos presets de voz listos para arrastrar.</p><span>Limpiar</span></a>
+  </div>
+  <img class="shot" src="img/editor.png" alt="El editor con el proyecto de demostración: monitor de programa arriba y línea de tiempo abajo" width="1600" height="980">
+</article>
+
+<article id="instalar">
+  <p class="kicker">Primeros pasos</p><h1>Compilar y abrir</h1>
+  <p class="lead">Todavía no hay versiones publicadas: el programa se compila desde el código.</p>
+  <h2>En Windows</h2><p>Haz doble clic en <code>compilar.bat</code>.</p>
+  <h2>Desde una terminal</h2>
+  <pre><code>git clone https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition.git
+cd OpenDefinitiveVideoEdition
+cargo run --profile local -p openeditor</code></pre>
+</article>
+
+<article id="primeros-pasos">
+  <p class="kicker">Primeros pasos</p><h1>Tu primera edición</h1>
+  <p class="lead">Con el proyecto de demostración se puede probar todo sin material propio.</p>
+  <ol class="steps">
+    <li><b>Abre la demostración</b> desde la pantalla de inicio, con «Proyecto de demostración».</li>
+    <li><b>Recorre el montaje</b> pulsando <kbd>Espacio</kbd>. Las flechas avanzan fotograma a fotograma.</li>
+    <li><b>Marca un tramo</b> con <kbd>I</kbd> (entrada) y <kbd>O</kbd> (salida).</li>
+    <li><b>Aplica un efecto</b>: abre el panel Efectos y arrástralo sobre un clip.</li>
+    <li><b>Exporta</b> desde la pestaña Exportar, arriba a la izquierda.</li>
+  </ol>
+</article>
+
+<article id="atajos">
+  <p class="kicker">Primeros pasos</p><h1>Atajos básicos</h1>
+  <table><thead><tr><th>Tecla</th><th>Acción</th></tr></thead><tbody>
+  <tr><td><kbd>Espacio</kbd></td><td>Reproducir o pausar</td></tr>
+  <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Un fotograma atrás o adelante</td></tr>
+  <tr><td><kbd>I</kbd> <kbd>O</kbd></td><td>Marcar entrada y salida</td></tr>
+  <tr><td><kbd>Intro</kbd></td><td>Renderizar los efectos entre entrada y salida</td></tr>
+  <tr><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td><td>Deshacer</td></tr>
+  </tbody></table>
+</article>
+
+<article id="premiere">
+  <p class="kicker">Importar</p><h1>Proyectos de Premiere</h1>
+  <p class="lead">Se importan secuencias, clips, títulos, color y la mayoría de los efectos de un <code>.prproj</code>.</p>
+  <h2>Abrir un proyecto</h2><p>Usa <b>Archivo ▸ Abrir proyecto…</b> y elige el archivo.</p>
+  <h2>Bajar la versión de un proyecto</h2>
+  <p>Si un proyecto se guardó con una versión de Premiere más nueva que la tuya, usa la orden de bajar versión del menú <b>Archivo</b>. Se escribe una copia; el original no cambia.</p>
+  <div class="note">No todo tiene equivalente. Revisa el resultado antes de dar un montaje por terminado.</div>
+</article>
+
+<article id="libres">
+  <p class="kicker">Importar</p><h1>Editores libres</h1>
+  <p class="lead">Previsto, todavía no disponible: proyectos de Kdenlive, Shotcut, OpenShot y otros.</p>
+  <p>Cada efecto se asignará a su equivalente propio cuando exista.</p>
+</article>
+
+<article id="audio">
+  <p class="kicker">Audio</p><h1>Limpiar una voz</h1>
+  <p class="lead">En el panel Efectos, abre <b>Presets</b> y arrastra uno sobre un clip de audio.</p>
+  <table><thead><tr><th>Preset</th><th>Qué aplica</th></tr></thead><tbody>
+  <tr><td><code>Voice Noise Cleanup</code></td><td>Filtro de paso alto y reducción de ruido constante.</td></tr>
+  <tr><td><code>Voice Podcast</code></td><td>Lo anterior, compresión suave y algo de presencia.</td></tr>
+  </tbody></table>
+</article>
+
+<article id="sonidos">
+  <p class="kicker">Audio</p><h1>Efectos de sonido</h1>
+  <p class="lead">Sonidos propios, en dominio público (CC0), dentro de <code>assets/sfx</code>.</p>
+  <ul class="chips"><li>whoosh-fast</li><li>whoosh-slow</li><li>camera-shutter</li><li>beep</li><li>countdown-beep</li><li>impact</li><li>riser</li><li>pop</li></ul>
+  <p>Se importan como cualquier archivo de audio. El apartado SFX dentro del programa está pendiente.</p>
+</article>
+
+<article id="control">
+  <p class="kicker">Automatización</p><h1>Controlar el programa</h1>
+  <p class="lead">Cada acción de edición es una orden, así que un script o un agente puede usar la misma vía que la interfaz.</p>
+  <pre><code>cargo run --profile local -p openeditor -- --control 9886</code></pre>
+  <p>El protocolo está descrito en <a href="https://github.com/xXKuroiKenshiXx/OpenDefinitiveVideoEdition/blob/main/docs/control-protocol.md">docs/control-protocol.md</a>.</p>
+</article>
+
+<footer class="pager"><a class="prev"></a><a class="next"></a></footer>
 </main>
 </div>
-<script>
-  const pages = [...document.querySelectorAll("article")];
-  const links = [...document.querySelectorAll("nav a")];
-  const show = () => {
-    const id = pages.some(p => "#" + p.id === location.hash) ? location.hash.slice(1) : pages[0].id;
-    pages.forEach(p => p.classList.toggle("on", p.id === id));
-    links.forEach(a => a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-    scrollTo(0, 0);
-  };
-  addEventListener("hashchange", show);
-  document.querySelector("input").addEventListener("input", event => {
-    const query = event.target.value.trim().toLowerCase();
-    links.forEach(a => a.hidden = !!query && !document.querySelector(a.hash).textContent.toLowerCase().includes(query));
-  });
-  show();
-</script>
+
+<dialog class="finder" aria-label="Buscar">
+  <input type="search" placeholder="Buscar en la documentación" aria-label="Buscar en la documentación" autocomplete="off">
+  <ul></ul>
+  <p>↑↓ para elegir · Intro para abrir · Esc para cerrar</p>
+</dialog>
+<script src="app.js"></script>
 </body>
 </html>
