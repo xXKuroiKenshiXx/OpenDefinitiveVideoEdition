@@ -41,8 +41,8 @@ pub(crate) fn fixed_overrides() -> Overrides {
 }
 
 /// Installs the app's host (its name and version for the runtime's dialogs and the dock's words, and `files`) on
-/// `ctx` unless the context has one. Open Definitive Editor's own catalogs are not craft-i18n's, so the host carries none and the
-/// framework's words are English.
+/// `ctx` unless the context has one. It carries the app's catalogs, so the library's menus and dialogs speak the
+/// interface language too.
 fn install_host(ctx: &Context, files: Arc<dyn craft::host::Files>) {
     // Register before the runtime splits wheel input among scroll panes.
     ctx.plugin_or_default::<crate::panels::timeline::HeaderWheel>();
@@ -51,6 +51,8 @@ fn install_host(ctx: &Context, files: Arc<dyn craft::host::Files>) {
         Host::builder(AppInfo { id: "openeditor", name: "Open Definitive Editor", version: env!("CARGO_PKG_VERSION") })
             .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/io.github.openeditor.png"))
             .files(files)
+            .i18n(Arc::clone(&crate::i18n::I18N))
+            .lang(crate::i18n::lang())
             .install(ctx);
     }
 }
