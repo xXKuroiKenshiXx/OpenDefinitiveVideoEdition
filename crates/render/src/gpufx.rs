@@ -29,6 +29,15 @@ pub struct Resample {
     pub opacity: f32,
 }
 
+impl Resample {
+    /// Whether the GPU shader reproduces this resample: finite numbers, and not the CPU's mip path.
+    pub(crate) fn gpu_ok(&self) -> bool {
+        self.rect[0] != u32::MAX
+            && self.opacity.is_finite()
+            && self.inv.as_ref().is_none_or(|m| [m.a, m.b, m.c, m.d, m.e, m.f].iter().all(|v| v.is_finite() && v.abs() < 1e7))
+    }
+}
+
 /// One evaluated effect.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FxOp {
@@ -219,6 +228,52 @@ pub enum FxOp {
         aspect: f32,
         gpu_capable: bool,
     },
+    /// Opacity masks: every channel scaled by `cov`, the masks' coverage of each pixel of the
+    /// working image ([`crate::mask::effect_coverage`]), row by row. A plane of another size
+    /// leaves the image as it is.
+    Mask {
+        cov: std::sync::Arc<Vec<f32>>,
+    },
+    /// The last op of an adjustment layer that does not simply replace the picture below it: the
+    /// picture the layer's ops started from (the base) mixed with their result, pixel by pixel,
+    /// `base + (result − base) × weight × cov`. `cov` is `crate::adjustment_weight`'s plane (the
+    /// layer's opacity, opacity masks and the coverage of its frame), row by row; without one the
+    /// weight is the same everywhere. [`apply`](Self::apply) has no base and leaves the image as
+    /// it is: whoever runs the ops keeps the base and calls [`mix_base`](Self::mix_base).
+    MixBase {
+        weight: f32,
+        cov: Option<std::sync::Arc<Vec<f32>>>,
+    },
+    /// An effect limited by masks of its own (`mask::apply_effect`): `op` runs, and its result
+    /// is kept only where `cov` (the masks' coverage of the working image, row by row) says:
+    /// `before + (result − before) × cov`. A plane of another size leaves the image as it is.
+    /// `op` is the effect's op, never another `Masked` or a [`FxOp::MixBase`].
+    Masked {
+        op: Box<FxOp>,
+        cov: std::sync::Arc<Vec<f32>>,
+    },
+    /// Transform with its own shutter angle: the mean of the working image placed by each of
+    /// `samples` (the motion while the shutter is open).
+    ResampleBlur {
+        samples: Vec<Resample>,
+    },
+    LumaKey(crate::gpufx_more::LumaKey),
+    ColorKey(crate::gpufx_more::ColorKey),
+    RoundedCrop(crate::gpufx_more::RoundedCrop),
+    DropShadow(crate::gpufx_more::DropShadow),
+    Noise(crate::gpufx_more::Noise),
+    UltraKey(crate::gpufx_more::UltraKey),
+    LensDistortion(crate::gpufx_more::LensDistortion),
+    Emboss(crate::gpufx_more::Emboss),
+    /// Several ops in a row that one effect evaluates to (Color Grading beyond its Basic
+    /// controls).
+    Seq(Vec<FxOp>),
+    GradeAdvanced(Box<crate::gpufx_more::GradeAdvanced>),
+    /// Color Grading's Input LUT.
+    GradeLut(Box<crate::gpufx_more::GradeLut>),
+    GradeHsl(Box<crate::gpufx_more::GradeHsl>),
+    DigitalGlitch(crate::gpufx_more::DigitalGlitch),
+    ChromaticAberrations(crate::gpufx_more::ChromaticAberrations),
 }
 
 /// Effect ids [`FxOp::eval`] understands (the GPU-capable standard effects).
@@ -259,10 +314,50 @@ pub const GPU_EFFECTS: &[&str] = &[
     "vignette",
     "video_limiter",
     "lumetri",
+    "luma_key",
+    "rounded_crop",
+    "drop_shadow",
+    "noise",
+    "noise_legacy",
+    "ultra_key",
+    "lens_distortion",
+    "emboss",
+    "vr_digital_glitch",
+    "vr_chromatic_aberrations",
+    "color_key",
 ];
 
+/// Pictures a Transform with its own shutter angle is blurred over.
+const SHUTTER_SAMPLES: usize = 7;
+
+/// Transform's placement of a `w`×`h` working image at `cx`'s time. A map that minifies enough
+/// for the CPU's mip path is marked with `rect` `u32::MAX` (CPU only).
+fn transform_resample(e: &EffectInstance, cx: &FxCtx, w: usize, h: usize) -> Resample {
+    let img = Image { w, h, px: Vec::new() };
+    let anchor = point(e, "anchor", cx, &img);
+    let pos = point(e, "position", cx, &img);
+    let sh = f(e, "scale_height", cx) as f64 / 100.0;
+    let sw = if b(e, "uniform_scale") { sh } else { f(e, "scale_width", cx) as f64 / 100.0 };
+    let rot = f(e, "rotation", cx) as f64;
+    let skew = (f(e, "skew", cx) as f64).to_radians().tan();
+    let skew_axis = f(e, "skew_axis", cx) as f64;
+    let op = f(e, "opacity", cx) / 100.0;
+    let sk = Affine::rotate_deg(skew_axis).then_apply(&Affine { a: 1.0, b: 0.0, c: skew, d: 1.0, e: 0.0, f: 0.0 }).then_apply(&Affine::rotate_deg(-skew_axis));
+    let m = Affine::translate(pos.x, pos.y)
+        .then_apply(&Affine::rotate_deg(rot))
+        .then_apply(&sk)
+        .then_apply(&Affine::scale(sw, sh))
+        .then_apply(&Affine::translate(-anchor.x, -anchor.y));
+    if minifies(&m, w, h) {
+        // the CPU's mip path (`Image::transformed` with the forward map; `rect`
+        // u32::MAX marks it): CPU only
+        return Resample { inv: Some(m), rect: [u32::MAX; 4], opacity: op };
+    }
+    resample(w, h, &m, op)
+}
+
 /// `Image::transformed` without the mip path: the destination rectangle it writes and the inverse.
-fn resample(w: usize, h: usize, m: &Affine, opacity: f32) -> Resample {
+pub(crate) fn resample(w: usize, h: usize, m: &Affine, opacity: f32) -> Resample {
     let Some(inv) = m.inverse() else { return Resample { inv: None, rect: [0; 4], opacity } };
     let b = m.bounds(&openeditor_geom::Rect::new(0.0, 0.0, w as f64, h as f64));
     let y0 = (b.y.floor().max(0.0) as usize).min(h);
@@ -273,7 +368,7 @@ fn resample(w: usize, h: usize, m: &Affine, opacity: f32) -> Resample {
 }
 
 /// Whether `Image::transformed` would take its mip (downsample) path for `m` on a `w`×`h` image.
-fn minifies(m: &Affine, w: usize, h: usize) -> bool {
+pub(crate) fn minifies(m: &Affine, w: usize, h: usize) -> bool {
     let sx = (m.a * m.a + m.b * m.b).sqrt();
     let sy = (m.c * m.c + m.d * m.d).sqrt();
     let minify = 1.0 / sx.min(sy).max(1e-6);
@@ -467,36 +562,55 @@ impl FxOp {
                 FxOp::crop_rect(w, h, 0.0, 0.0, 0.0, 0.0, amt)
             }
             "transform" => {
-                // With its own shutter angle the CPU blurs the motion over seven samples
-                // (`vfx::distort::transform_fx`, under the same condition); the GPU op places one
-                // picture, so this stays on the CPU rather than losing the blur
-                if crate::vfx::bv(e, "shutter_override") && crate::vfx::fv(e, "shutter_angle", cx) > 0.5 {
+                if !(crate::vfx::bv(e, "shutter_override") && crate::vfx::fv(e, "shutter_angle", cx) > 0.5) {
+                    return Some(FxOp::Resample(transform_resample(e, cx, w, h)));
+                }
+                // With its own shutter angle the motion is blurred over seven samples across the
+                // shutter's open time, as `vfx::distort::transform_fx` takes them.
+                let span = (crate::vfx::fv(e, "shutter_angle", cx) as f64 / 360.0) / cx.frame_rate.max(1.0);
+                // (an open time no shutter has: left to `transform_fx`, as before)
+                if !(span.is_finite() && span <= 1.0) {
                     return None;
                 }
-                let img = Image { w, h, px: Vec::new() };
-                let anchor = point(e, "anchor", cx, &img);
-                let pos = point(e, "position", cx, &img);
-                let sh = f(e, "scale_height", cx) as f64 / 100.0;
-                let sw = if b(e, "uniform_scale") { sh } else { f(e, "scale_width", cx) as f64 / 100.0 };
-                let rot = f(e, "rotation", cx) as f64;
-                let skew = (f(e, "skew", cx) as f64).to_radians().tan();
-                let skew_axis = f(e, "skew_axis", cx) as f64;
-                let op = f(e, "opacity", cx) / 100.0;
-                let sk = Affine::rotate_deg(skew_axis)
-                    .then_apply(&Affine { a: 1.0, b: 0.0, c: skew, d: 1.0, e: 0.0, f: 0.0 })
-                    .then_apply(&Affine::rotate_deg(-skew_axis));
-                let m = Affine::translate(pos.x, pos.y)
-                    .then_apply(&Affine::rotate_deg(rot))
-                    .then_apply(&sk)
-                    .then_apply(&Affine::scale(sw, sh))
-                    .then_apply(&Affine::translate(-anchor.x, -anchor.y));
-                if minifies(&m, w, h) {
-                    // the CPU's mip path (`Image::transformed` with the forward map; `rect`
-                    // u32::MAX marks it): CPU only
-                    return Some(FxOp::Resample(Resample { inv: Some(m), rect: [u32::MAX; 4], opacity: op }));
+                let mut samples: Vec<Resample> = (0..SHUTTER_SAMPLES)
+                    .map(|i| {
+                        let k = i as f64 / (SHUTTER_SAMPLES - 1) as f64 - 0.5;
+                        let at = FxCtx {
+                            t: cx.t + openeditor_time::Tick::from_seconds_f64(k * span),
+                            px_scale: cx.px_scale,
+                            mask_scale: cx.mask_scale,
+                            seconds: cx.seconds + k * span,
+                            timecode: cx.timecode,
+                            clip_name: cx.clip_name,
+                            project: cx.project,
+                            env: cx.env,
+                            frame_rate: cx.frame_rate,
+                            working: cx.working,
+                            seq_size: cx.seq_size,
+                        };
+                        transform_resample(e, &at, w, h)
+                    })
+                    .collect();
+                // a sample that minifies takes the CPU's mip path: `transform_fx` renders the effect
+                if samples.iter().any(|r| r.rect[0] == u32::MAX) {
+                    return None;
                 }
-                FxOp::Resample(resample(w, h, &m, op))
+                // nothing moves while the shutter is open (a held zoom): one picture
+                if samples.windows(2).all(|p| p[0] == p[1]) {
+                    return samples.pop().map(FxOp::Resample);
+                }
+                FxOp::ResampleBlur { samples }
             }
+            "luma_key" => FxOp::LumaKey(crate::gpufx_more::LumaKey::eval(e, cx)),
+            "color_key" => FxOp::ColorKey(crate::gpufx_more::ColorKey::eval(e, cx)),
+            "rounded_crop" => FxOp::RoundedCrop(crate::gpufx_more::RoundedCrop::eval(e, cx, w, h)),
+            "drop_shadow" => FxOp::DropShadow(crate::gpufx_more::DropShadow::eval(e, cx, w, h)),
+            "noise" | "noise_legacy" => FxOp::Noise(crate::gpufx_more::Noise::eval(e, cx)),
+            "ultra_key" => FxOp::UltraKey(crate::gpufx_more::UltraKey::eval(e, cx, w, h)),
+            "lens_distortion" => FxOp::LensDistortion(crate::gpufx_more::LensDistortion::eval(e, cx, w, h)),
+            "emboss" => FxOp::Emboss(crate::gpufx_more::Emboss::eval(e, cx)),
+            "vr_digital_glitch" => FxOp::DigitalGlitch(crate::gpufx_more::DigitalGlitch::eval(e, cx, w, h)?),
+            "vr_chromatic_aberrations" => FxOp::ChromaticAberrations(crate::gpufx_more::ChromaticAberrations::eval(e, cx)?),
             "horizontal_flip" => FxOp::HFlip,
             "vertical_flip" => FxOp::VFlip,
             "mirror" => {
@@ -636,7 +750,7 @@ impl FxOp {
                 let gains = [1.0 + 0.35 * temp, 1.0 - 0.3 * tint, 1.0 - 0.35 * temp];
                 let aspect = if h > 0 { (w as f32 / h as f32).max(1e-4) } else { 1.0 };
 
-                FxOp::Lumetri {
+                let basic = FxOp::Lumetri {
                     gains,
                     exposure,
                     contrast,
@@ -657,7 +771,9 @@ impl FxOp {
                     vfeather,
                     aspect,
                     gpu_capable,
-                }
+                };
+                // the rest of an SDR grade has passes of its own
+                if gpu_capable || is_hdr { basic } else { crate::gpufx_more::grade(e, cx, w, h, basic) }
             }
             _ => return None,
         })
@@ -693,11 +809,8 @@ impl FxOp {
             FxOp::Bokeh { boost, threshold, sides, rot, rr, rings, .. } => fin(&[*boost, *threshold, *rot, *rr]) && *sides <= 8 && *rings <= 12,
             FxOp::Unsharp { amount, threshold, .. } => fin(&[*amount, *threshold]),
             FxOp::Crop { x0, x1, y0, y1, feather } => fin(&[*x0, *x1, *y0, *y1, *feather]),
-            FxOp::Resample(r) => {
-                r.rect[0] != u32::MAX
-                    && r.opacity.is_finite()
-                    && r.inv.as_ref().is_none_or(|m| [m.a, m.b, m.c, m.d, m.e, m.f].iter().all(|v| v.is_finite() && v.abs() < 1e7))
-            }
+            FxOp::Resample(r) => r.gpu_ok(),
+            FxOp::ResampleBlur { samples } => samples.len() <= 16 && samples.iter().all(Resample::gpu_ok),
             FxOp::Mirror { cx, cy, nx, ny } => fin(&[*cx, *cy, *nx, *ny]),
             FxOp::Offset { dx, dy, blend } => fin(&[*dx, *dy, *blend]),
             FxOp::AscCdl { slope, offset, power, sat } => fin(slope) && fin(offset) && fin(power) && sat.is_finite(),
@@ -713,6 +826,57 @@ impl FxOp {
                     && fin(st)
                     && fin(ht)
                     && fin(&[*va, *vmid, *vround, *vfeather, *aspect])
+            }
+            FxOp::Mask { .. } => true,
+            FxOp::MixBase { weight, .. } => weight.is_finite(),
+            FxOp::Masked { op, .. } => op.gpu_ok() && !op.mixes(),
+            FxOp::LumaKey(k) => k.gpu_ok(),
+            FxOp::ColorKey(k) => k.gpu_ok(),
+            FxOp::RoundedCrop(c) => c.gpu_ok(),
+            FxOp::DropShadow(d) => d.gpu_ok(),
+            FxOp::Noise(n) => n.gpu_ok(),
+            FxOp::UltraKey(k) => k.gpu_ok(),
+            FxOp::LensDistortion(l) => l.gpu_ok(),
+            FxOp::Emboss(m) => m.gpu_ok(),
+            FxOp::Seq(ops) => ops.iter().all(FxOp::gpu_ok),
+            FxOp::GradeAdvanced(g) => g.gpu_ok(),
+            FxOp::GradeLut(l) => l.gpu_ok(),
+            FxOp::GradeHsl(k) => k.gpu_ok(),
+            FxOp::DigitalGlitch(g) => g.gpu_ok(),
+            FxOp::ChromaticAberrations(a) => a.gpu_ok(),
+        }
+    }
+
+    /// Whether the op, or one inside it, mixes with a picture kept from before it
+    /// ([`FxOp::Masked`], [`FxOp::MixBase`]): such an op cannot be the inside of a `Masked`.
+    fn mixes(&self) -> bool {
+        match self {
+            FxOp::Masked { .. } | FxOp::MixBase { .. } => true,
+            FxOp::Seq(ops) => ops.iter().any(FxOp::mixes),
+            _ => false,
+        }
+    }
+
+    /// [`FxOp::MixBase`]: mix `base` (the picture from before the ops) into `img` (their result).
+    /// Any other op, or a plane or base of another size, leaves `img` as it is.
+    pub fn mix_base(&self, img: &mut Image, base: &Image) {
+        let FxOp::MixBase { weight, cov } = self else { return };
+        if base.px.len() != img.px.len() {
+            return;
+        }
+        match cov {
+            Some(cov) if cov.len().checked_mul(4) == Some(img.px.len()) => {
+                if (*weight - 1.0).abs() < f32::EPSILON {
+                    crate::mask::mix(img, base, cov);
+                } else {
+                    let scaled: Vec<f32> = cov.iter().map(|c| c * weight).collect();
+                    crate::mask::mix(img, base, &scaled);
+                }
+            }
+            Some(_) => {}
+            None => {
+                let k = *weight;
+                img.px.par_iter_mut().zip(base.px.par_iter()).for_each(|(p, o)| *p = *o + (*p - *o) * k);
             }
         }
     }
@@ -909,6 +1073,25 @@ impl FxOp {
                 *img = out;
                 img.scale_alpha(r.opacity);
             }
+            FxOp::ResampleBlur { samples } => {
+                if samples.is_empty() {
+                    return;
+                }
+                let parts: Vec<Image> = samples
+                    .par_iter()
+                    .map(|r| {
+                        let mut part = match (&r.inv, r.rect[0]) {
+                            (Some(m), u32::MAX) => img.transformed(img.w, img.h, m),
+                            (Some(inv), _) => resample_cpu(img, inv, r.rect),
+                            (None, _) => Image::new(img.w, img.h),
+                        };
+                        part.scale_alpha(r.opacity);
+                        part
+                    })
+                    .collect();
+                let inv = 1.0 / parts.len() as f32;
+                img.px.par_iter_mut().enumerate().for_each(|(i, v)| *v = parts.iter().map(|p| p.px.get(i).copied().unwrap_or(0.0)).sum::<f32>() * inv);
+            }
             FxOp::HFlip => {
                 let w = img.w;
                 img.px.par_chunks_mut(w * 4).for_each(|row| {
@@ -986,6 +1169,34 @@ impl FxOp {
                     };
                     dec(crate::vfx::lerp3(v, target, k))
                 });
+            }
+            FxOp::LumaKey(k) => k.apply(img),
+            FxOp::ColorKey(k) => k.apply(img),
+            FxOp::RoundedCrop(c) => c.apply(img),
+            FxOp::DropShadow(d) => d.apply(img),
+            FxOp::Noise(n) => n.apply(img),
+            FxOp::UltraKey(k) => k.apply(img),
+            FxOp::LensDistortion(l) => l.apply(img),
+            FxOp::Emboss(m) => m.apply(img),
+            FxOp::Seq(ops) => ops.iter().for_each(|op| op.apply(img)),
+            FxOp::GradeAdvanced(g) => g.apply(img),
+            FxOp::GradeLut(l) => l.apply(img),
+            FxOp::GradeHsl(k) => k.apply(img),
+            FxOp::DigitalGlitch(g) => g.apply(img),
+            FxOp::ChromaticAberrations(a) => a.apply(img),
+            FxOp::Mask { cov } => {
+                if cov.len().checked_mul(4) == Some(img.px.len()) {
+                    crate::mask::scale_by(img, cov);
+                }
+            }
+            // (needs the base: `mix_base`)
+            FxOp::MixBase { .. } => {}
+            FxOp::Masked { op, cov } => {
+                if cov.len().checked_mul(4) == Some(img.px.len()) {
+                    let before = img.clone();
+                    op.apply(img);
+                    crate::mask::mix(img, &before, cov);
+                }
             }
             FxOp::AlphaAdjust { opacity, ignore, invert, mask_only } => {
                 let (op, ignore, invert, mask_only) = (*opacity, *ignore, *invert, *mask_only);
@@ -1196,7 +1407,7 @@ pub(crate) fn limit(v: [f32; 3], max: f32, comp: f32, axis: u32) -> [f32; 3] {
 }
 
 /// The body of `Image::transformed` (no mip path) for a precomputed inverse and rectangle.
-fn resample_cpu(src: &Image, inv: &Affine, rect: [u32; 4]) -> Image {
+pub(crate) fn resample_cpu(src: &Image, inv: &Affine, rect: [u32; 4]) -> Image {
     let (w, h) = (src.w, src.h);
     let mut out = Image::new(w, h);
     let [x0, x1, y0, y1] = rect.map(|v| v as usize);
@@ -1276,7 +1487,7 @@ mod tests {
     /// (`vfx::distort::transform_fx`). The GPU op has no such blur, so that effect must leave
     /// the GPU chain instead of silently losing its blur in the Program monitor and GPU exports.
     #[test]
-    fn transform_with_its_own_shutter_angle_stays_on_the_cpu() {
+    fn transform_with_its_own_shutter_angle_runs_on_the_gpu_unless_it_shrinks() {
         let cx = FxCtx {
             t: Tick::ZERO,
             px_scale: 1.0,
@@ -1295,7 +1506,10 @@ mod tests {
         e.params.get_mut("position").unwrap().value = ParamValue::Vec2(openeditor_geom::Vec2::new(40.0, 20.0));
         assert!(on_gpu(&e), "a plain transform runs on the GPU");
         e.params.get_mut("shutter_override").unwrap().value = ParamValue::Bool(true);
-        assert!(!on_gpu(&e), "the default 180° shutter blurs the motion: CPU");
+        assert!(on_gpu(&e), "the default 180° shutter with nothing moving is one picture");
+        e.params.get_mut("scale_height").unwrap().value = ParamValue::Float(40.0);
+        assert!(FxOp::eval(&e, &cx, 64, 36).is_none(), "a shutter Transform that shrinks the frame (the CPU's mip path): CPU");
+        e.params.get_mut("scale_height").unwrap().value = ParamValue::Float(100.0);
         e.params.get_mut("shutter_angle").unwrap().value = ParamValue::Float(0.0);
         assert!(on_gpu(&e), "a closed shutter blurs nothing");
         e.params.get_mut("shutter_override").unwrap().value = ParamValue::Bool(false);

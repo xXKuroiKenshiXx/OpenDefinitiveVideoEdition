@@ -528,6 +528,190 @@ fn gpu_effect_chains_match_cpu() {
     }
 }
 
+/// Opacity masks on the effect stage: the coverage plane scales every channel, as
+/// `mask::scale_by` does; a plane of another size is a no-op on both paths; and a plane is
+/// uploaded once however many frames use it.
+#[test]
+fn gpu_opacity_mask_op_matches_cpu_exactly() {
+    let Some((dev, q)) = device() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let mut c = GpuCompositor::new(&dev, &q);
+    let (w, h) = (67u32, 41u32);
+    let px = picture(w, h);
+    let frame = VideoFrame::rgba_f32(w, h, px.clone());
+    let cov: Vec<f32> = (0..w * h).map(|i| ((i % w) as f32 / (w - 1) as f32 * 1.5 - 0.25).clamp(0.0, 1.0)).collect();
+    let good = std::sync::Arc::new(cov);
+    let odd = std::sync::Arc::new(vec![0.0f32; 7]);
+    let blur = FxOp::eval(&effect("gaussian_blur", &[("blurriness", fl(6.0))]), &cx(Tick::ZERO, 1.0), w as usize, h as usize).expect("blur");
+    let chains = [vec![FxOp::Mask { cov: good.clone() }], vec![blur, FxOp::Mask { cov: good.clone() }], vec![FxOp::Mask { cov: odd }]];
+    for ops in chains {
+        assert!(ops.iter().all(FxOp::gpu_ok));
+        let mut cpu = openeditor_render::Image { w: w as usize, h: h as usize, px: px.clone() };
+        for op in &ops {
+            op.apply(&mut cpu);
+        }
+        for _ in 0..2 {
+            let (_, _, gpu) = c.effect_image(&frame, &LayerFx { size: (w, h), decimation: 1, turns: 0, ops: ops.clone() }).expect("effect image");
+            let (worst, flips) = compare(&cpu.px, &gpu);
+            assert!(worst < EXACT * 2.0 && flips == 0.0, "{} ops: {worst}, {flips}", ops.len());
+        }
+    }
+    assert_eq!(c.fx.as_ref().map(|f| f.mask_planes()), Some(1), "one plane uploaded for every use of it");
+}
+
+/// Transform with its own shutter angle: the mean of seven placements of the picture, summed
+/// pass by pass from the untouched original, alone and between other effects.
+#[test]
+fn gpu_shutter_transform_matches_cpu_exactly() {
+    let Some((dev, q)) = device() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let mut c = GpuCompositor::new(&dev, &q);
+    let (w, h) = (96u32, 54u32);
+    let px = picture(w, h);
+    let frame = VideoFrame::rgba_f32(w, h, px.clone());
+    let mut zoom = effect("transform", &[("shutter_override", ParamValue::Bool(true)), ("shutter_angle", fl(360.0)), ("opacity", fl(80.0))]);
+    let p = zoom.params.get_mut("scale_height").expect("scale");
+    p.put_keyframe(Tick::ZERO, fl(100.0));
+    p.put_keyframe(Tick::from_seconds_f64(1.0), fl(190.0));
+    let p = zoom.params.get_mut("rotation").expect("rotation");
+    p.put_keyframe(Tick::ZERO, fl(0.0));
+    p.put_keyframe(Tick::from_seconds_f64(1.0), fl(40.0));
+    let p = zoom.params.get_mut("position").expect("position");
+    p.put_keyframe(Tick::ZERO, pt(48.0, 27.0));
+    p.put_keyframe(Tick::from_seconds_f64(1.0), pt(20.0, 60.0));
+    let blur = effect("gaussian_blur", &[("blurriness", fl(5.0))]);
+    let tint = effect("tint", &[("amount", fl(60.0))]);
+    for s in [0.2, 0.6, 0.97] {
+        let cx = cx(Tick::from_seconds_f64(s), 1.0);
+        for chain in [vec![&zoom], vec![&blur, &zoom, &tint], vec![&zoom, &zoom]] {
+            let ops: Vec<FxOp> = chain.iter().filter_map(|e| FxOp::eval(e, &cx, w as usize, h as usize)).collect();
+            assert_eq!(ops.len(), chain.len());
+            assert!(ops.iter().any(|op| matches!(op, FxOp::ResampleBlur { samples } if samples.len() == 7)), "t = {s}: the zoom moves");
+            assert!(ops.iter().all(FxOp::gpu_ok));
+            let mut cpu = openeditor_render::Image { w: w as usize, h: h as usize, px: px.clone() };
+            for op in &ops {
+                op.apply(&mut cpu);
+            }
+            let (_, _, gpu) = c.effect_image(&frame, &LayerFx { size: (w, h), decimation: 1, turns: 0, ops }).expect("effect image");
+            let (worst, flips) = compare(&cpu.px, &gpu);
+            assert!(worst < EXACT * 2.0 && flips == 0.0, "t = {s}, {} effects: {worst}, {flips}", chain.len());
+        }
+    }
+}
+
+/// Luma Key, Rounded Crop, Drop Shadow, Noise and Ultra Key (`gpufx_more`): each alone, at a
+/// frame time whose noise seed needs 64 bits, and in chains where the multi-pass ones (the
+/// shadow under the picture, the key's matte beside it) follow and precede other effects.
+#[test]
+fn gpu_keys_crops_shadows_and_noise_match_cpu_exactly() {
+    let Some((dev, q)) = device() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let mut c = GpuCompositor::new(&dev, &q);
+    let (w, h) = (96u32, 54u32);
+    let px = picture(w, h);
+    let frame = VideoFrame::rgba_f32(w, h, px.clone());
+    let on = ParamValue::Bool(true);
+    let off = ParamValue::Bool(false);
+    let green = col(0.0, 1.0, 0.0);
+    // (effects, whether a threshold or a grain boundary may flip pixels)
+    let chains: Vec<(Vec<EffectInstance>, bool)> = vec![
+        (vec![effect("luma_key", &[])], true),
+        (vec![effect("luma_key", &[("threshold", fl(60.0)), ("cutoff", fl(20.0)), ("invert", on.clone())])], true),
+        (vec![effect("rounded_crop", &[])], false),
+        (
+            vec![effect(
+                "rounded_crop",
+                &[
+                    ("left", fl(10.0)),
+                    ("top", fl(5.0)),
+                    ("right", fl(20.0)),
+                    ("bottom", fl(15.0)),
+                    ("radius", fl(12.0)),
+                    ("feather", fl(4.0)),
+                    ("border", fl(3.0)),
+                ],
+            )],
+            false,
+        ),
+        (vec![effect("drop_shadow", &[])], false),
+        (vec![effect("drop_shadow", &[("distance", fl(9.5)), ("direction", fl(40.0)), ("softness", fl(12.0)), ("opacity", fl(80.0))])], false),
+        (vec![effect("drop_shadow", &[("distance", fl(4.0)), ("softness", fl(90.0)), ("only", on.clone()), ("color", col(0.2, 0.1, 0.6))])], false),
+        (vec![effect("noise", &[("amount", fl(35.0))])], false),
+        (vec![effect("noise", &[("amount", fl(80.0)), ("color", off.clone()), ("clip", off.clone()), ("grain_size", fl(3.0))])], true),
+        (vec![effect("noise", &[("amount", fl(50.0)), ("grain_size", fl(2.5))])], true),
+        (vec![effect("noise_legacy", &[("amount", fl(20.0))])], false),
+        (vec![effect("ultra_key", &[("key_color", green.clone())])], false),
+        (vec![effect("ultra_key", &[("key_color", green.clone()), ("setting", ch(2))])], false),
+        (
+            vec![effect("ultra_key", &[("key_color", green.clone()), ("setting", ch(3)), ("choke", fl(30.0)), ("soften", fl(25.0)), ("contrast", fl(40.0))])],
+            false,
+        ),
+        (
+            vec![effect(
+                "ultra_key",
+                &[
+                    ("key_color", green.clone()),
+                    ("setting", ch(3)),
+                    ("cc_saturation", fl(140.0)),
+                    ("cc_hue", fl(60.0)),
+                    ("cc_luminance", fl(90.0)),
+                    ("spill", fl(90.0)),
+                ],
+            )],
+            false,
+        ),
+        (vec![effect("ultra_key", &[("key_color", green.clone()), ("output", ch(1)), ("setting", ch(1))])], false),
+        (vec![effect("ultra_key", &[("key_color", col(0.1, 0.2, 0.9)), ("output", ch(2))])], false),
+        (
+            vec![
+                effect("ultra_key", &[("key_color", green.clone()), ("setting", ch(3)), ("choke", fl(10.0))]),
+                effect("rounded_crop", &[("radius", fl(20.0))]),
+                effect("drop_shadow", &[("distance", fl(6.0)), ("softness", fl(8.0))]),
+                effect("tint", &[("amount", fl(30.0))]),
+            ],
+            false,
+        ),
+        (
+            vec![
+                effect("gaussian_blur", &[("blurriness", fl(4.0))]),
+                effect("drop_shadow", &[("softness", fl(0.0))]),
+                effect("unsharp_mask", &[("amount", fl(120.0)), ("radius", fl(3.0))]),
+                effect("ultra_key", &[("key_color", green.clone())]),
+                effect("drop_shadow", &[("only", on.clone())]),
+            ],
+            false,
+        ),
+    ];
+    let mut failures = Vec::new();
+    // tick 4e14: 26 minutes into a timeline, beyond 32 bits
+    for t in [Tick::ZERO, Tick(400_000_000_123_457)] {
+        for (chain, steps) in &chains {
+            let names: Vec<&str> = chain.iter().map(|e| e.effect.as_str()).collect();
+            let ops: Vec<FxOp> = chain.iter().filter_map(|e| FxOp::eval(e, &cx(t, 1.0), w as usize, h as usize)).collect();
+            assert_eq!(ops.len(), chain.len(), "{names:?}");
+            assert!(ops.iter().all(FxOp::gpu_ok), "{names:?}");
+            let mut cpu = openeditor_render::Image { w: w as usize, h: h as usize, px: px.clone() };
+            for op in &ops {
+                op.apply(&mut cpu);
+            }
+            assert!(cpu.px != px, "{names:?}: the effect changes the picture");
+            let (_, _, gpu) = c.effect_image(&frame, &LayerFx { size: (w, h), decimation: 1, turns: 0, ops }).expect("effect image");
+            let (worst, flips) = compare(&cpu.px, &gpu);
+            eprintln!("{names:?} at {}: max rel diff {worst:.2e}, {:.3}% flipped", t.0, flips * 100.0);
+            if worst > EXACT * 2.0 || flips > if *steps { FLIPS } else { 0.0 } {
+                failures.push(format!("{names:?} at {}: {worst:.2e}, flips {flips:.4}", t.0));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "GPU effects differ from the CPU:\n{}", failures.join("\n"));
+}
+
 /// Keyframed parameters are evaluated at the layer's time on the CPU: the GPU result follows them.
 #[test]
 fn keyframed_effects_follow_time() {
@@ -641,55 +825,39 @@ fn hostile_parameters_are_bounded() {
 #[test]
 fn lumetri_unsupported_sections_fall_back() {
     let (w, h) = (40usize, 24usize);
-    // sharpen > 0 and input LUT (explicitly required by brief)
-    let e = effect("lumetri", &[("sharpen", fl(10.0)), ("input_lut", ParamValue::Text("custom.cube".into()))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()), "sharpen > 0 and input_lut must fall back to CPU");
+    // Sharpen and HSL Secondary have passes of their own
+    for params in [
+        vec![("sharpen", fl(10.0)), ("input_lut", ParamValue::Text("custom.cube".into()))],
+        vec![("sharpen", fl(20.0))],
+        vec![("hsl_on", ParamValue::Bool(true))],
+    ] {
+        let op = FxOp::eval(&effect("lumetri", &params), &cx(Tick::ZERO, 1.0), w, h);
+        assert!(op.as_ref().is_some_and(FxOp::gpu_ok), "{params:?} runs on the GPU");
+    }
+    // a Denoise window larger than the stage sorts (an oversized working image) is the CPU's
+    let e = effect("lumetri", &[("hsl_on", ParamValue::Bool(true)), ("hsl_denoise", fl(100.0))]);
+    let op = FxOp::eval(&e, &cx(Tick::ZERO, 4.0), w, h);
+    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()), "a 12 px median must fall back to CPU");
 
-    // sharpen alone
-    let e = effect("lumetri", &[("sharpen", fl(20.0))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
+    // a LUT reference that resolves to no LUT is no LUT on the CPU either: the grade runs on the
+    // GPU without it (the LUTs themselves: `gpu_color_grading_luts_match_cpu`)
+    for id in ["input_lut", "look_lut"] {
+        let e = effect("lumetri", &[(id, ParamValue::Text("test.cube".into()))]);
+        let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
+        assert!(op.as_ref().is_some_and(FxOp::gpu_ok), "{id}");
+    }
 
-    // input_lut alone
-    let e = effect("lumetri", &[("input_lut", ParamValue::Text("test.cube".into()))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
-
-    // look_lut
-    let e = effect("lumetri", &[("look_lut", ParamValue::Text("look.cube".into()))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
-
-    // look > 0
-    let e = effect("lumetri", &[("look", ch(1))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
-
-    // curve_luma modified
-    let e = effect("lumetri", &[("curve_luma", ParamValue::Curve(vec![[0.0, 0.1], [1.0, 0.9]]))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
-
-    // hue_vs_sat non-empty
-    let e = effect("lumetri", &[("hue_vs_sat", ParamValue::Curve(vec![[0.5, 0.5]]))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
-
-    // wheel offset
-    let e = effect("lumetri", &[("wheel_shadows", pt(0.5, 0.0))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
-
-    // wheel lightness
-    let e = effect("lumetri", &[("wheel_midtones_l", fl(20.0))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
-
-    // HSL secondary on
-    let e = effect("lumetri", &[("hsl_on", ParamValue::Bool(true))]);
-    let op = FxOp::eval(&e, &cx(Tick::ZERO, 1.0), w, h);
-    assert!(op.as_ref().is_some_and(|o| !o.gpu_ok()));
+    // a built-in Look, the curves and the Color Wheels have passes of their own
+    for params in [
+        vec![("look", ch(1))],
+        vec![("curve_luma", ParamValue::Curve(vec![[0.0, 0.1], [1.0, 0.9]]))],
+        vec![("hue_vs_sat", ParamValue::Curve(vec![[0.5, 0.5]]))],
+        vec![("wheel_shadows", pt(0.5, 0.0))],
+        vec![("wheel_midtones_l", fl(20.0))],
+    ] {
+        let op = FxOp::eval(&effect("lumetri", &params), &cx(Tick::ZERO, 1.0), w, h);
+        assert!(op.as_ref().is_some_and(FxOp::gpu_ok), "{params:?} runs on the GPU");
+    }
 
     // HDR working space
     let e = effect("lumetri", &[]);
@@ -929,4 +1097,400 @@ fn effect_source_integer_decimation_preserves_cpu_box_oracle() {
             assert!(worst <= EXACT && flips == 0.0, "{w}x{h} n{n} source box: {worst}, {flips}");
         }
     }
+}
+
+/// The CPU reference of an op list that may end in `FxOp::MixBase`: as `plan::execute_cpu` runs it.
+fn apply_with_base(ops: &[FxOp], px: &[f32], w: u32, h: u32) -> openeditor_render::Image {
+    let base = openeditor_render::Image { w: w as usize, h: h as usize, px: px.to_vec() };
+    let mut img = openeditor_render::Image { w: w as usize, h: h as usize, px: px.to_vec() };
+    for op in ops {
+        if matches!(op, FxOp::MixBase { .. }) {
+            op.mix_base(&mut img, &base);
+        } else {
+            op.apply(&mut img);
+        }
+    }
+    img
+}
+
+/// An adjustment layer that keeps part of the picture below it: the result of its effects mixed
+/// with the picture they started from, by a plane or by one weight, also after effects that keep
+/// an original of their own (Unsharp Mask, a shutter Transform); a plane of another size is a
+/// no-op on both paths.
+#[test]
+fn gpu_adjustment_mix_with_the_picture_below_matches_cpu_exactly() {
+    let Some((dev, q)) = device() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let mut c = GpuCompositor::new(&dev, &q);
+    let (w, h) = (67u32, 41u32);
+    let px = picture(w, h);
+    let frame = VideoFrame::rgba_f32(w, h, px.clone());
+    let cov: Vec<f32> = (0..w * h).map(|i| if (i / w) < 10 { 0.0 } else { ((i % w) as f32 / (w - 1) as f32 * 1.5 - 0.25).clamp(0.0, 1.0) }).collect();
+    let good = std::sync::Arc::new(cov);
+    let odd = std::sync::Arc::new(vec![0.5f32; 7]);
+    let at = cx(Tick::from_seconds_f64(0.5), 1.0);
+    let eval = |e: &openeditor_project::EffectInstance| FxOp::eval(e, &at, w as usize, h as usize).expect("op");
+    let blur = eval(&effect("gaussian_blur", &[("blurriness", fl(6.0))]));
+    let unsharp = eval(&effect("unsharp_mask", &[("amount", fl(150.0)), ("radius", fl(3.0))]));
+    let mut zoom = effect("transform", &[("shutter_override", ParamValue::Bool(true)), ("shutter_angle", fl(360.0))]);
+    let p = zoom.params.get_mut("scale_height").expect("scale");
+    p.put_keyframe(Tick::ZERO, fl(100.0));
+    p.put_keyframe(Tick::from_seconds_f64(1.0), fl(190.0));
+    let zoom = eval(&zoom);
+    assert!(matches!(zoom, FxOp::ResampleBlur { .. }), "the zoom moves while the shutter is open");
+    let chains = [
+        vec![blur.clone(), FxOp::MixBase { weight: 1.0, cov: Some(good.clone()) }],
+        vec![blur.clone(), FxOp::MixBase { weight: 0.4, cov: None }],
+        vec![blur.clone(), FxOp::MixBase { weight: 0.7, cov: Some(good.clone()) }],
+        vec![unsharp, zoom, blur.clone(), FxOp::MixBase { weight: 1.0, cov: Some(good.clone()) }],
+        vec![FxOp::MixBase { weight: 1.0, cov: Some(good) }],
+        vec![blur, FxOp::MixBase { weight: 1.0, cov: Some(odd) }],
+    ];
+    for ops in chains {
+        assert!(ops.iter().all(FxOp::gpu_ok));
+        let cpu = apply_with_base(&ops, &px, w, h);
+        for _ in 0..2 {
+            let (_, _, gpu) = c.effect_image(&frame, &LayerFx { size: (w, h), decimation: 1, turns: 0, ops: ops.clone() }).expect("effect image");
+            let (worst, flips) = compare(&cpu.px, &gpu);
+            assert!(worst < EXACT * 2.0 && flips == 0.0, "{} ops: {worst}, {flips}", ops.len());
+        }
+    }
+    assert!(!FxOp::MixBase { weight: f32::NAN, cov: None }.gpu_ok());
+}
+
+/// Each chain of effects on the GPU against its CPU reference (`FxOp::apply`), within `tol`.
+fn check_chains(w: u32, h: u32, at: Tick, chains: &[(Vec<EffectInstance>, f32)]) {
+    let Some((dev, q)) = device() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let mut c = GpuCompositor::new(&dev, &q);
+    let px = picture(w, h);
+    let frame = VideoFrame::rgba_f32(w, h, px.clone());
+    for (effects, tol) in chains {
+        let names: Vec<&str> = effects.iter().map(|e| e.effect.as_str()).collect();
+        let ops: Vec<FxOp> =
+            effects.iter().map(|e| FxOp::eval(e, &cx(at, 1.0), w as usize, h as usize).unwrap_or_else(|| panic!("{names:?}: no op"))).collect();
+        assert!(ops.iter().all(FxOp::gpu_ok), "{names:?}: declined");
+        let mut cpu = openeditor_render::Image { w: w as usize, h: h as usize, px: px.clone() };
+        for op in &ops {
+            op.apply(&mut cpu);
+        }
+        let changed = cpu.px.iter().zip(&px).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+        let (_, _, gpu) = c.effect_image(&frame, &LayerFx { size: (w, h), decimation: 1, turns: 0, ops }).expect("effect image");
+        let (worst, _) = compare(&cpu.px, &gpu);
+        eprintln!("{names:?} at {w}x{h}: worst difference {worst}");
+        assert!(worst < *tol, "{names:?}: worst difference {worst} (the effect changes the picture by {changed})");
+    }
+}
+
+/// Lens Distortion. The CPU works out where each pixel reads the picture in `f64`, the shader in
+/// `f32`: the positions differ by a fraction of a thousandth of a pixel, hence the tolerance.
+#[test]
+fn gpu_lens_distortion_matches_cpu() {
+    let blur = effect("gaussian_blur", &[("blurriness", fl(4.0))]);
+    check_chains(
+        96,
+        54,
+        Tick::ZERO,
+        &[
+            (vec![effect("lens_distortion", &[])], 2e-4),
+            (vec![effect("lens_distortion", &[("curvature", fl(-40.0)), ("h_decentering", fl(20.0)), ("v_decentering", fl(-35.0))])], 2e-4),
+            (vec![effect("lens_distortion", &[("curvature", fl(75.0))])], 2e-4),
+            (vec![blur.clone(), effect("lens_distortion", &[("curvature", fl(-90.0))]), blur], 2e-4),
+        ],
+    );
+    check_chains(1920, 1080, Tick::ZERO, &[(vec![effect("lens_distortion", &[("curvature", fl(-4.0))])], 2e-4)]);
+}
+
+/// Emboss and VR Digital Glitch (whose rows shift by whole and fractional pixels, wrap around
+/// and split their colours).
+#[test]
+fn gpu_emboss_and_digital_glitch_match_cpu() {
+    let blur = effect("gaussian_blur", &[("blurriness", fl(4.0))]);
+    let glitch =
+        effect("vr_digital_glitch", &[("amplitude", fl(100.0)), ("distortion", fl(9.0)), ("color", fl(80.0)), ("scanlines", fl(50.0)), ("seed", fl(7.0))]);
+    check_chains(
+        96,
+        54,
+        Tick::from_seconds_f64(0.7),
+        &[
+            (vec![effect("emboss", &[])], 4e-6),
+            (vec![effect("emboss", &[("direction", fl(110.0)), ("relief", fl(3.5)), ("contrast", fl(160.0)), ("blend", fl(35.0))])], 4e-6),
+            (vec![blur.clone(), effect("emboss", &[("relief", fl(40.0)), ("blend", fl(70.0))]), blur.clone()], 4e-6),
+            (vec![effect("vr_digital_glitch", &[])], 2e-5),
+            (vec![glitch.clone()], 2e-5),
+            (vec![effect("vr_digital_glitch", &[("amplitude", fl(0.0))])], 2e-6),
+            (vec![blur.clone(), glitch.clone(), blur], 2e-5),
+        ],
+    );
+    check_chains(1920, 1080, Tick::from_seconds_f64(0.7), &[(vec![glitch], 2e-4)]);
+}
+
+/// VR Chromatic Aberrations: each channel read a little way along the sphere, wrapping around
+/// sideways. The CPU works out where in `f64`, the shader in `f32`.
+#[test]
+fn gpu_chromatic_aberrations_match_cpu() {
+    let blur = effect("gaussian_blur", &[("blurriness", fl(4.0))]);
+    let strong = effect(
+        "vr_chromatic_aberrations",
+        &[("red", fl(40.0)), ("green", fl(-25.0)), ("blue", fl(60.0)), ("center_x", fl(70.0)), ("center_y", fl(-30.0)), ("falloff", fl(10.0))],
+    );
+    check_chains(
+        96,
+        54,
+        Tick::ZERO,
+        &[
+            (vec![effect("vr_chromatic_aberrations", &[])], 1e-3),
+            (vec![effect("vr_chromatic_aberrations", &[("red", fl(-3.0)), ("blue", fl(3.0))])], 1e-3),
+            (vec![strong.clone()], 1e-3),
+            (vec![effect("vr_chromatic_aberrations", &[("red", fl(20.0)), ("falloff", fl(90.0)), ("inverse", ParamValue::Bool(true))])], 1e-3),
+            (vec![blur.clone(), strong, blur], 1e-3),
+        ],
+    );
+    check_chains(1920, 1080, Tick::ZERO, &[(vec![effect("vr_chromatic_aberrations", &[("red", fl(-3.0)), ("blue", fl(3.0))])], 1e-3)]);
+}
+
+/// Color Key: the alpha ramp from the key colour, alone, after a blur and before another effect.
+#[test]
+fn gpu_color_key_matches_cpu() {
+    let blur = effect("gaussian_blur", &[("blurriness", fl(4.0))]);
+    let black = effect("color_key", &[("color", ParamValue::Color([0.0, 0.0, 0.0, 1.0])), ("tolerance", fl(24.0)), ("feather", fl(1.0))]);
+    let green = effect("color_key", &[("color", ParamValue::Color([0.0, 1.0, 0.0, 1.0])), ("tolerance", fl(120.0)), ("feather", fl(30.0))]);
+    check_chains(
+        96,
+        54,
+        Tick::ZERO,
+        &[
+            (vec![effect("color_key", &[])], 2e-5),
+            (vec![black.clone()], 2e-5),
+            (vec![green.clone()], 2e-5),
+            (vec![blur.clone(), black, blur.clone()], 2e-5),
+            (vec![blur, green], 2e-5),
+        ],
+    );
+}
+
+fn curve(pts: &[[f32; 2]]) -> ParamValue {
+    ParamValue::Curve(pts.to_vec())
+}
+
+/// Color Grading's wheels, RGB curves and hue / saturation curves as test parameters.
+fn grade_parts() -> [Vec<(&'static str, ParamValue)>; 3] {
+    [
+        vec![
+            ("wheel_shadows", pt(0.3, -0.2)),
+            ("wheel_midtones", pt(-0.4, 0.1)),
+            ("wheel_highlights", pt(0.2, 0.5)),
+            ("wheel_shadows_l", fl(20.0)),
+            ("wheel_midtones_l", fl(-15.0)),
+            ("wheel_highlights_l", fl(30.0)),
+        ],
+        vec![
+            ("curve_luma", curve(&[[0.0, 0.05], [0.3, 0.2], [0.7, 0.85], [1.0, 0.95]])),
+            ("curve_red", curve(&[[0.0, 0.0], [0.5, 0.6], [1.0, 1.0]])),
+            ("curve_green", curve(&[[0.0, 0.1], [1.0, 0.9]])),
+            ("curve_blue", curve(&[[0.0, 0.0], [0.4, 0.3], [1.0, 1.0]])),
+        ],
+        vec![
+            ("hue_vs_sat", curve(&[[0.1, 0.8], [0.5, 0.3]])),
+            ("hue_vs_hue", curve(&[[0.3, 0.6]])),
+            ("hue_vs_luma", curve(&[[0.6, 0.7]])),
+            ("luma_vs_sat", curve(&[[0.2, 0.9], [0.8, 0.2]])),
+            ("sat_vs_sat", curve(&[[0.5, 0.8]])),
+        ],
+    ]
+}
+
+/// Color Grading beyond its Basic controls: each built-in Look, the Color Wheels, the RGB curves
+/// and the hue / saturation curves, alone, together and between other effects.
+#[test]
+fn gpu_color_grading_looks_wheels_and_curves_match_cpu() {
+    let [wheels, rgb, hue] = grade_parts();
+    let mut chains: Vec<(Vec<EffectInstance>, f32)> =
+        (1..=8).map(|look| (vec![effect("lumetri", &[("look", ch(look)), ("look_intensity", fl(70.0))])], 1e-5)).collect();
+    chains.push((vec![effect("lumetri", &wheels)], 1e-5));
+    chains.push((vec![effect("lumetri", &rgb)], 1e-5));
+    chains.push((vec![effect("lumetri", &hue)], 1e-5));
+    chains.push((vec![effect("lumetri", &[("hue_vs_hue", curve(&[[0.0, 0.9], [0.5, 0.1]]))])], 1e-5));
+    let mut all = vec![("look", ch(1)), ("contrast", fl(25.0)), ("exposure", fl(0.4)), ("vignette_amount", fl(-2.0)), ("vibrance", fl(30.0))];
+    all.extend(wheels);
+    all.extend(rgb);
+    all.extend(hue);
+    let blur = effect("gaussian_blur", &[("blurriness", fl(4.0))]);
+    chains.push((vec![effect("lumetri", &all)], 1e-5));
+    chains.push((vec![blur.clone(), effect("lumetri", &all), blur], 1e-5));
+    for (effects, _) in &chains {
+        let op = FxOp::eval(&effects[effects.len() / 2], &cx(Tick::ZERO, 1.0), 96, 54).expect("op");
+        assert!(matches!(op, FxOp::Seq(_)), "an advanced grade is a sequence of passes");
+    }
+    check_chains(96, 54, Tick::ZERO, &chains);
+}
+
+/// Color Grading's LUTs: a camera conversion as the Input LUT and a Look as the Look LUT (33³
+/// cubes), alone, with the rest of the grade, and a LUT with a shaper and an uneven domain.
+#[test]
+fn gpu_color_grading_luts_match_cpu() {
+    let builtin = |look: bool| {
+        let b = openeditor_render::luts::builtins().iter().find(|b| b.id.starts_with("look-") == look).expect("a built-in LUT");
+        ParamValue::Text(format!("builtin:{}", b.id))
+    };
+    let [wheels, rgb, hue] = grade_parts();
+    let mut all = vec![("input_lut", builtin(false)), ("look_lut", builtin(true)), ("look_intensity", fl(130.0)), ("contrast", fl(25.0))];
+    all.extend(wheels);
+    all.extend(rgb);
+    all.extend(hue);
+    check_chains(
+        96,
+        54,
+        Tick::ZERO,
+        &[
+            (vec![effect("lumetri", &[("input_lut", builtin(false))])], 1e-5),
+            (vec![effect("lumetri", &[("look_lut", builtin(true)), ("look_intensity", fl(60.0))])], 1e-5),
+            (vec![effect("lumetri", &[("look_lut", builtin(true)), ("wheel_midtones_l", fl(40.0))])], 1e-5),
+            (vec![effect("lumetri", &all)], 1e-5),
+        ],
+    );
+    // a shaper in front of a small cube, both over a domain that is not 0..1
+    let Some((dev, q)) = device() else { return };
+    let mut c = GpuCompositor::new(&dev, &q);
+    let (w, h) = (96u32, 54u32);
+    let px = picture(w, h);
+    let frame = VideoFrame::rgba_f32(w, h, px.clone());
+    let shaper = openeditor_color::Lut1d {
+        domain_min: [0.0, 0.05, -0.1],
+        domain_max: [1.0, 0.9, 1.2],
+        data: (0..17).map(|i| i as f32 / 16.0).map(|x| [x * x, x.sqrt(), 1.0 - x]).collect(),
+    };
+    let mut cube = openeditor_color::Lut3d::from_fn(5, |c| [c[1] * 0.9 + 0.05, (c[0] * c[2]).sqrt(), 1.0 - c[0] * 0.5]);
+    cube.domain_min = [0.1, 0.0, 0.0];
+    cube.domain_max = [0.9, 1.0, 1.5];
+    for lut in [
+        openeditor_color::Lut { title: String::new(), shaper: Some(shaper.clone()), cube: Some(cube.clone()) },
+        openeditor_color::Lut { title: String::new(), shaper: Some(shaper), cube: None },
+        openeditor_color::Lut { title: String::new(), shaper: None, cube: Some(cube) },
+    ] {
+        let op = FxOp::GradeLut(Box::new(openeditor_render::gpufx_more::GradeLut::new(Arc::new(lut))));
+        assert!(op.gpu_ok());
+        let mut cpu = openeditor_render::Image { w: w as usize, h: h as usize, px: px.clone() };
+        op.apply(&mut cpu);
+        let (_, _, gpu) = c.effect_image(&frame, &LayerFx { size: (w, h), decimation: 1, turns: 0, ops: vec![op] }).expect("effect image");
+        let (worst, _) = compare(&cpu.px, &gpu);
+        assert!(worst < 1e-5, "a LUT with a shaper: worst difference {worst}");
+    }
+    // a LUT larger than the stage takes is declined
+    let big = openeditor_color::Lut::from_cube(openeditor_color::Lut3d::identity(openeditor_render::gpufx_more::LUT_MAX_CUBE + 1));
+    assert!(!FxOp::GradeLut(Box::new(openeditor_render::gpufx_more::GradeLut::new(Arc::new(big)))).gpu_ok());
+}
+
+/// Color Grading's HSL Secondary (the key alone, cleaned by the median, blurred, each view of the
+/// key) and Sharpen, alone and with every other section of the grade in use.
+#[test]
+fn gpu_color_grading_hsl_secondary_and_sharpen_match_cpu() {
+    let on = ParamValue::Bool(true);
+    let key = vec![("hsl_on", on), ("hsl_hue", fl(120.0)), ("hsl_hue_range", fl(80.0)), ("hsl_sat_min", fl(10.0)), ("hsl_soft", fl(40.0))];
+    let with = |more: &[(&'static str, ParamValue)]| {
+        let mut p = key.clone();
+        p.extend(more.iter().cloned());
+        (vec![effect("lumetri", &p)], 1e-5)
+    };
+    let mut chains = vec![
+        with(&[("hsl_sat", fl(30.0)), ("hsl_hue_shift", fl(90.0)), ("hsl_temp", fl(40.0)), ("hsl_tint", fl(-30.0))]),
+        with(&[("hsl_sat", fl(0.0)), ("hsl_denoise", fl(20.0))]),
+        with(&[("hsl_sat", fl(0.0)), ("hsl_denoise", fl(60.0)), ("hsl_blur", fl(15.0))]),
+        with(&[("hsl_hue_shift", fl(180.0)), ("hsl_denoise", fl(100.0)), ("hsl_blur", fl(40.0)), ("hsl_luma_min", fl(20.0)), ("hsl_luma_max", fl(80.0))]),
+    ];
+    for view in 1..=3 {
+        chains.push(with(&[("hsl_show_mask", ch(view)), ("hsl_blur", fl(5.0))]));
+    }
+    chains.push((vec![effect("lumetri", &[("sharpen", fl(60.0))])], 1e-5));
+    chains.push((vec![effect("lumetri", &[("sharpen", fl(-80.0)), ("contrast", fl(20.0))])], 1e-5));
+    let builtin = |look: bool| {
+        let b = openeditor_render::luts::builtins().iter().find(|b| b.id.starts_with("look-") == look).expect("a built-in LUT");
+        ParamValue::Text(format!("builtin:{}", b.id))
+    };
+    let [wheels, rgb, hue] = grade_parts();
+    let mut everything = vec![("input_lut", builtin(false)), ("look_lut", builtin(true)), ("contrast", fl(25.0)), ("vignette_amount", fl(-2.0))];
+    everything.extend(wheels);
+    everything.extend(rgb);
+    everything.extend(hue);
+    everything.extend(key.clone());
+    everything.extend([("hsl_sat", fl(160.0)), ("hsl_blur", fl(10.0)), ("hsl_denoise", fl(30.0)), ("sharpen", fl(40.0))]);
+    let blur = effect("gaussian_blur", &[("blurriness", fl(4.0))]);
+    chains.push((vec![effect("lumetri", &everything)], 2e-5));
+    chains.push((vec![blur.clone(), effect("lumetri", &everything), blur], 2e-5));
+    check_chains(96, 54, Tick::ZERO, &chains);
+}
+
+/// Effects limited by masks of their own (`FxOp::Masked`): the effect's passes, then the mix of
+/// the picture from before it with their result by the masks' coverage. Also after effects that
+/// keep an original of their own (Unsharp Mask, Drop Shadow, a shutter Transform), for a whole
+/// Color Grading, two in a row, with an opacity mask, and on an adjustment layer that keeps part
+/// of the picture below (`FxOp::MixBase`); a plane of another size is a no-op on both paths.
+#[test]
+fn gpu_effects_limited_by_their_own_masks_match_cpu() {
+    let Some((dev, q)) = device() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let mut c = GpuCompositor::new(&dev, &q);
+    let (w, h) = (67u32, 41u32);
+    let px = picture(w, h);
+    let frame = VideoFrame::rgba_f32(w, h, px.clone());
+    let plane = |f: &dyn Fn(u32, u32) -> f32| std::sync::Arc::new((0..w * h).map(|i| f(i % w, i / w).clamp(0.0, 1.0)).collect::<Vec<f32>>());
+    let good = plane(&|x, y| if y < 10 { 0.0 } else { x as f32 / (w - 1) as f32 * 1.5 - 0.25 });
+    let other = plane(&|x, y| 1.0 - ((x as f32 - 30.0).powi(2) + (y as f32 - 20.0).powi(2)).sqrt() / 18.0);
+    let odd = std::sync::Arc::new(vec![0.5f32; 7]);
+    let at = cx(Tick::from_seconds_f64(0.5), 1.0);
+    let eval = |e: &openeditor_project::EffectInstance| FxOp::eval(e, &at, w as usize, h as usize).expect("op");
+    let blur = eval(&effect("gaussian_blur", &[("blurriness", fl(6.0))]));
+    let invert = eval(&effect("invert", &[]));
+    let unsharp = eval(&effect("unsharp_mask", &[("amount", fl(150.0)), ("radius", fl(3.0))]));
+    let shadow = eval(&effect("drop_shadow", &[("distance", fl(6.0)), ("softness", fl(4.0)), ("only", ParamValue::Bool(true))]));
+    let mut zoom = effect("transform", &[("shutter_override", ParamValue::Bool(true)), ("shutter_angle", fl(360.0))]);
+    let p = zoom.params.get_mut("scale_height").expect("scale");
+    p.put_keyframe(Tick::ZERO, fl(100.0));
+    p.put_keyframe(Tick::from_seconds_f64(1.0), fl(190.0));
+    let zoom = eval(&zoom);
+    let [wheels, rgb, hue] = grade_parts();
+    let mut everything = vec![("contrast", fl(25.0)), ("hsl_on", ParamValue::Bool(true)), ("hsl_hue", fl(120.0)), ("hsl_blur", fl(8.0)), ("sharpen", fl(50.0))];
+    everything.extend(wheels);
+    everything.extend(rgb);
+    everything.extend(hue);
+    let grade = eval(&effect("lumetri", &everything));
+    assert!(matches!(grade, FxOp::Seq(_)), "a grade of several passes");
+    let m = |op: &FxOp, cov: &std::sync::Arc<Vec<f32>>| FxOp::Masked { op: Box::new(op.clone()), cov: cov.clone() };
+    let chains = [
+        ("a blur", vec![m(&blur, &good)], EXACT * 2.0),
+        ("a colour effect, then an unmasked blur", vec![m(&invert, &good), blur.clone()], EXACT * 2.0),
+        ("Unsharp Mask", vec![m(&unsharp, &good)], EXACT * 2.0),
+        ("Drop Shadow", vec![m(&shadow, &good)], EXACT * 2.0),
+        ("a shutter Transform", vec![m(&zoom, &good)], EXACT * 2.0),
+        ("a whole Color Grading", vec![m(&grade, &good)], EXACT * 2.0),
+        ("two masked effects", vec![m(&blur, &good), m(&unsharp, &other)], EXACT * 2.0),
+        ("a masked effect and an opacity mask", vec![m(&blur, &good), FxOp::Mask { cov: other.clone() }], EXACT * 2.0),
+        (
+            "masked effects on a layer that keeps the picture below",
+            vec![m(&unsharp, &good), blur.clone(), m(&invert, &other), FxOp::MixBase { weight: 0.8, cov: Some(other.clone()) }],
+            EXACT * 2.0,
+        ),
+        ("a plane of another size", vec![m(&blur, &odd), invert.clone()], EXACT * 2.0),
+    ];
+    for (what, ops, tol) in chains {
+        assert!(ops.iter().all(FxOp::gpu_ok), "{what}");
+        let cpu = apply_with_base(&ops, &px, w, h);
+        let changed = cpu.px.iter().zip(&px).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+        assert!(changed > 0.01, "{what}: the ops change nothing");
+        for _ in 0..2 {
+            let (_, _, gpu) = c.effect_image(&frame, &LayerFx { size: (w, h), decimation: 1, turns: 0, ops: ops.clone() }).expect("effect image");
+            let (worst, _) = compare(&cpu.px, &gpu);
+            assert!(worst < tol, "{what}: worst difference {worst}");
+        }
+    }
+    // an effect that itself mixes with a kept picture cannot be the inside of a masked effect
+    assert!(!m(&m(&blur, &good), &good).gpu_ok());
+    assert!(!m(&FxOp::MixBase { weight: 1.0, cov: None }, &good).gpu_ok());
+    assert!(!m(&FxOp::Seq(vec![blur.clone(), m(&invert, &good)]), &good).gpu_ok());
 }

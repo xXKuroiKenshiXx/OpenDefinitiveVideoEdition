@@ -57,6 +57,35 @@ const OP_BOKEH_BOOST: u32 = 33;
 const OP_BOKEH: u32 = 34;
 const OP_BOKEH_UP: u32 = 35;
 const OP_THREE_WAY: u32 = 36;
+const OP_MASK: u32 = 100;
+const OP_RESAMPLE_ACC: u32 = 101;
+const OP_LUMA_KEY: u32 = 102;
+const OP_ROUNDED_CROP: u32 = 103;
+const OP_SHADOW: u32 = 104;
+const OP_OVER_ORIG: u32 = 105;
+const OP_NOISE: u32 = 106;
+const OP_KEY_MATTE: u32 = 107;
+const OP_KEY_CHOKE: u32 = 108;
+const OP_KEY_FINAL: u32 = 109;
+const OP_MIX_BASE: u32 = 110;
+const OP_LENS: u32 = 111;
+const OP_EMBOSS: u32 = 112;
+const OP_GLITCH: u32 = 113;
+const OP_GRADE_ADV: u32 = 114;
+const OP_LUT: u32 = 115;
+const OP_HSL_KEY: u32 = 116;
+const OP_HSL_MEDIAN: u32 = 117;
+const OP_HSL_FINAL: u32 = 118;
+const OP_CHROMA: u32 = 119;
+const OP_COLOR_KEY: u32 = 120;
+/// `effects::hash3`'s multiplier of the seed (the shader gets the product).
+const NOISE_SEED_MUL: u64 = 0x1656_67B1_9E37_79F9;
+
+/// Coverage planes of opacity masks kept as textures (a static mask is one plane for every frame).
+const MASK_PLANES: usize = 8;
+/// A table of more values than this is kept as a texture like a plane (a LUT); a smaller one
+/// (curves, the rows of a glitch) is made for the job.
+const KEPT_TABLE: usize = 1 << 14;
 
 type Target = (wgpu::Texture, wgpu::TextureView);
 
@@ -72,6 +101,9 @@ pub(crate) struct FxStage {
     frames: u32,
     /// Working textures created so far (a steady stream of frames creates none).
     created: u64,
+    /// Uploaded coverage planes of [`FxOp::Mask`], most recently used last. The plane is kept so
+    /// its address stays its identity.
+    planes: Vec<(std::sync::Arc<Vec<f32>>, wgpu::TextureView)>,
 }
 
 /// One compute pass of a job.
@@ -105,6 +137,23 @@ struct Step {
     /// Bokeh Blur's gather: its kernel (`openeditor_render::vfx::bokeh_kernel`), read as the aux
     /// texture.
     kernel: Vec<(i32, i32, f32)>,
+    /// An opacity mask's coverage plane (one value per pixel), read as the aux texture.
+    plane: Option<std::sync::Arc<Vec<f32>>>,
+    /// A pass of a sum over several placements of the original (Transform's shutter blur): reads
+    /// the sum so far and, as the aux texture, the original, which stays untouched until the last
+    /// pass (`combine`).
+    reads_orig: bool,
+    /// The mix of an adjustment layer with the picture below it: reads, as the aux texture, the
+    /// picture the job started from (its first texture, kept untouched while such a job runs).
+    mix_base: bool,
+    /// A table of numbers read through the table binding: (values, width, height), one `R32Float`
+    /// texel each, row by row (a coverage plane, curves, a LUT).
+    table: Option<(std::sync::Arc<Vec<f32>>, u32, u32)>,
+    /// The first pass of an effect limited by masks of its own ([`FxOp::Masked`]): the picture it
+    /// reads is set aside, untouched, until the effect's `mask_mix`.
+    mask_begin: bool,
+    /// The last pass of such an effect: reads, as the aux texture, the picture set aside.
+    mask_mix: bool,
 }
 
 fn step(code: u32, i1: [u32; 4], p: &[f32]) -> Step {
@@ -112,7 +161,61 @@ fn step(code: u32, i1: [u32; 4], p: &[f32]) -> Step {
     for (d, s) in q.iter_mut().zip(p) {
         *d = *s;
     }
-    Step { run: false, code, i1, p: q, combine: false, unsharp_blur: false, kernel: Vec::new() }
+    Step {
+        run: false,
+        code,
+        i1,
+        p: q,
+        combine: false,
+        unsharp_blur: false,
+        kernel: Vec::new(),
+        plane: None,
+        reads_orig: false,
+        mix_base: false,
+        table: None,
+        mask_begin: false,
+        mask_mix: false,
+    }
+}
+
+/// The pass of a Color Grading LUT: the LUT on the display-encoded colour, mixed in by `mix`;
+/// `decode` writes the linear colour, otherwise the encoded signal goes on to the next pass.
+fn lut_step(l: &openeditor_render::gpufx_more::GradeLut, mix: f32, decode: bool) -> Step {
+    use openeditor_render::gpufx_more::TABLE_W;
+    let (n1, size) = l.sizes();
+    let dom =
+        |d: Option<(&[f32; 3], &[f32; 3])>| d.map_or([0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0], |(lo, hi)| [lo[0], lo[1], lo[2], 0.0, hi[0], hi[1], hi[2], 0.0]);
+    let shaper = dom(l.lut.shaper.as_ref().map(|s| (&s.domain_min, &s.domain_max)));
+    let cube = dom(l.lut.cube.as_ref().map(|c| (&c.domain_min, &c.domain_max)));
+    let mut p = vec![mix, 0.0, 0.0, 0.0];
+    p.extend(shaper);
+    p.extend(cube);
+    let mut s = step(OP_LUT, [n1 as u32, size as u32, decode as u32, 0], &p);
+    s.table = Some((l.table.clone(), TABLE_W as u32, (l.table.len() / TABLE_W) as u32));
+    s
+}
+
+/// `values` (`w` × `h` of them, row by row) as a texture of one `R32Float` texel each.
+fn table_texture(device: &wgpu::Device, queue: &wgpu::Queue, values: &[f32], w: u32, h: u32) -> wgpu::TextureView {
+    let size = wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 };
+    let t = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("openeditor-fx-table"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::R32Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    let bytes: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+    queue.write_texture(
+        t.as_image_copy(),
+        &bytes,
+        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w.saturating_mul(4)), rows_per_image: Some(h) },
+        size,
+    );
+    t.create_view(&Default::default())
 }
 
 /// Texels a row of a kernel texture holds.
@@ -154,6 +257,23 @@ fn boxes(radii: &[u32], vertical: bool, repeat: bool, out: &mut Vec<Step>) {
         s.run = r > BOX_PER_PIXEL_MAX;
         out.push(s);
     }
+}
+
+/// The passes of an effect limited by masks of its own ([`FxOp::Masked`]): the effect's, the
+/// first marked to set its picture aside, then `mask::mix` of that picture with the result by
+/// the masks' coverage. Nothing for a plane of another size (a no-op, as on the CPU), for an
+/// effect without passes, or for one that itself mixes with a kept picture.
+fn masked_steps(op: &FxOp, cov: &std::sync::Arc<Vec<f32>>, w: u32, h: u32) -> Vec<Step> {
+    let mut out = steps(op, w, h);
+    let plain = out.iter().all(|s| !(s.mask_begin || s.mask_mix || s.mix_base));
+    let fits = (w as usize).checked_mul(h as usize) == Some(cov.len());
+    let Some(first) = out.first_mut().filter(|_| plain && fits) else { return Vec::new() };
+    first.mask_begin = true;
+    let mut s = step(OP_MIX_BASE, [1, 0, 0, 0], &[1.0]);
+    s.mask_mix = true;
+    s.table = Some((cov.clone(), w, h));
+    out.push(s);
+    out
 }
 
 /// The passes of an op on a `w`×`h` working image (empty: no-op). Unsharp's blur passes come
@@ -321,8 +441,195 @@ fn steps(op: &FxOp, w: u32, h: u32) -> Vec<Step> {
             ];
             out.push(step(OP_LUMETRI, [*creative_on as u32, *vignette_on as u32, 0, 0], &p));
         }
+        FxOp::ResampleBlur { samples } => {
+            let k = 1.0 / samples.len().max(1) as f32;
+            for (i, r) in samples.iter().enumerate() {
+                let first = if i == 0 { 1.0 } else { 0.0 };
+                let op = if (r.opacity - 1.0).abs() < 1e-6 { 1.0 } else { r.opacity };
+                let mut s = match &r.inv {
+                    Some(m) => step(OP_RESAMPLE_ACC, r.rect, &[m.a as f32, m.b as f32, m.c as f32, m.d as f32, m.e as f32, m.f as f32, op, 1.0, first, k]),
+                    None => step(OP_RESAMPLE_ACC, [0; 4], &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, first, k]),
+                };
+                s.reads_orig = true;
+                s.combine = i + 1 == samples.len();
+                out.push(s);
+            }
+        }
+        FxOp::LumaKey(k) => out.push(step(OP_LUMA_KEY, [k.invert as u32, 0, 0, 0], &[k.th, k.cut])),
+        FxOp::RoundedCrop(c) => {
+            out.push(step(OP_ROUNDED_CROP, [0; 4], &[c.x0, c.y0, c.x1, c.y1, c.rad, c.feather, c.border, 0.0, c.bc[0], c.bc[1], c.bc[2]]));
+        }
+        FxOp::DropShadow(d) => {
+            // the shadow from the picture's alpha, its blur, then the untouched picture over it
+            let c = d.color;
+            let mut shadow = match &d.shift.inv {
+                Some(m) => {
+                    step(OP_SHADOW, d.shift.rect, &[m.a as f32, m.b as f32, m.c as f32, m.d as f32, m.e as f32, m.f as f32, d.opacity, 1.0, c[0], c[1], c[2]])
+                }
+                None => step(OP_SHADOW, [0; 4], &[0.0; 8]),
+            };
+            shadow.reads_orig = !d.only;
+            out.push(shadow);
+            let first = out.len();
+            boxes(&d.rx, false, false, &mut out);
+            boxes(&d.ry, true, false, &mut out);
+            if !d.only {
+                for s in out.iter_mut().skip(first) {
+                    s.unsharp_blur = true;
+                }
+                let mut over = step(OP_OVER_ORIG, [0; 4], &[]);
+                over.combine = true;
+                out.push(over);
+            }
+        }
+        FxOp::Noise(n) => {
+            if n.is_active() {
+                let zc = n.seed.wrapping_mul(NOISE_SEED_MUL);
+                out.push(step(OP_NOISE, [zc as u32, (zc >> 32) as u32, n.colored as u32, n.clip as u32], &[n.amount, n.grain]));
+            }
+        }
+        FxOp::UltraKey(k) => {
+            // The matte is a function of the picture alone, so the picture stays untouched in one
+            // texture while the matte is made, blurred and cleaned up in the others.
+            let cc = k.cc.unwrap_or([1.0, 0.0, 1.0]);
+            let p = [
+                k.key[0],
+                k.key[1],
+                k.key[2],
+                k.kmag2,
+                k.tol,
+                k.gain,
+                k.highlight,
+                k.shadow,
+                k.pedestal,
+                k.choke.as_ref().map_or(0.0, |c| c.2),
+                k.contrast,
+                k.mid,
+                k.spill,
+                k.desat,
+                k.range,
+                k.spill_luma,
+                cc[0],
+                cc[1],
+                cc[2],
+                if k.cc.is_some() { 1.0 } else { 0.0 },
+            ];
+            let i1 = [k.dom.min(2), k.output, 0, 0];
+            let pass = |code: u32, out: &mut Vec<Step>| {
+                let mut s = step(code, i1, &p);
+                s.reads_orig = true;
+                out.push(s);
+            };
+            let blur = |rx: &[u32], ry: &[u32], out: &mut Vec<Step>| {
+                let first = out.len();
+                boxes(rx, false, false, out);
+                boxes(ry, true, false, out);
+                for s in out.iter_mut().skip(first) {
+                    s.unsharp_blur = true;
+                }
+            };
+            pass(OP_KEY_MATTE, &mut out);
+            if let Some((rx, ry, _)) = &k.choke {
+                blur(rx, ry, &mut out);
+                pass(OP_KEY_CHOKE, &mut out);
+            }
+            blur(&k.soften.0, &k.soften.1, &mut out);
+            pass(OP_KEY_FINAL, &mut out);
+            if let Some(last) = out.last_mut() {
+                last.combine = true;
+            }
+        }
+        FxOp::LensDistortion(l) => out.push(step(OP_LENS, [0; 4], &[l.k as f32, l.cx as f32, l.cy as f32, l.norm as f32])),
+        FxOp::Seq(ops) => out.extend(ops.iter().flat_map(|op| steps(op, w, h))),
+        FxOp::GradeAdvanced(g) => {
+            use openeditor_render::gpufx_more::{CURVE_IDS, CURVE_N};
+            let wh = g.wheels.unwrap_or_default();
+            let p = [
+                g.look_k, 0.0, 0.0, 0.0, //
+                wh[0][0], wh[0][1], wh[0][2], wh[0][3], //
+                wh[1][0], wh[1][1], wh[1][2], wh[1][3], //
+                wh[2][0], wh[2][1], wh[2][2], wh[2][3],
+            ];
+            // The Look LUT is a pass of its own (its table is the LUT). It hands the next pass the
+            // display-encoded signal as it is, not clamped, as the CPU goes on with it.
+            let rest = g.look > 0 || g.curves != 0 || g.wheels.is_some();
+            if let Some(l) = &g.look_lut {
+                out.push(lut_step(l, g.look_k, !rest));
+            }
+            if rest {
+                let mut s = step(OP_GRADE_ADV, [g.look, g.curves, g.wheels.is_some() as u32, g.look_lut.is_some() as u32], &p);
+                s.table = Some((g.table.clone(), CURVE_N as u32, CURVE_IDS.len() as u32));
+                out.push(s);
+            }
+        }
+        FxOp::GradeLut(l) => out.push(lut_step(l, 1.0, true)),
+        FxOp::GradeHsl(k) => {
+            // The key is a function of the picture alone: the picture stays untouched in one
+            // texture while the key is made, cleaned and blurred in the others (as Ultra Key's
+            // matte).
+            let p = [k.hc, k.hr, k.smin, k.lmin, k.lmax, k.soft, k.htemp, k.htint, k.hsat, k.hshift, k.denoise.min(1.0)];
+            let i1 = [k.show_mask, k.median as u32, 0, 0];
+            let mut key = step(OP_HSL_KEY, i1, &p);
+            key.reads_orig = true;
+            out.push(key);
+            let first = out.len();
+            if k.median > 0 {
+                out.push(step(OP_HSL_MEDIAN, i1, &p));
+            }
+            boxes(&k.blur, false, true, &mut out);
+            boxes(&k.blur, true, true, &mut out);
+            for s in out.iter_mut().skip(first) {
+                s.unsharp_blur = true;
+            }
+            let mut last = step(OP_HSL_FINAL, i1, &p);
+            last.reads_orig = true;
+            last.combine = true;
+            out.push(last);
+        }
+        FxOp::Emboss(m) => out.push(step(OP_EMBOSS, [0; 4], &[m.dx, m.dy, m.contrast, m.blend])),
+        FxOp::DigitalGlitch(g) => {
+            // (no rows: the effect does nothing)
+            if g.rows.len() == h as usize * 2 && h > 0 {
+                let mut s = step(OP_GLITCH, [0; 4], &[g.cs, g.scan]);
+                s.table = Some((g.rows.clone(), 2, h));
+                out.push(s);
+            }
+        }
+        FxOp::ChromaticAberrations(a) => out.extend(chroma_step(a)),
+        FxOp::ColorKey(k) => out.push(step(OP_COLOR_KEY, [0; 4], &[k.key[0], k.key[1], k.key[2], k.tol, k.soft])),
+        FxOp::MixBase { weight, cov } => {
+            // a plane of another size is a no-op, as on the CPU
+            let fits = cov.as_ref().is_none_or(|c| (w as usize).checked_mul(h as usize) == Some(c.len()));
+            if fits {
+                let mut s = step(OP_MIX_BASE, [cov.is_some() as u32, 0, 0, 0], &[*weight]);
+                s.mix_base = true;
+                s.table = cov.as_ref().map(|c| (c.clone(), w, h));
+                out.push(s);
+            }
+        }
+        FxOp::Masked { op, cov } => out.extend(masked_steps(op, cov, w, h)),
+        FxOp::Mask { cov } => {
+            // a plane of another size is a no-op, as on the CPU
+            if (w as usize).checked_mul(h as usize) == Some(cov.len()) {
+                let mut s = step(OP_MASK, [0; 4], &[]);
+                s.plane = Some(cov.clone());
+                out.push(s);
+            }
+        }
     }
     out
+}
+
+/// VR Chromatic Aberrations' pass: each channel's turn at the far side (radians) and the falloff
+/// power, the centre's direction and `inverse`. None when every amount is near zero (the effect
+/// does nothing).
+fn chroma_step(a: &openeditor_render::gpufx_more::ChromaticAberrations) -> Option<Step> {
+    if a.is_noop() {
+        return None;
+    }
+    let t = a.ab.map(|v| (v as f64 / 100.0 * 0.15) as f32);
+    let c = a.center.map(|v| v as f32);
+    Some(step(OP_CHROMA, [0; 4], &[t[0], t[1], t[2], a.falloff as f32, c[0], c[1], c[2], a.inverse as u8 as f32]))
 }
 
 impl FxStage {
@@ -373,6 +680,7 @@ impl FxStage {
                     count: None,
                 },
                 tex(3),
+                tex(4),
             ],
         });
         let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("fx"), bind_group_layouts: &[Some(&bgl)], immediate_size: 0 });
@@ -407,7 +715,17 @@ impl FxStage {
             multiview_mask: None,
             cache: None,
         });
-        Self { px: compute("fx_px"), run: compute("fx_run"), bgl, source, pool: HashMap::new(), used: HashSet::new(), frames: 0, created: 0 }
+        Self {
+            px: compute("fx_px"),
+            run: compute("fx_run"),
+            bgl,
+            source,
+            pool: HashMap::new(),
+            used: HashSet::new(),
+            frames: 0,
+            created: 0,
+            planes: Vec::new(),
+        }
     }
 
     /// Start a frame: pooled textures of sizes no layer uses by [`end_frame`](Self::end_frame)
@@ -431,6 +749,12 @@ impl FxStage {
     #[cfg(test)]
     pub(crate) fn created(&self) -> u64 {
         self.created
+    }
+
+    /// Coverage planes held as textures.
+    #[cfg(test)]
+    pub(crate) fn mask_planes(&self) -> usize {
+        self.planes.len()
     }
 
     /// No working textures held.
@@ -463,6 +787,23 @@ impl FxStage {
         v.iter().take(n).cloned().collect()
     }
 
+    /// The texture of a mask's coverage plane (`w`×`h`, one `R32Float` texel per pixel), uploaded
+    /// once and found again by the plane's address.
+    fn plane_texture(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, cov: &std::sync::Arc<Vec<f32>>, w: u32, h: u32) -> wgpu::TextureView {
+        if let Some(i) = self.planes.iter().position(|(c, _)| std::sync::Arc::ptr_eq(c, cov)) {
+            let hit = self.planes.remove(i);
+            let view = hit.1.clone();
+            self.planes.push(hit);
+            return view;
+        }
+        let view = table_texture(device, queue, cov, w, h);
+        if self.planes.len() >= MASK_PLANES {
+            self.planes.remove(0);
+        }
+        self.planes.push((cov.clone(), view.clone()));
+        view
+    }
+
     /// Prepare the passes of `fx`, whose source draw uses `source_bg` (a layer bind group whose
     /// uniforms map the frame onto the working image). None when the working image does not fit
     /// in a texture (the layer is then drawn without its effects — never larger than the source
@@ -481,25 +822,47 @@ impl FxStage {
             return None;
         }
         let all: Vec<Step> = fx.ops.iter().flat_map(|op| steps(op, w, h)).collect();
-        let n = if all.iter().any(|s| s.combine) { 3 } else { 2 };
+        // the picture the job starts from, when a step mixes with it at the end: never written to
+        let base = all.iter().any(|s| s.mix_base).then_some(0usize);
+        let n = 2 + all.iter().any(|s| s.combine) as usize + base.is_some() as usize + all.iter().any(|s| s.mask_mix) as usize;
         let targets = self.targets(device, (w, h), n);
         let views: Vec<wgpu::TextureView> = targets.iter().map(|t| t.1.clone()).collect();
         let mut dispatches = Vec::with_capacity(all.len());
         let mut cur = 0usize;
         // Unsharp: the image its blur started from (kept while its blur passes run)
         let mut orig: Option<usize> = None;
+        // a masked effect: the picture from before it (kept while its passes run)
+        let mut kept: Option<usize> = None;
         for s in &all {
+            if s.mask_begin {
+                kept = Some(cur);
+            }
             // (an Unsharp without blur passes, radius 0, combines the original with itself)
-            if (s.unsharp_blur || s.combine) && orig.is_none() {
+            if (s.unsharp_blur || s.combine || s.reads_orig) && orig.is_none() {
                 orig = Some(cur);
             }
-            let keep = if s.unsharp_blur || s.combine { orig } else { None };
-            let dst = (0..n).find(|k| *k != cur && Some(*k) != keep)?;
-            let kernel = (!s.kernel.is_empty()).then(|| kernel_texture(device, queue, &s.kernel));
-            let aux = match (s.combine, orig, &kernel) {
-                (true, Some(o), _) => views.get(o)?,
-                (_, _, Some(k)) => k,
+            let keep = if s.unsharp_blur || s.combine || s.reads_orig { orig } else { None };
+            let dst = (0..n).find(|k| *k != cur && Some(*k) != keep && Some(*k) != base && Some(*k) != kept)?;
+            let kernel = match &s.plane {
+                Some(cov) => Some(self.plane_texture(device, queue, cov, w, h)),
+                None => (!s.kernel.is_empty()).then(|| kernel_texture(device, queue, &s.kernel)),
+            };
+            let aux = match (s.mix_base, base, s.combine || s.reads_orig, orig, &kernel) {
+                _ if s.mask_mix => views.get(kept?)?,
+                (true, Some(b), ..) => views.get(b)?,
+                (_, _, true, Some(o), _) => views.get(o)?,
+                (.., Some(k)) => k,
                 _ => dummy,
+            };
+            let table = match &s.table {
+                Some((values, tw, th)) if (*tw as usize).checked_mul(*th as usize) == Some(values.len()) && *tw <= max && *th <= max && !values.is_empty() => {
+                    // a plane of the picture's size is kept for the frames that share it; a small
+                    // table changes from frame to frame and would push the planes out
+                    // (a large table is a LUT, which also stays the same from frame to frame)
+                    let kept = (*tw, *th) == (w, h) || values.len() > KEPT_TABLE;
+                    Some(if kept { self.plane_texture(device, queue, values, *tw, *th) } else { table_texture(device, queue, values, *tw, *th) })
+                }
+                _ => None,
             };
             let mut bytes = Vec::with_capacity(128);
             for v in [s.code, w, h, 0].iter().chain(&s.i1) {
@@ -523,6 +886,7 @@ impl FxStage {
                     wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(views.get(cur)?) },
                     wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(views.get(dst)?) },
                     wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(aux) },
+                    wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(table.as_ref().unwrap_or(dummy)) },
                 ],
             });
             let groups = if s.run {
@@ -535,6 +899,9 @@ impl FxStage {
             cur = dst;
             if s.combine {
                 orig = None;
+            }
+            if s.mask_mix {
+                kept = None;
             }
         }
         Some(FxJob {

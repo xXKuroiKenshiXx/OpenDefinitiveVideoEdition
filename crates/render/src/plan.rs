@@ -102,8 +102,9 @@ pub enum PlanStep {
         blend: Blend,
     },
     /// An adjustment layer: `ops` run on the whole canvas of the tracks below, and the result
-    /// replaces it (full frame, opacity 100 %, Normal, no masks: anything else plans the frame on
-    /// the CPU).
+    /// replaces it; a layer that keeps part of the picture below ends in [`FxOp::MixBase`], and an
+    /// effect limited by masks of its own is a [`FxOp::Masked`]. A blend mode other than Normal
+    /// plans the frame on the CPU.
     Adjust {
         ops: Vec<FxOp>,
     },
@@ -132,6 +133,22 @@ impl DeviceCaps {
     pub fn adjusts(self, w: usize, h: usize) -> bool {
         w.max(h) <= self.adjust_side as usize
     }
+}
+
+/// The capabilities of the device that composites this process's monitors, once known
+/// ([`note_device`]); `u64::MAX` until then.
+static DEVICE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+
+/// Records what the device that composites the monitors runs, for callers that cannot see it:
+/// the report of what renders on the CPU and the render bar ([`noted_device`]).
+pub fn note_device(caps: DeviceCaps) {
+    DEVICE.store(caps.adjust_side as u64, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The device [`note_device`] recorded. None before any monitor has composited a frame (a
+/// headless session): a caller then assumes a device that runs every step ([`DeviceCaps::ALL`]).
+pub fn noted_device() -> Option<DeviceCaps> {
+    u32::try_from(DEVICE.load(std::sync::atomic::Ordering::Relaxed)).ok().map(|adjust_side| DeviceCaps { adjust_side, resident_nv12: false })
 }
 
 #[derive(Default)]
@@ -246,7 +263,7 @@ fn cpu_frame(img: crate::Image) -> Arc<VideoFrame> {
     Arc::new(VideoFrame::rgba_f32(img.w as u32, img.h as u32, img.px))
 }
 
-fn simple_transition(id: &str) -> bool {
+pub(crate) fn simple_transition(id: &str) -> bool {
     matches!(id, "cross_dissolve" | "dip_to_black" | "dip_to_white")
 }
 
@@ -255,12 +272,26 @@ pub fn gpu_transition(id: &str) -> bool {
     matches!(id, "push" | "halftone_wipe")
 }
 
-/// The standard effects of a media clip if the GPU can draw it (any blend mode, no opacity masks,
-/// every enabled standard effect unmasked and with a GPU implementation; empty without effects or
-/// with effects off). None: the clip is rendered on the CPU.
-fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) -> Option<Vec<&'a openeditor_project::EffectInstance>> {
+/// Why the frames of transition `trn` on track `tr` render on the CPU, whole: the compositor
+/// mixes only the dissolves, Push and the halftone wipe itself, and none into or out of an adjustment layer. None:
+/// the transition is planned as layers.
+pub(crate) fn transition_cpu(project: &Project, tr: &openeditor_project::Track, trn: &openeditor_project::Transition) -> Option<&'static str> {
+    if !simple_transition(&trn.effect.effect) && !gpu_transition(&trn.effect.effect) {
+        return Some("this transition has no GPU version");
+    }
+    if [trn.from, trn.to].into_iter().flatten().filter_map(|c| tr.item(c)).any(|it| is_adjustment(project, it)) {
+        return Some("a transition into or out of an adjustment layer");
+    }
+    None
+}
+
+/// The standard effects of a media clip if the GPU can draw it (any blend mode, every enabled
+/// standard effect with a GPU implementation; empty without effects or with effects off). None:
+/// the clip is rendered on the CPU. An effect's own masks wrap its op ([`masked_op`]); opacity
+/// masks are the last op of the effect stage ([`opacity_mask_op`]).
+pub(crate) fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) -> Option<Vec<&'a openeditor_project::EffectInstance>> {
     let is_media = project.item(item.item).is_some_and(|p| matches!(p.kind, ItemKind::Media(_) | ItemKind::Subclip { .. }));
-    if !is_media || item.has_opacity_masks() {
+    if !is_media {
         return None;
     }
     if !opts.effects {
@@ -271,13 +302,67 @@ fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) ->
         if !e.enabled {
             continue;
         }
-        let masked = e.masks.iter().any(|m| m.mode != openeditor_project::MaskMode::None);
-        if masked || !crate::gpufx::GPU_EFFECTS.contains(&e.effect.as_str()) {
+        if !crate::gpufx::GPU_EFFECTS.contains(&e.effect.as_str()) {
             return None;
         }
         chain.push(e);
     }
     Some(chain)
+}
+
+/// Coverage planes of opacity masks made so far, most recently used last: (the masks flattened
+/// for the working image, its size, the plane). A mask without keyframes is rasterised once for
+/// all the frames of its clip, and the compositor finds the uploaded plane by its address.
+type MaskPlanes = Vec<(Vec<crate::mask::FlatMask>, (usize, usize), Arc<Vec<f32>>)>;
+static MASK_PLANES: std::sync::Mutex<MaskPlanes> = std::sync::Mutex::new(Vec::new());
+const MAX_MASK_PLANES: usize = 16;
+
+/// The opacity masks of `item` at effect time `mt` as the op that ends its effect stage: their
+/// coverage of a `w`×`h` working image (`px_scale` working pixels per clip pixel), as
+/// `mask::apply_opacity_masks` applies it. None: no mask to apply.
+fn opacity_mask_op(item: &TrackItem, mt: Tick, px_scale: f32, w: usize, h: usize) -> Option<FxOp> {
+    let op = item.effect("opacity").filter(|e| e.enabled && !e.masks.is_empty())?;
+    Some(FxOp::Mask { cov: mask_plane(crate::mask::prepare(&op.masks, mt, px_scale), w, h)? })
+}
+
+/// The coverage of flattened masks on a `w`×`h` working image, from [`MASK_PLANES`] when the same
+/// masks were rasterised for that size before. None: no mask that limits anything.
+fn mask_plane(flat: Vec<crate::mask::FlatMask>, w: usize, h: usize) -> Option<Arc<Vec<f32>>> {
+    {
+        let mut planes = MASK_PLANES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(i) = planes.iter().position(|(f, size, _)| *size == (w, h) && *f == flat) {
+            let hit = planes.remove(i);
+            let cov = hit.2.clone();
+            planes.push(hit);
+            return Some(cov);
+        }
+    }
+    // rasterised without the lock: other frames' jobs plan meanwhile
+    let cov = Arc::new(crate::mask::coverage(&flat, w, h)?);
+    let mut planes = MASK_PLANES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if planes.len() >= MAX_MASK_PLANES {
+        planes.remove(0);
+    }
+    planes.push((flat, (w, h), cov.clone()));
+    Some(cov)
+}
+
+/// Whether an effect is limited by masks of its own.
+fn has_masks(e: &openeditor_project::EffectInstance) -> bool {
+    e.masks.iter().any(|m| m.mode != openeditor_project::MaskMode::None)
+}
+
+/// `op`, the op of effect `e` on a `w`×`h` working image, limited by the effect's own masks as
+/// `mask::apply_effect` limits it (their coverage at `cx.t` and `cx.mask_scale`); `op` itself
+/// for an effect without masks.
+fn masked_op(e: &openeditor_project::EffectInstance, op: FxOp, cx: &crate::effects::FxCtx, w: usize, h: usize) -> FxOp {
+    if !has_masks(e) {
+        return op;
+    }
+    match mask_plane(crate::mask::prepare(&e.masks, cx.t, cx.mask_scale), w, h) {
+        Some(cov) => FxOp::Masked { op: Box::new(op), cov },
+        None => op,
+    }
 }
 
 /// Plan the frame at timeline `t` for a device that runs `caps`.
@@ -308,6 +393,63 @@ pub fn plan_frame(project: &Project, seq_id: ItemId, t: Tick, opts: RenderOption
     layers.finish(w, h)
 }
 
+/// The frames of the media clips showing at `t` on the tracks of `seq_id`, as the plan and the
+/// CPU renderer ask their sources for them (clips inside nested sequences are left out).
+fn media_requests(
+    project: &Project,
+    seq_id: ItemId,
+    t: Tick,
+    opts: RenderOptions,
+    sources: &dyn SourceProvider,
+) -> Vec<(openeditor_media::SharedSource, FrameRequest)> {
+    let Some(seq) = project.sequence(seq_id) else { return Vec::new() };
+    let mut out = Vec::new();
+    for tr in seq.video_tracks.iter().filter(|tr| tr.enabled) {
+        let showing: Vec<&TrackItem> = match tr.transitions.iter().find(|x| x.range().contains(t)) {
+            Some(trn) => [trn.from, trn.to].into_iter().flatten().filter_map(|id| tr.item(id)).collect(),
+            None => tr.item_at(t).into_iter().collect(),
+        };
+        for item in showing.into_iter().filter(|i| i.enabled) {
+            let is_media = project.item(item.item).is_some_and(|p| matches!(p.kind, ItemKind::Media(_) | ItemKind::Subclip { .. }));
+            let (Some(size), true) = (crate::source_size(project, item.item), is_media) else { continue };
+            let Some(src) = crate::readers::clip_source(project, seq, item, sources) else { continue };
+            let motion = motion_matrix(seq, item, size, crate::source_par(project, item.item), item.effect_time_at(t));
+            let lin = ((motion.a * motion.a + motion.b * motion.b).sqrt()).max((motion.c * motion.c + motion.d * motion.d).sqrt());
+            let scale = (lin * opts.scale as f64).clamp(1.0 / 64.0, 1.0) as f32;
+            let time = crate::video_source_time(item, t, src.info().frame_rate());
+            out.push((src, FrameRequest { time, scale }));
+        }
+    }
+    out
+}
+
+/// Fetch the frames of the media clips showing at `t` at the same time, each on a thread of its
+/// own, before the frame is planned or rendered: every source decodes on its own, and after a
+/// seek each decodes from its keyframe, so a frame of two clips waits for the slower of the two
+/// instead of for both in turn. The frames stay in the sources' caches for the plan to take.
+/// With fewer than two clips, or when no thread can be started, this does nothing.
+pub fn prefetch_sources(project: &Project, seq_id: ItemId, t: Tick, opts: RenderOptions, sources: &dyn SourceProvider) {
+    let requests = media_requests(project, seq_id, t, opts, sources);
+    if requests.len() < 2 {
+        return;
+    }
+    let ctx = openeditor_media::cancel::Context::current();
+    std::thread::scope(|scope| {
+        for (src, req) in requests {
+            let ctx = ctx.clone();
+            // plain threads, not the rayon pool: see `openeditor_codecs::gop` on waiting for a
+            // source's decoding from a pool thread. A fetch that fails here fails again, and is
+            // reported, when the plan asks for the frame.
+            let spawned = std::thread::Builder::new().name("openeditor-prefetch".into()).spawn_scoped(scope, move || {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ctx.run(|| src.video_frame_unturned(req).is_ok())));
+            });
+            if spawned.is_err() {
+                break;
+            }
+        }
+    });
+}
+
 /// Whether [`plan_frame`] hands the frame at `t` back as one CPU image ([`FramePlan::Image`]) for
 /// a device that runs `caps`. A GPU renderer gains nothing on such a frame, so a caller with only a
 /// few of them (the export's pool) can render it on the CPU without taking one.
@@ -327,25 +469,50 @@ fn is_adjustment(project: &Project, it: &TrackItem) -> bool {
 }
 
 /// The ops of an adjustment layer that can be a [`PlanStep::Adjust`] at `t` and render `scale` on
-/// a device that runs `caps`: the device adjusts a frame of this size, and the layer is opaque,
-/// Normal, unmasked, covering the whole frame, with every enabled standard effect unmasked and
+/// a device that runs `caps`: the device adjusts a frame of this size, and the layer blends
+/// Normal, with every enabled standard effect
 /// evaluating to an op the GPU runs (at the frame's size, as `adjustment_layer` applies them on the
 /// CPU). None sends the frame to the CPU. [`layered_at`] and [`push_adjustment`] both ask this, so
 /// [`is_cpu_frame`] knows which frames plan as one CPU image.
 fn adjustment_ops(project: &Project, seq: &Sequence, it: &TrackItem, t: Tick, scale: f32, caps: DeviceCaps) -> Option<Vec<FxOp>> {
+    let fx = adjustment_fx(project, seq, it, t, scale, caps).ok()?;
     let mt = it.effect_time_at(t);
-    let (op, bl) = crate::opacity_blend(it, mt);
+    let (op, _) = crate::opacity_blend(it, mt);
     let (w, h) = output_size(seq, scale);
-    if !caps.adjusts(w, h)
-        || op < 1.0 - 1e-6
-        || bl != Blend::Normal
-        || it.has_opacity_masks()
-        || !crate::adjustment_covers_output(seq, it, project, mt, scale, w, h)
-    {
-        return None;
+    let cx = adjustment_cx(project, seq, it, t, scale);
+    let mut ops: Vec<FxOp> = fx.into_iter().map(|(e, op)| masked_op(e, op, &cx, w, h)).collect();
+    // a layer that is not opaque, is masked or does not cover the frame keeps part of the picture
+    // below it
+    if !ops.is_empty() {
+        let partial = it.has_opacity_masks() || !crate::adjustment_covers_output(seq, it, project, mt, scale, w, h);
+        if partial {
+            ops.push(FxOp::MixBase { weight: 1.0, cov: Some(adjustment_plane(project, seq, it, mt, scale, (w, h), op)) });
+        } else if op < 1.0 - 1e-6 {
+            ops.push(FxOp::MixBase { weight: op, cov: None });
+        }
     }
-    let cx = crate::effects::FxCtx {
-        t: mt,
+    Some(ops)
+}
+
+/// Why an adjustment layer sends its frames to the CPU ([`adjustment_fx`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AdjustmentCpu {
+    /// The device runs no adjustment layers on a frame of this size.
+    Device,
+    /// A blend mode other than Normal.
+    Blend,
+    /// An opacity that is not a number.
+    Opacity,
+    /// The effect at this index of the item's effects has no GPU version, or the GPU declines it
+    /// with these settings.
+    Effect(usize),
+}
+
+/// The effect context of an adjustment layer at `t` and render `scale`, as `adjustment_layer`
+/// builds it on the CPU.
+fn adjustment_cx<'a>(project: &'a Project, seq: &Sequence, it: &'a TrackItem, t: Tick, scale: f32) -> crate::effects::FxCtx<'a> {
+    crate::effects::FxCtx {
+        t: it.effect_time_at(t),
         px_scale: scale,
         mask_scale: scale,
         seconds: (t - it.start).seconds(),
@@ -356,15 +523,84 @@ fn adjustment_ops(project: &Project, seq: &Sequence, it: &TrackItem, t: Tick, sc
         frame_rate: seq.settings.frame_rate.as_f64(),
         working: seq.settings.color.working,
         seq_size: Some((seq.settings.width, seq.settings.height)),
-    };
+    }
+}
+
+/// Whether the device can run the adjustment layer `it` at `t`: its enabled standard effects
+/// with their ops, or why not. This is the decision alone: it rasterises no mask and builds no
+/// weight plane ([`adjustment_ops`] does), so [`layered_at`], the report of what renders on the
+/// CPU and the render bar can ask it for every clip of a sequence.
+pub(crate) fn adjustment_fx<'a>(
+    project: &'a Project,
+    seq: &Sequence,
+    it: &'a TrackItem,
+    t: Tick,
+    scale: f32,
+    caps: DeviceCaps,
+) -> Result<Vec<(&'a openeditor_project::EffectInstance, FxOp)>, AdjustmentCpu> {
+    let (op, bl) = crate::opacity_blend(it, it.effect_time_at(t));
+    let (w, h) = output_size(seq, scale);
+    if !caps.adjusts(w, h) {
+        return Err(AdjustmentCpu::Device);
+    }
+    if bl != Blend::Normal {
+        return Err(AdjustmentCpu::Blend);
+    }
+    if !op.is_finite() {
+        return Err(AdjustmentCpu::Opacity);
+    }
+    let cx = adjustment_cx(project, seq, it, t, scale);
     it.effects
         .iter()
-        .filter(|e| e.enabled && e.def().is_some_and(|d| !d.intrinsic))
-        .map(|e| {
-            let gpu = e.masks.iter().all(|m| m.mode == openeditor_project::MaskMode::None) && crate::gpufx::GPU_EFFECTS.contains(&e.effect.as_str());
-            if gpu { FxOp::eval(e, &cx, w, h).filter(FxOp::gpu_ok) } else { None }
+        .enumerate()
+        .filter(|(_, e)| e.enabled && e.def().is_some_and(|d| !d.intrinsic))
+        .map(|(i, e)| {
+            let gpu = crate::gpufx::GPU_EFFECTS.contains(&e.effect.as_str());
+            let op = if gpu { FxOp::eval(e, &cx, w, h).filter(FxOp::gpu_ok) } else { None };
+            op.map(|op| (e, op)).ok_or(AdjustmentCpu::Effect(i))
         })
         .collect()
+}
+
+/// What decides an adjustment layer's weight plane: its opacity masks flattened for the output,
+/// its opacity, its frame and Motion map, and the output size.
+#[derive(PartialEq)]
+struct AdjustmentPlaneKey {
+    masks: Vec<crate::mask::FlatMask>,
+    opacity: u32,
+    frame: (usize, usize, [u64; 6]),
+    size: (usize, usize),
+}
+
+/// Weight planes of adjustment layers made so far, most recently used last. A layer whose
+/// Motion, opacity and masks have no keyframes makes one plane for all its frames, and the
+/// compositor finds the uploaded plane by its address.
+static ADJUSTMENT_PLANES: std::sync::Mutex<Vec<(AdjustmentPlaneKey, Arc<Vec<f32>>)>> = std::sync::Mutex::new(Vec::new());
+const MAX_ADJUSTMENT_PLANES: usize = 8;
+
+/// `crate::adjustment_weight` of the layer `it` (opacity `op`) for a `w`×`h` output, made once
+/// for every frame that needs the same plane.
+fn adjustment_plane(project: &Project, seq: &Sequence, it: &TrackItem, mt: Tick, scale: f32, (w, h): (usize, usize), op: f32) -> Arc<Vec<f32>> {
+    let masks = it.effect("opacity").filter(|e| e.enabled).map(|e| crate::mask::prepare(&e.masks, mt, scale)).unwrap_or_default();
+    let (fw, fh, m) = crate::adjustment_frame(seq, it, project, mt, scale);
+    let key = AdjustmentPlaneKey { masks, opacity: op.to_bits(), frame: (fw, fh, [m.a, m.b, m.c, m.d, m.e, m.f].map(f64::to_bits)), size: (w, h) };
+    {
+        let mut planes = ADJUSTMENT_PLANES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(i) = planes.iter().position(|(k, _)| *k == key) {
+            let hit = planes.remove(i);
+            let cov = hit.1.clone();
+            planes.push(hit);
+            return cov;
+        }
+    }
+    // made without the lock: other frames' jobs plan meanwhile
+    let cov = Arc::new(crate::adjustment_weight(seq, it, project, mt, scale, (w, h), op));
+    let mut planes = ADJUSTMENT_PLANES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if planes.len() >= MAX_ADJUSTMENT_PLANES {
+        planes.remove(0);
+    }
+    planes.push((key, cov.clone()));
+    cov
 }
 
 /// Whether the frame of `seq` at `t` and render `scale` can be planned as layers for a device that
@@ -377,18 +613,15 @@ pub(crate) fn layered_at(project: &Project, seq: &Sequence, t: Tick, scale: f32,
         if !tr.enabled {
             continue;
         }
-        if let Some(trn) = tr.transitions.iter().find(|x| x.range().contains(t)) {
-            if !simple_transition(&trn.effect.effect) && !gpu_transition(&trn.effect.effect) {
-                return false;
-            }
-            if [trn.from, trn.to].into_iter().flatten().filter_map(|c| tr.item(c)).any(adjustment) {
-                return false;
-            }
+        if let Some(trn) = tr.transitions.iter().find(|x| x.range().contains(t))
+            && transition_cpu(project, tr, trn).is_some()
+        {
+            return false;
         }
         if let Some(it) = tr.item_at(t)
             && it.enabled
             && adjustment(it)
-            && adjustment_ops(project, seq, it, t, scale, caps).is_none()
+            && adjustment_fx(project, seq, it, t, scale, caps).is_err()
         {
             return false;
         }
@@ -497,7 +730,7 @@ fn push_tracks(sc: Scene, layers: &mut PlanStack) {
 /// they all blend Normal, and the frame must be one that plans as layers in the same colour
 /// pipeline. An adjustment layer inside it would adjust the outer tracks below too, so it keeps
 /// the nested sequence on the CPU.
-fn nest_is_plain(project: &Project, seq: &Sequence, nested: &Sequence, ft: Tick, scale: f32, caps: DeviceCaps) -> bool {
+pub(crate) fn nest_is_plain(project: &Project, seq: &Sequence, nested: &Sequence, ft: Tick, scale: f32, caps: DeviceCaps) -> bool {
     nested.settings.color == seq.settings.color
         && (nested.settings.width, nested.settings.height) == (seq.settings.width, seq.settings.height)
         && layered_at(project, nested, ft, scale, caps)
@@ -597,7 +830,7 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
         return true;
     }
     if let Some(chain) = gpu_chain(project, item, opts) {
-        let Some(src) = sources.source(item.item) else { return false };
+        let Some(src) = crate::readers::clip_source(project, seq, item, sources) else { return false };
         let Some(size) = crate::source_size(project, item.item) else { return false };
         let motion = motion_matrix(seq, item, size, crate::source_par(project, item.item), mt);
         let lin = ((motion.a * motion.a + motion.b * motion.b).sqrt()).max((motion.c * motion.c + motion.d * motion.d).sqrt());
@@ -618,9 +851,10 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
         let input = if crate::colorman::needs_management(pipe, cs, &frame) { crate::colorman::gpu_input(project, item.item, pipe, cs, &frame) } else { None };
         let plain = (input.is_some() || !crate::colorman::needs_management(pipe, cs, &frame))
             && crate::media_interpolation(item, t, &src, seq.settings.frame_rate).is_none();
-        if plain && !chain.is_empty() {
+        let masked = item.has_opacity_masks();
+        if plain && (masked || !chain.is_empty()) {
             // GPU effect stage: the working image the CPU would decode (`base_layer`), the
-            // effects evaluated for it, placed as `item_layer` places it
+            // effects evaluated for it and the opacity masks, placed as `item_layer` places it
             let (fw, fh) = upright(&frame);
             let n = crate::decimation(fw as f32, size.0 as f32 * want);
             let (lw, lh) = ((fw as usize / n).max(1), (fh as usize / n).max(1));
@@ -640,8 +874,12 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
                 working: seq.settings.color.working,
                 seq_size: Some((seq.settings.width, seq.settings.height)),
             };
-            let ops: Option<Vec<FxOp>> = chain.iter().map(|e| FxOp::eval(e, &cx, lw, lh).filter(FxOp::gpu_ok)).collect();
-            if let Some(ops) = ops {
+            let ops: Option<Vec<FxOp>> =
+                chain.iter().map(|e| FxOp::eval(e, &cx, lw, lh).filter(FxOp::gpu_ok).map(|op| masked_op(e, op, &cx, lw, lh))).collect();
+            if let Some(mut ops) = ops {
+                if masked {
+                    ops.extend(opacity_mask_op(item, mt, px_scale, lw, lh));
+                }
                 let m = Affine::scale(opts.scale as f64, opts.scale as f64)
                     .then_apply(&motion)
                     .then_apply(&Affine::scale(1.0 / px_scale as f64, 1.0 / px_scale as f64));
@@ -670,12 +908,22 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
     }
     // CPU-rendered layer (standard effects): drawn by the GPU as a pre-rendered canvas image.
     let tc = openeditor_time::format_time(t, seq.settings.frame_rate, seq.settings.drop_frame, openeditor_time::TimeDisplay::Timecode, 48_000);
-    if let Some((img, op2, _)) = crate::item_layer(project, seq, item, t, opts, sources, &tc) {
-        out.push(PlanLayer::new(cpu_frame(img), Affine::IDENTITY, op2 * extra_opacity, bl));
-        true
-    } else {
-        false
+    let (w, h) = output_size(seq, opts.scale);
+    let is_media = project.item(item.item).is_some_and(|p| matches!(p.kind, ItemKind::Media(_) | ItemKind::Subclip { .. }));
+    match crate::item_layer_unplaced(project, seq, item, t, opts, sources, crate::LayerWant { tc: &tc, allow_region: false }) {
+        // A media clip's effects ran on the CPU; the GPU places their picture as it places a
+        // frame. Where the CPU would take its mip path (a reduction by half or more) it places the
+        // picture too, and so it does for nested sequences and graphics.
+        Some(crate::Unplaced::Working { image, matrix, opacity, .. }) if is_media && !crate::gpufx::minifies(&matrix, image.w, image.h) => {
+            out.push(PlanLayer::new(cpu_frame(image), matrix, opacity * extra_opacity, bl));
+        }
+        Some(layer) => {
+            let (img, op2, _) = layer.placed(w, h).into_full(w, h);
+            out.push(PlanLayer::new(cpu_frame(img), Affine::IDENTITY, op2 * extra_opacity, bl));
+        }
+        None => return false,
     }
+    true
 }
 
 /// `frame`, a device-resident picture that a CPU consumer (effects or colour management the GPU
@@ -714,7 +962,7 @@ pub fn quarter_turns(q: u8, w: f64, h: f64) -> Affine {
     }
 }
 
-fn near_identity(m: &Affine) -> bool {
+pub(crate) fn near_identity(m: &Affine) -> bool {
     (m.a - 1.0).abs() < 1e-9 && (m.d - 1.0).abs() < 1e-9 && m.b.abs() < 1e-9 && m.c.abs() < 1e-9 && m.e.abs() < 1e-6 && m.f.abs() < 1e-6
 }
 
@@ -752,8 +1000,12 @@ pub fn execute_cpu(plan: &FramePlan) -> crate::Image {
                         crate::blend::composite(&mut canvas, &mixed, 1.0, *blend);
                     }
                     PlanStep::Adjust { ops } => {
+                        let base = ops.iter().any(|op| matches!(op, FxOp::MixBase { .. })).then(|| canvas.clone());
                         for op in ops {
-                            op.apply(&mut canvas);
+                            match &base {
+                                Some(base) if matches!(op, FxOp::MixBase { .. }) => op.mix_base(&mut canvas, base),
+                                _ => op.apply(&mut canvas),
+                            }
                         }
                     }
                 }

@@ -660,7 +660,7 @@ fn an_adjustment_layer_the_gpu_cant_run_plans_the_frame_on_the_cpu() {
     };
     let multiply = openeditor_project::effect::BLEND_MODES.iter().position(|b| *b == "Multiply").unwrap() as u32;
     let cases: Vec<(&str, Box<dyn Fn(&mut Scene, ClipId)>)> = vec![
-        ("an effect without a GPU implementation", Box::new(|s, a| fx(s, a, "emboss"))),
+        ("an effect without a GPU implementation", Box::new(|s, a| fx(s, a, "twirl"))),
         (
             "a Transform that shrinks the frame (the CPU's mip path)",
             Box::new(|s, a| {
@@ -669,16 +669,15 @@ fn an_adjustment_layer_the_gpu_cant_run_plans_the_frame_on_the_cpu() {
             }),
         ),
         (
-            "a Transform with a shutter angle (motion blur)",
+            "a Transform with a shutter angle (motion blur) that shrinks the frame",
             Box::new(|s, a| {
                 fx(s, a, "transform");
                 set(s, a, "transform", "shutter_override", ParamValue::Bool(true));
                 set(s, a, "transform", "shutter_angle", ParamValue::Float(180.0));
+                set(s, a, "transform", "scale_height", ParamValue::Float(40.0));
             }),
         ),
-        ("opacity 50 %", Box::new(|s, a| set(s, a, "opacity", "opacity", ParamValue::Float(50.0)))),
         ("Multiply", Box::new(move |s, a| set(s, a, "opacity", "blend", ParamValue::Choice(multiply)))),
-        ("Motion at 50 %", Box::new(|s, a| set(s, a, "motion", "scale", ParamValue::Float(50.0)))),
     ];
     for scale in [1.0, 0.5] {
         let opts = RenderOptions { scale, ..Default::default() };
@@ -829,4 +828,543 @@ fn an_adjustment_layer_that_does_nothing_is_not_a_step() {
         let d = max_diff(&crate::plan::execute_cpu(&plan), &render(&s));
         assert!(d < 1e-4, "{what}: plan vs CPU renderer max diff {d}");
     }
+}
+
+/// An adjustment layer whose Transform has its own shutter angle is a step of the GPU plan, while
+/// the zoom moves and once it holds, with the reference renderer's picture; it used to send the
+/// whole frame to the CPU.
+#[test]
+fn a_shutter_transform_adjustment_layer_plans_for_the_gpu() {
+    use crate::gpufx::FxOp;
+    use crate::plan::{DeviceCaps, FramePlan, PlanStep, execute_cpu, plan_frame};
+    let mut s = scene(2);
+    let ocean = media(&mut s.p, &mut s.map, GeneratorSource::demo(DemoScene::OceanSunset));
+    place(&mut s.p, s.seq, 0, ocean);
+    let adj = adjustment(&mut s.p, s.seq, 1);
+    fx(&mut s, adj, "transform");
+    {
+        let e = clip(&mut s, adj).effect_mut("transform").unwrap();
+        e.params.get_mut("shutter_override").unwrap().value = ParamValue::Bool(true);
+        e.params.get_mut("shutter_angle").unwrap().value = ParamValue::Float(360.0);
+        let p = e.params.get_mut("scale_height").unwrap();
+        p.put_keyframe(Tick::ZERO, ParamValue::Float(100.0));
+        p.put_keyframe(R.tick_of(12), ParamValue::Float(170.0));
+    }
+    for (frame, moving) in [(6, true), (30, false)] {
+        let t = R.tick_of(frame);
+        let plan = plan_frame(&s.p, s.seq, t, RenderOptions::default(), DeviceCaps::ALL, &s.map);
+        let FramePlan::Composite { steps, .. } = &plan else { panic!("frame {frame}: planned as one CPU image") };
+        let ops = steps.iter().find_map(|st| if let PlanStep::Adjust { ops } = st { Some(ops) } else { None }).expect("an adjustment step");
+        assert_eq!(matches!(ops.as_slice(), [FxOp::ResampleBlur { .. }]), moving, "frame {frame}");
+        assert_eq!(matches!(ops.as_slice(), [FxOp::Resample(_)]), !moving, "frame {frame}");
+        let reference = render_sequence(&s.p, s.seq, t, RenderOptions::default(), &s.map);
+        let got = execute_cpu(&plan);
+        let max = got.px.iter().zip(&reference.px).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+        assert!(max < 0.02, "frame {frame}: max diff {max}");
+    }
+}
+
+/// An adjustment layer that keeps part of the picture below it (moved or scaled by Motion, not
+/// opaque, with an opacity mask) is a step for the GPU that ends in the mix with that picture,
+/// and the step renders what the CPU renderer renders. A layer nudged by a few pixels used to
+/// send every frame under it to the CPU.
+#[test]
+fn an_adjustment_layer_that_keeps_part_of_the_picture_below_plans_for_the_gpu() {
+    use crate::gpufx::FxOp;
+    use crate::plan::{DeviceCaps, FramePlan, PlanStep, execute_cpu, is_cpu_frame, plan_frame};
+    let base = || {
+        let mut s = scene(2);
+        let ocean = media(&mut s.p, &mut s.map, GeneratorSource::demo(DemoScene::OceanSunset));
+        place(&mut s.p, s.seq, 0, ocean);
+        let adj = adjustment(&mut s.p, s.seq, 1);
+        fx(&mut s, adj, "invert");
+        fx(&mut s, adj, "gaussian_blur");
+        set(&mut s, adj, "gaussian_blur", "blurriness", ParamValue::Float(6.0));
+        (s, adj)
+    };
+    let mask = |s: &mut Scene, a: ClipId| {
+        let mut m = Mask::new("o", MaskPath::rect(100.0, 20.0, 300.0, 150.0));
+        m.feather.value = ParamValue::Float(12.0);
+        clip(s, a).effect_mut("opacity").unwrap().masks.push(m);
+    };
+    let nudge = |s: &mut Scene, a: ClipId| set(s, a, "motion", "position", ParamValue::Vec2(openeditor_geom::Vec2::new(160.0, 100.0)));
+    // (what, the change, whether the weight is a plane)
+    type Case = (&'static str, Box<dyn Fn(&mut Scene, ClipId)>, bool);
+    let cases: Vec<Case> = vec![
+        ("nudged 10 px down", Box::new(nudge), true),
+        ("Motion at 50 %", Box::new(|s, a| set(s, a, "motion", "scale", ParamValue::Float(50.0))), true),
+        ("rotated", Box::new(|s, a| set(s, a, "motion", "rotation", ParamValue::Float(20.0))), true),
+        ("opacity 50 %", Box::new(|s, a| set(s, a, "opacity", "opacity", ParamValue::Float(50.0))), false),
+        ("an opacity mask", Box::new(mask), true),
+        (
+            "nudged, masked and at 70 %",
+            Box::new(move |s, a| {
+                nudge(s, a);
+                mask(s, a);
+                set(s, a, "opacity", "opacity", ParamValue::Float(70.0));
+            }),
+            true,
+        ),
+    ];
+    for scale in [1.0, 0.5] {
+        let opts = RenderOptions { scale, ..Default::default() };
+        for (what, change, plane) in &cases {
+            let (mut s, adj) = base();
+            change(&mut s, adj);
+            let t = R.tick_of(12);
+            assert!(!is_cpu_frame(&s.p, s.seq, t, opts, DeviceCaps::ALL), "{what} at {scale}");
+            let plan = plan_frame(&s.p, s.seq, t, opts, DeviceCaps::ALL, &s.map);
+            let FramePlan::Composite { steps, .. } = &plan else { panic!("{what} at {scale}: planned as one CPU image") };
+            let ops = steps.iter().find_map(|st| if let PlanStep::Adjust { ops } = st { Some(ops) } else { None }).expect("an adjustment step");
+            let Some(FxOp::MixBase { cov, .. }) = ops.last() else { panic!("{what} at {scale}: no mix with the picture below") };
+            assert_eq!(cov.is_some(), *plane, "{what} at {scale}");
+            assert!(ops.iter().all(FxOp::gpu_ok), "{what} at {scale}");
+            let reference = render_sequence(&s.p, s.seq, t, opts, &s.map);
+            let diff = max_diff(&execute_cpu(&plan), &reference);
+            assert!(diff < 1e-4, "{what} at {scale}: max diff {diff}");
+            // the layer does change the picture, and not all of it
+            let (mut plain, _) = base();
+            let only = plain.p.sequence_mut(plain.seq).unwrap();
+            only.video_tracks[1].items.clear();
+            let below = render_sequence(&plain.p, plain.seq, t, opts, &plain.map);
+            assert!(max_diff(&reference, &below) > 0.05, "{what} at {scale}: the layer did nothing");
+            // a plane is made once for the frames that share it (the planes are shared by every
+            // test running at the same time, which may push one out: try again then)
+            if *plane {
+                let last = |t: Tick| {
+                    let FramePlan::Composite { steps, .. } = plan_frame(&s.p, s.seq, t, opts, DeviceCaps::ALL, &s.map) else { panic!("{what}: a CPU image") };
+                    steps.into_iter().find_map(|st| if let PlanStep::Adjust { mut ops } = st { ops.pop() } else { None })
+                };
+                let shared = (0..20).any(|_| {
+                    let (Some(FxOp::MixBase { cov: Some(a), .. }), Some(FxOp::MixBase { cov: Some(b), .. })) = (last(R.tick_of(12)), last(R.tick_of(13)))
+                    else {
+                        panic!("{what}: planes")
+                    };
+                    std::sync::Arc::ptr_eq(&a, &b)
+                });
+                assert!(shared, "{what} at {scale}: the next frame made its own plane");
+            }
+        }
+    }
+}
+
+/// Hostile Motion and opacity values on an adjustment layer plan and render without panicking.
+#[test]
+fn hostile_adjustment_layer_placement_plans_without_panicking() {
+    use crate::plan::{DeviceCaps, execute_cpu, plan_frame};
+    for v in [f64::NAN, f64::INFINITY, -1e30, 1e30, 0.0, -100.0] {
+        for param in ["scale", "rotation", "opacity"] {
+            let mut s = scene(2);
+            let ocean = media(&mut s.p, &mut s.map, GeneratorSource::demo(DemoScene::OceanSunset));
+            place(&mut s.p, s.seq, 0, ocean);
+            let adj = adjustment(&mut s.p, s.seq, 1);
+            fx(&mut s, adj, "invert");
+            let effect = if param == "opacity" { "opacity" } else { "motion" };
+            set(&mut s, adj, effect, param, ParamValue::Float(v));
+            set(&mut s, adj, "motion", "position", ParamValue::Vec2(openeditor_geom::Vec2::new(v, 90.0)));
+            let plan = plan_frame(&s.p, s.seq, R.tick_of(12), RenderOptions::default(), DeviceCaps::ALL, &s.map);
+            let img = execute_cpu(&plan);
+            assert_eq!((img.w, img.h), (320, 180), "{param} = {v}");
+        }
+    }
+}
+
+/// Sets every section of the Color Grading on `c` in use: an Input LUT and a Look LUT, wheels,
+/// curves, HSL Secondary and Sharpen.
+fn grade_everything(s: &mut Scene, c: ClipId) {
+    let builtin = |look: bool| {
+        let b = crate::luts::builtins().iter().find(|b| b.id.starts_with("look-") == look).expect("a built-in LUT");
+        ParamValue::Text(format!("builtin:{}", b.id))
+    };
+    for (id, v) in [
+        ("input_lut", builtin(false)),
+        ("look_lut", builtin(true)),
+        ("contrast", ParamValue::Float(20.0)),
+        ("wheel_midtones_l", ParamValue::Float(25.0)),
+        ("curve_luma", ParamValue::Curve(vec![[0.0, 0.05], [0.5, 0.6], [1.0, 0.95]])),
+        ("hue_vs_sat", ParamValue::Curve(vec![[0.1, 0.8], [0.5, 0.3]])),
+        ("hsl_on", ParamValue::Bool(true)),
+        ("hsl_hue", ParamValue::Float(210.0)),
+        ("hsl_hue_range", ParamValue::Float(90.0)),
+        ("hsl_sat", ParamValue::Float(150.0)),
+        ("hsl_blur", ParamValue::Float(10.0)),
+        ("hsl_denoise", ParamValue::Float(20.0)),
+        ("sharpen", ParamValue::Float(40.0)),
+    ] {
+        set(s, c, "lumetri", id, v);
+    }
+}
+
+/// Color Grading with every section in use (an Input LUT and a Look LUT, wheels, curves, HSL
+/// Secondary, Sharpen) on an adjustment layer is a step for the GPU, and the step renders what
+/// the CPU renderer renders.
+#[test]
+fn a_full_color_grading_adjustment_layer_plans_for_the_gpu() {
+    use crate::gpufx::FxOp;
+    use crate::plan::{DeviceCaps, FramePlan, PlanStep, execute_cpu, is_cpu_frame, plan_frame};
+    let mut s = scene(2);
+    let ocean = media(&mut s.p, &mut s.map, GeneratorSource::demo(DemoScene::OceanSunset));
+    place(&mut s.p, s.seq, 0, ocean);
+    let adj = adjustment(&mut s.p, s.seq, 1);
+    fx(&mut s, adj, "lumetri");
+    grade_everything(&mut s, adj);
+    for scale in [1.0, 0.5] {
+        let opts = RenderOptions { scale, ..Default::default() };
+        let t = R.tick_of(12);
+        assert!(!is_cpu_frame(&s.p, s.seq, t, opts, DeviceCaps::ALL), "at {scale}");
+        let plan = plan_frame(&s.p, s.seq, t, opts, DeviceCaps::ALL, &s.map);
+        let FramePlan::Composite { steps, .. } = &plan else { panic!("at {scale}: planned as one CPU image") };
+        let ops = steps.iter().find_map(|st| if let PlanStep::Adjust { ops } = st { Some(ops) } else { None }).expect("an adjustment step");
+        let [FxOp::Seq(passes)] = ops.as_slice() else { panic!("at {scale}: {ops:?}") };
+        assert_eq!(passes.len(), 5, "Input LUT, Basic, Look / wheels / curves, HSL Secondary, Sharpen");
+        let diff = max_diff(&execute_cpu(&plan), &render_sequence(&s.p, s.seq, t, opts, &s.map));
+        assert!(diff < 1e-4, "at {scale}: max diff {diff}");
+    }
+}
+
+/// Whether an op, or one inside it, is an effect limited by masks of its own.
+fn has_masked(op: &crate::gpufx::FxOp) -> bool {
+    match op {
+        crate::gpufx::FxOp::Masked { .. } => true,
+        crate::gpufx::FxOp::Seq(ops) => ops.iter().any(has_masked),
+        _ => false,
+    }
+}
+
+/// The ops the plan of a frame hands to the effect stage: of its adjustment steps and of its
+/// layers. None: the frame was planned as one CPU image.
+fn planned_ops(plan: &crate::plan::FramePlan) -> Option<Vec<crate::gpufx::FxOp>> {
+    use crate::plan::{FramePlan, PlanLayer, PlanStep};
+    let of = |layers: &[PlanLayer]| layers.iter().filter_map(|l| l.fx.as_ref()).flat_map(|f| f.ops.clone()).collect::<Vec<_>>();
+    match plan {
+        FramePlan::Image(_) => None,
+        FramePlan::Layers { layers, .. } => Some(of(layers)),
+        FramePlan::Composite { steps, .. } => Some(
+            steps
+                .iter()
+                .flat_map(|st| match st {
+                    PlanStep::Layers(layers) => of(layers),
+                    PlanStep::Adjust { ops } => ops.clone(),
+                    PlanStep::Transition { .. } => Vec::new(),
+                })
+                .collect(),
+        ),
+    }
+}
+
+/// An effect limited by masks of its own, on a media clip or on an adjustment layer, is planned
+/// for the GPU as the effect's op wrapped in `FxOp::Masked`, and the plan draws what the CPU
+/// renderer draws (`mask::apply_effect`). Such an effect used to send the clip's layer, or the
+/// whole frame under an adjustment layer, to the CPU.
+#[test]
+fn an_effect_limited_by_its_own_masks_plans_for_the_gpu() {
+    use crate::plan::{DeviceCaps, execute_cpu, is_cpu_frame, plan_frame};
+    use openeditor_geom::Vec2;
+    use openeditor_project::MaskMode;
+    // shapes are given for a 320×180 picture and stretched to the clip's own size (`k`)
+    let rect = |k: Vec2, x0: f64, y0: f64, x1: f64, y1: f64| MaskPath::rect(x0 * k.x, y0 * k.y, x1 * k.x, y1 * k.y);
+    let soft = move |k: Vec2| {
+        let mut m = Mask::new("m", MaskPath::ellipse(Vec2::new(150.0 * k.x, 90.0 * k.y), Vec2::new(90.0 * k.x, 50.0 * k.y)));
+        m.feather.value = ParamValue::Float(14.0 * k.x);
+        m
+    };
+    type Masks = Box<dyn Fn(Vec2) -> Vec<Mask>>;
+    let shapes: Vec<(&str, Masks)> = vec![
+        ("a feathered ellipse", Box::new(move |k| vec![soft(k)])),
+        (
+            "an inverted mask",
+            Box::new(move |k| {
+                let mut m = soft(k);
+                m.inverted = true;
+                vec![m]
+            }),
+        ),
+        (
+            "two masks",
+            Box::new(move |k| {
+                let mut cut = Mask::new("cut", rect(k, 120.0, 60.0, 200.0, 120.0));
+                cut.mode = MaskMode::Subtract;
+                vec![soft(k), cut]
+            }),
+        ),
+        (
+            "a keyframed mask",
+            Box::new(move |k| {
+                let mut m = Mask::new("k", rect(k, 20.0, 20.0, 120.0, 100.0));
+                m.path.put_keyframe(Tick::ZERO, ParamValue::Path(rect(k, 20.0, 20.0, 120.0, 100.0)));
+                m.path.put_keyframe(R.tick_of(24), ParamValue::Path(rect(k, 180.0, 70.0, 300.0, 170.0)));
+                vec![m]
+            }),
+        ),
+    ];
+    // (the masked effect, its settings, an unmasked effect after it)
+    type Chain = (&'static str, Vec<(&'static str, ParamValue)>, Option<&'static str>);
+    let chains: Vec<Chain> = vec![
+        ("gaussian_blur", vec![("blurriness", ParamValue::Float(40.0))], Some("invert")),
+        ("invert", vec![], None),
+        ("unsharp_mask", vec![("amount", ParamValue::Float(180.0)), ("radius", ParamValue::Float(3.0))], None),
+        ("drop_shadow", vec![("distance", ParamValue::Float(12.0)), ("softness", ParamValue::Float(6.0)), ("only", ParamValue::Bool(true))], None),
+        ("transform", vec![("scale_height", ParamValue::Float(140.0))], Some("tint")),
+        ("lumetri", vec![], None),
+    ];
+    // (where the effect sits, with the layer nudged or the clip's opacity masked)
+    for (target, extra) in [("adjustment", false), ("adjustment", true), ("clip", false), ("clip", true)] {
+        for (effect, params, then) in &chains {
+            for (shape, masks) in &shapes {
+                let what = format!("{effect} with {shape} on the {target} ({extra})");
+                let build = |masked: bool, on: bool| {
+                    let mut s = scene(2);
+                    let ocean = media(&mut s.p, &mut s.map, GeneratorSource::demo(DemoScene::OceanSunset));
+                    let below = place(&mut s.p, s.seq, 0, ocean);
+                    let c = if target == "adjustment" { adjustment(&mut s.p, s.seq, 1) } else { below };
+                    let size = if target == "adjustment" { (320, 180) } else { crate::source_size(&s.p, ocean).expect("a size") };
+                    let k = Vec2::new(size.0 as f64 / 320.0, size.1 as f64 / 180.0);
+                    if on {
+                        if let Some(then) = then {
+                            fx(&mut s, c, then);
+                        }
+                        fx(&mut s, c, effect);
+                        if *effect == "lumetri" {
+                            grade_everything(&mut s, c);
+                        }
+                        for (id, v) in params {
+                            set(&mut s, c, effect, id, v.clone());
+                        }
+                        if masked {
+                            clip(&mut s, c).effect_mut(effect).unwrap().masks = masks(k);
+                        }
+                    }
+                    if extra && target == "adjustment" {
+                        set(&mut s, c, "motion", "position", ParamValue::Vec2(Vec2::new(170.0, 96.0)));
+                    } else if extra {
+                        clip(&mut s, c).effect_mut("opacity").unwrap().masks.push(Mask::new("o", rect(k, 40.0, 10.0, 290.0, 160.0)));
+                    }
+                    s
+                };
+                let s = build(true, true);
+                for scale in [1.0, 0.5] {
+                    let opts = RenderOptions { scale, ..Default::default() };
+                    let t = R.tick_of(12);
+                    assert!(!is_cpu_frame(&s.p, s.seq, t, opts, DeviceCaps::ALL), "{what} at {scale}");
+                    let plan = plan_frame(&s.p, s.seq, t, opts, DeviceCaps::ALL, &s.map);
+                    let ops = planned_ops(&plan).unwrap_or_else(|| panic!("{what} at {scale}: planned as one CPU image"));
+                    assert!(ops.iter().any(has_masked), "{what} at {scale}: no masked op in {} ops", ops.len());
+                    assert!(ops.iter().all(crate::gpufx::FxOp::gpu_ok), "{what} at {scale}");
+                    let reference = render_sequence(&s.p, s.seq, t, opts, &s.map);
+                    let diff = max_diff(&execute_cpu(&plan), &reference);
+                    assert!(diff < 1e-4, "{what} at {scale}: max diff {diff}");
+                    // the masks limit the effect: neither the whole effect nor none of it
+                    let (whole, none) = (build(false, true), build(false, false));
+                    let whole = render_sequence(&whole.p, whole.seq, t, opts, &whole.map);
+                    let none = render_sequence(&none.p, none.seq, t, opts, &none.map);
+                    // (Unsharp Mask leaves this smooth clip as it is; on the adjustment layer it does not)
+                    if !(*effect == "unsharp_mask" && target == "clip") {
+                        assert!(max_diff(&reference, &whole) > 0.02, "{what} at {scale}: the masks limit nothing");
+                        assert!(max_diff(&reference, &none) > 0.02, "{what} at {scale}: the effect did nothing");
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Masks that are switched off do not wrap the effect, and hostile mask values plan and render
+/// without panicking.
+#[test]
+fn switched_off_and_hostile_effect_masks_plan_without_panicking() {
+    use crate::plan::{DeviceCaps, execute_cpu, plan_frame};
+    use openeditor_project::MaskMode;
+    let build = |mask: Mask| {
+        let mut s = scene(2);
+        let ocean = media(&mut s.p, &mut s.map, GeneratorSource::demo(DemoScene::OceanSunset));
+        let below = place(&mut s.p, s.seq, 0, ocean);
+        let adj = adjustment(&mut s.p, s.seq, 1);
+        for c in [below, adj] {
+            fx(&mut s, c, "invert");
+            clip(&mut s, c).effect_mut("invert").unwrap().masks.push(mask.clone());
+        }
+        s
+    };
+    let mut off = Mask::new("off", MaskPath::rect(10.0, 10.0, 100.0, 100.0));
+    off.mode = MaskMode::None;
+    let s = build(off);
+    let plan = plan_frame(&s.p, s.seq, R.tick_of(12), RenderOptions::default(), DeviceCaps::ALL, &s.map);
+    let ops = planned_ops(&plan).expect("planned for the GPU");
+    assert!(!ops.is_empty() && !ops.iter().any(has_masked), "a mask that is off limits nothing");
+    for v in [f64::NAN, f64::INFINITY, -1e30, 1e30, 0.0] {
+        for field in ["path", "feather", "expansion", "opacity"] {
+            let mut m = Mask::new("h", MaskPath::rect(10.0, 10.0, 100.0, 100.0));
+            match field {
+                "path" => m.path.value = ParamValue::Path(MaskPath::rect(v, 10.0, 100.0, v)),
+                "feather" => m.feather.value = ParamValue::Float(v),
+                "expansion" => m.expansion.value = ParamValue::Float(v),
+                _ => m.opacity.value = ParamValue::Float(v),
+            }
+            let s = build(m);
+            let plan = plan_frame(&s.p, s.seq, R.tick_of(12), RenderOptions::default(), DeviceCaps::ALL, &s.map);
+            let img = execute_cpu(&plan);
+            assert_eq!((img.w, img.h), (320, 180), "{field} = {v}");
+        }
+    }
+}
+
+/// A two-track scene: the ocean on V1 and an adjustment layer with Invert on V2.
+fn ocean_under_adjustment() -> (Scene, ClipId, ClipId) {
+    let mut s = scene(2);
+    let ocean = media(&mut s.p, &mut s.map, GeneratorSource::demo(DemoScene::OceanSunset));
+    let below = place(&mut s.p, s.seq, 0, ocean);
+    let adj = adjustment(&mut s.p, s.seq, 1);
+    fx(&mut s, adj, "invert");
+    (s, below, adj)
+}
+
+fn report(s: &Scene) -> Vec<crate::slow_paths::SlowPath> {
+    crate::slow_paths::slow_paths(&s.p, s.seq, Tick::ZERO, R.tick_of(48), crate::plan::DeviceCaps::ALL)
+}
+
+/// The report of what renders on the CPU lists nothing for a sequence the GPU draws whole, masked
+/// effects and moved adjustment layers included.
+#[test]
+fn the_cpu_report_is_empty_for_a_sequence_the_gpu_draws() {
+    let (mut s, below, adj) = ocean_under_adjustment();
+    fx(&mut s, below, "gaussian_blur");
+    fx(&mut s, adj, "lumetri");
+    grade_everything(&mut s, adj);
+    for c in [below, adj] {
+        let e = clip(&mut s, c).effects.iter_mut().find(|e| e.def().is_some_and(|d| !d.intrinsic)).unwrap();
+        e.masks.push(Mask::new("m", MaskPath::rect(20.0, 20.0, 200.0, 120.0)));
+    }
+    set(&mut s, adj, "motion", "position", ParamValue::Vec2(openeditor_geom::Vec2::new(170.0, 96.0)));
+    set(&mut s, adj, "opacity", "opacity", ParamValue::Float(60.0));
+    assert_eq!(report(&s), Vec::new());
+    for f in [0, 24, 47] {
+        assert!(!crate::plan::is_cpu_frame(&s.p, s.seq, R.tick_of(f), RenderOptions::default(), crate::plan::DeviceCaps::ALL), "frame {f}");
+    }
+}
+
+/// Each thing that renders on the CPU is listed with its track, its part of the timeline, a
+/// reason that names it, and whether it takes the whole frame; a whole-frame entry agrees with
+/// the planner (`is_cpu_frame`) at the times the report asked about.
+#[test]
+fn the_cpu_report_names_what_renders_on_the_cpu() {
+    use crate::plan::{DeviceCaps, is_cpu_frame};
+    let multiply = openeditor_project::effect::BLEND_MODES.iter().position(|b| *b == "Multiply").unwrap() as u32;
+    // (what, the change, the track listed, whole frame, words the reason has)
+    type Change = Box<dyn Fn(&mut Scene, ClipId, ClipId)>;
+    let cases: Vec<(&str, Change, usize, bool, &[&str])> = vec![
+        (
+            "an effect without a GPU version on the adjustment layer",
+            Box::new(|s, _, a| fx(s, a, "twirl")),
+            2,
+            true,
+            &["Twirl", "no GPU version", "every frame"],
+        ),
+        ("the same effect on the clip", Box::new(|s, c, _| fx(s, c, "twirl")), 1, false, &["Twirl", "no GPU version", "this clip"]),
+        (
+            "a Transform the GPU declines",
+            Box::new(|s, _, a| {
+                fx(s, a, "transform");
+                set(s, a, "transform", "scale_height", ParamValue::Float(40.0));
+            }),
+            2,
+            true,
+            &["Transform", "these settings"],
+        ),
+        (
+            "the same Transform on the clip",
+            Box::new(|s, c, _| {
+                fx(s, c, "transform");
+                set(s, c, "transform", "scale_height", ParamValue::Float(40.0));
+            }),
+            1,
+            false,
+            &["Transform", "these settings"],
+        ),
+        ("Multiply on the adjustment layer", Box::new(move |s, _, a| set(s, a, "opacity", "blend", ParamValue::Choice(multiply))), 2, true, &["blend mode"]),
+        (
+            "Frame Blending on a clip at another speed",
+            Box::new(|s, c, _| {
+                let it = clip(s, c);
+                it.speed = 2.0;
+                it.time_interpolation = openeditor_project::TimeInterpolation::FrameBlending;
+            }),
+            1,
+            false,
+            &["Frame Blending"],
+        ),
+    ];
+    for (what, change, track, whole, words) in &cases {
+        let (mut s, below, adj) = ocean_under_adjustment();
+        change(&mut s, below, adj);
+        let list = report(&s);
+        let [p] = list.as_slice() else { panic!("{what}: {list:?}") };
+        assert_eq!((p.track, p.whole_frame), (*track, *whole), "{what}: {p:?}");
+        assert_eq!((p.start, p.end), (Tick::ZERO, R.tick_of(48)), "{what}");
+        for w in *words {
+            assert!(p.reason.contains(w), "{what}: {:?} lacks {w:?}", p.reason);
+        }
+        for t in crate::slow_paths::samples(p.start, p.end) {
+            assert_eq!(is_cpu_frame(&s.p, s.seq, t, RenderOptions::default(), DeviceCaps::ALL), *whole, "{what} at {t:?}");
+        }
+    }
+    // a device without an effect stage runs no adjustment layer
+    let (s, ..) = ocean_under_adjustment();
+    let list = crate::slow_paths::slow_paths(&s.p, s.seq, Tick::ZERO, R.tick_of(48), DeviceCaps::NONE);
+    assert!(matches!(list.as_slice(), [p] if p.whole_frame && p.reason.contains("device")), "{list:?}");
+    // an HDR sequence: one entry for the whole range, whatever is on its tracks
+    let (mut s, ..) = ocean_under_adjustment();
+    s.p.sequence_mut(s.seq).unwrap().settings.color.wide_gamut = true;
+    let list = report(&s);
+    assert!(matches!(list.as_slice(), [p] if p.track == 0 && p.whole_frame && p.reason.contains("HDR")), "{list:?}");
+    // a transition into an adjustment layer, and the range asked about limits what is listed
+    let (mut s, below, adj) = ocean_under_adjustment();
+    clip(&mut s, below).duration = R.tick_of(48);
+    let it = clip(&mut s, adj);
+    it.start = R.tick_of(24);
+    it.duration = R.tick_of(24);
+    dissolve(&mut s, 1, None, Some(adj), 18);
+    let list = report(&s);
+    let [p] = list.as_slice() else { panic!("{list:?}") };
+    assert!(p.whole_frame && p.track == 2 && p.name == "cross_dissolve" && p.reason.contains("adjustment layer"), "{p:?}");
+    assert_eq!((p.start, p.end), (R.tick_of(18), R.tick_of(30)));
+    let part = crate::slow_paths::slow_paths(&s.p, s.seq, R.tick_of(20), R.tick_of(22), DeviceCaps::ALL);
+    assert!(matches!(part.as_slice(), [p] if (p.start, p.end) == (R.tick_of(20), R.tick_of(22))), "{part:?}");
+    assert_eq!(crate::slow_paths::slow_paths(&s.p, s.seq, R.tick_of(40), R.tick_of(48), DeviceCaps::ALL), Vec::new());
+}
+
+/// Nested sequences: one the compositor draws as layers reports what is inside it, one with
+/// effects of its own is reported itself, and hostile requests (an unknown sequence, a range that
+/// ends before it starts, a sequence nested in itself) return without panicking.
+#[test]
+fn the_cpu_report_looks_inside_nested_sequences_and_survives_hostile_requests() {
+    use crate::plan::DeviceCaps;
+    let outer = |inner: &Scene, change: &dyn Fn(&mut Scene, ClipId)| {
+        let mut s = Scene { p: inner.p.clone(), seq: inner.seq, map: inner.map.clone() };
+        let settings = s.p.sequence(inner.seq).unwrap().settings.clone();
+        let top = s.p.new_sequence("outer", settings, 1, 0, None);
+        s.seq = top;
+        let nest = place(&mut s.p, top, 0, inner.seq);
+        change(&mut s, nest);
+        s
+    };
+    let mut inner = scene(1);
+    let ocean = media(&mut inner.p, &mut inner.map, GeneratorSource::demo(DemoScene::OceanSunset));
+    let c = place(&mut inner.p, inner.seq, 0, ocean);
+    assert_eq!(report(&outer(&inner, &|_, _| {})), Vec::new(), "a nest of GPU layers");
+    let list = report(&outer(&inner, &|s, nest| fx(s, nest, "invert")));
+    assert!(matches!(list.as_slice(), [p] if !p.whole_frame && p.reason.contains("nested sequence with effects")), "{list:?}");
+    fx(&mut inner, c, "twirl");
+    let list = report(&outer(&inner, &|_, _| {}));
+    assert!(matches!(list.as_slice(), [p] if !p.whole_frame && p.reason.contains("inside this nested sequence") && p.reason.contains("Twirl")), "{list:?}");
+    // hostile requests
+    let s = outer(&inner, &|_, _| {});
+    assert_eq!(crate::slow_paths::slow_paths(&s.p, ocean, Tick::ZERO, R.tick_of(48), DeviceCaps::ALL), Vec::new(), "not a sequence");
+    assert_eq!(crate::slow_paths::slow_paths(&s.p, s.seq, R.tick_of(48), Tick::ZERO, DeviceCaps::ALL), Vec::new(), "a range that ends before it starts");
+    let _ = crate::slow_paths::slow_paths(&s.p, s.seq, Tick(i64::MIN), Tick(i64::MAX), DeviceCaps::ALL);
+    let mut cyclic = scene(1);
+    let own = cyclic.seq;
+    if let Some(ti) = cyclic.p.make_track_item(own, TrackKind::Video, Tick::ZERO, TimeRange::new(Tick::ZERO, R.tick_of(48)), R) {
+        cyclic.p.sequence_mut(own).unwrap().video_tracks[0].items.push(ti);
+    }
+    let _ = report(&cyclic);
 }

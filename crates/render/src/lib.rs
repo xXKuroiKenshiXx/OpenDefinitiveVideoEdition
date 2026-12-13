@@ -17,6 +17,7 @@ pub mod colorman;
 pub mod effects;
 pub mod flow;
 pub mod gpufx;
+pub mod gpufx_more;
 pub mod graphic_clip;
 pub mod graphics;
 pub mod image;
@@ -29,8 +30,10 @@ pub mod multicam;
 pub mod offline;
 pub mod plan;
 pub mod preview;
+pub mod readers;
 pub mod remix;
 pub mod scene;
+pub mod slow_paths;
 mod stretch;
 pub mod track;
 pub mod transitions;
@@ -50,6 +53,14 @@ pub use image::Image;
 /// Resolves project items to media sources (the engine owns the media pool).
 pub trait SourceProvider: Sync {
     fn source(&self, item: ItemId) -> Option<SharedSource>;
+    /// `item`'s media for the reader `reader` (non-zero, see [`readers::reader`]): a copy with a
+    /// decoder of its own where the provider can open one, so a clip that shows the file at the
+    /// same time as another clip, at another moment of it, does not seek their shared decoder back
+    /// and forth. By default the shared source.
+    fn reader_source(&self, item: ItemId, reader: u64) -> Option<SharedSource> {
+        let _ = reader;
+        self.source(item)
+    }
 }
 
 impl<F: Fn(ItemId) -> Option<SharedSource> + Sync> SourceProvider for F {
@@ -396,15 +407,7 @@ fn adjustment_layer(project: &Project, seq: &Sequence, item: &TrackItem, t: Tick
         }
     }
     let (op, bl) = opacity_blend(item, mt);
-    // Adjustment layer opacity (and opacity masks, in sequence pixels) weigh adjusted against original.
-    let mut weight = Image::filled(w, h, [op; 4]);
-    mask::apply_opacity_masks(&mut weight, item, mt, opts.scale);
-    // Motion moves / scales the adjustment layer's frame: it only applies inside it.
-    if let Some(region) = adjustment_region(seq, item, project, mt, opts.scale, w, h) {
-        let cov: Vec<f32> = region.px.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
-        mask::scale_by(&mut weight, &cov);
-    }
-    let cov: Vec<f32> = weight.px.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
+    let cov = adjustment_weight(seq, item, project, mt, opts.scale, (w, h), op);
     if bl == Blend::Normal {
         // The adjusted picture replaces the original instead of being drawn over it: what
         // Transform or Basic 3D leave empty shows nothing of the untransformed picture (#1524).
@@ -413,6 +416,20 @@ fn adjustment_layer(project: &Project, seq: &Sequence, item: &TrackItem, t: Tick
         mask::scale_by(&mut adj, &cov);
     }
     (adj, bl)
+}
+
+/// How much of the adjusted picture each pixel of the `w`×`h` output takes (the rest is the
+/// picture below): the layer's opacity `op`, its opacity masks (in sequence pixels) and the
+/// coverage of its Motion-placed frame, which is all the layer applies to. The GPU plan mixes with
+/// the same plane ([`gpufx::FxOp::MixBase`]).
+pub(crate) fn adjustment_weight(seq: &Sequence, item: &TrackItem, project: &Project, mt: Tick, scale: f32, (w, h): (usize, usize), op: f32) -> Vec<f32> {
+    let mut weight = Image::filled(w, h, [op; 4]);
+    mask::apply_opacity_masks(&mut weight, item, mt, scale);
+    if let Some(region) = adjustment_region(seq, item, project, mt, scale, w, h) {
+        let cov: Vec<f32> = region.px.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
+        mask::scale_by(&mut weight, &cov);
+    }
+    weight.px.as_chunks::<4>().0.iter().map(|p| p[3]).collect()
 }
 
 /// Coverage of an adjustment layer's (Motion-transformed) frame in output pixels, or `None` when
@@ -513,7 +530,7 @@ impl crate::vfx::FxEnv for AdjustEnv<'_> {
 }
 
 /// An adjustment layer's frame size at `scale` and its Motion map into output pixels.
-fn adjustment_frame(seq: &Sequence, item: &TrackItem, project: &Project, mt: Tick, scale: f32) -> (usize, usize, Affine) {
+pub(crate) fn adjustment_frame(seq: &Sequence, item: &TrackItem, project: &Project, mt: Tick, scale: f32) -> (usize, usize, Affine) {
     let size = source_size(project, item.item).unwrap_or((seq.settings.width, seq.settings.height));
     let motion = motion_matrix(seq, item, size, source_par(project, item.item), mt);
     let s = scale as f64;
@@ -700,6 +717,44 @@ pub(crate) fn item_layer_ex(
     sources: &dyn SourceProvider,
     want: LayerWant<'_>,
 ) -> Option<Layer> {
+    let (w, h) = output_size(seq, opts.scale);
+    Some(item_layer_unplaced(project, seq, item, t, opts, sources, want)?.placed(w, h))
+}
+
+/// What [`item_layer_unplaced`] makes of a clip.
+pub(crate) enum Unplaced {
+    /// A layer already in output pixels.
+    Layer(Layer),
+    /// The clip's working image after its effects and opacity masks, and the map from its pixels
+    /// to output pixels: placing it is all that is left. The GPU plan hands such an image to the
+    /// compositor with the map, so a clip with an effect only the CPU runs costs an image of its
+    /// own size, not a canvas of the output's.
+    Working { image: Image, matrix: Affine, opacity: f32, blend: Blend },
+}
+
+impl Unplaced {
+    /// The layer in output pixels (`w`×`h`).
+    pub(crate) fn placed(self, w: usize, h: usize) -> Layer {
+        match self {
+            Unplaced::Layer(l) => l,
+            Unplaced::Working { image, matrix, opacity, blend } => {
+                let placed = if image.w == w && image.h == h && identity_placement(&matrix) { image } else { image.transformed(w, h, &matrix) };
+                Layer::Full { image: placed, opacity, blend, opaque: false }
+            }
+        }
+    }
+}
+
+/// [`item_layer_ex`] up to the placement of the clip's working image.
+pub(crate) fn item_layer_unplaced(
+    project: &Project,
+    seq: &Sequence,
+    item: &TrackItem,
+    t: Tick,
+    opts: RenderOptions,
+    sources: &dyn SourceProvider,
+    want: LayerWant<'_>,
+) -> Option<Unplaced> {
     let LayerWant { tc, allow_region } = want;
     let (w, h) = output_size(seq, opts.scale);
     // `mt`: where effects and Motion/Opacity are evaluated (differs from the shown frame's media
@@ -718,7 +773,7 @@ pub(crate) fn item_layer_ex(
         let mut canvas = Image::new(w, h);
         graphic_clip::render_graphic(item, mt, src_size, &m, &mut canvas);
         let (op, bl) = opacity_blend(item, mt);
-        return Some(Layer::Full { image: canvas, opacity: op, blend: bl, opaque: false });
+        return Some(Unplaced::Layer(Layer::Full { image: canvas, opacity: op, blend: bl, opaque: false }));
     }
     // plain media: nothing but the frame itself reaches the output
     let plain_media = matches!(pi.kind, ItemKind::Media(_) | ItemKind::Subclip { .. })
@@ -726,7 +781,7 @@ pub(crate) fn item_layer_ex(
         && !item.effect("opacity").is_some_and(|e| e.enabled && !e.masks.is_empty());
     let mut fetched = None;
     if allow_region && plain_media {
-        let (src, frame, n) = media_frame(item, t, sources, want, src_size)?;
+        let (src, frame, n) = media_frame(project, seq, item, t, sources, want, src_size)?;
         let (lw, lh) = frame.decimated_size(n);
         let px_scale = lw as f32 / src_size.0.max(1) as f32;
         let m =
@@ -735,7 +790,7 @@ pub(crate) fn item_layer_ex(
             let cs = colorman::source_space(project, item.item, &frame);
             if !colorman::needs_management(&seq.settings.color, cs, &frame) {
                 let (op, bl) = opacity_blend(item, mt);
-                return Some(plain_layer(&frame, n, op, bl));
+                return Some(Unplaced::Layer(plain_layer(&frame, n, op, bl)));
             }
         }
         // anything else takes the general path below, with the frame already fetched
@@ -804,9 +859,8 @@ pub(crate) fn item_layer_ex(
         Some((to_canvas, lw, lh)) => mask::apply_opacity_masks_placed(&mut layer, item, mt, mask_scale, *lw, *lh, to_canvas),
         None => mask::apply_opacity_masks(&mut layer, item, mt, mask_scale),
     }
-    let placed = if layer.w == w && layer.h == h && identity_placement(&m) { layer } else { layer.transformed(w, h, &m) };
     let (op, bl) = opacity_blend(item, mt);
-    Some(Layer::Full { image: placed, opacity: op, blend: bl, opaque: false })
+    Some(Unplaced::Working { image: layer, matrix: m, opacity: op, blend: bl })
 }
 
 /// The layer of a plain media frame (see [`item_layer_ex`]): only the part with alpha when the frame
@@ -837,8 +891,16 @@ fn plain_layer(frame: &Arc<VideoFrame>, n: usize, opacity: f32, blend: Blend) ->
 
 /// The source frame of a media clip at timeline `t` (at `want` of its size), and the decimation to
 /// convert it with.
-fn media_frame(item: &TrackItem, t: Tick, sources: &dyn SourceProvider, want: f32, src_size: (u32, u32)) -> Option<(SharedSource, Arc<VideoFrame>, usize)> {
-    let src = sources.source(item.item)?;
+fn media_frame(
+    project: &Project,
+    seq: &Sequence,
+    item: &TrackItem,
+    t: Tick,
+    sources: &dyn SourceProvider,
+    want: f32,
+    src_size: (u32, u32),
+) -> Option<(SharedSource, Arc<VideoFrame>, usize)> {
+    let src = readers::clip_source(project, seq, item, sources)?;
     let frame = src.video_frame(FrameRequest { time: video_source_time(item, t, src.info().frame_rate()), scale: want }).ok()?;
     let n = decimation(frame.width as f32, src_size.0 as f32 * want);
     Some((src, frame, n))
@@ -900,7 +962,7 @@ pub(crate) fn base_layer(
     let pi = project.item(item.item)?;
     Some(match &pi.kind {
         ItemKind::Media(_) | ItemKind::Subclip { .. } => {
-            let (src, frame, n) = media_frame(item, t, sources, want, src_size)?;
+            let (src, frame, n) = media_frame(project, seq, item, t, sources, want, src_size)?;
             media_image(project, seq, item, t, MediaFrame { src: &src, frame: &frame, n }, want)
         }
         ItemKind::Sequence(nested) => {
@@ -1046,6 +1108,10 @@ mod mixer_tests;
 
 #[cfg(test)]
 mod nest_tests;
+
+#[cfg(test)]
+#[path = "readers_tests.rs"]
+mod readers_tests;
 
 #[cfg(test)]
 #[path = "preview_tests.rs"]
