@@ -284,7 +284,9 @@ fn builtins_apply_and_user_presets_persist() {
     assert!(all.iter().all(|p| p["builtin"] == true));
     for p in all {
         let name = p["name"].as_str().unwrap();
-        s.execute("presets.apply", json!({"preset": name, "clips": [clips[0].0]})).unwrap_or_else(|e| panic!("{name}: {e}"));
+        // Audio presets go on an audio clip.
+        let target = if name.starts_with("Voice ") { s.active_sequence().unwrap().audio_tracks[0].items[0].id } else { clips[0] };
+        s.execute("presets.apply", json!({"preset": name, "clips": [target.0]})).unwrap_or_else(|e| panic!("{name}: {e}"));
     }
     // Fade Out anchors to the out point
     let it = item(&s, clips[0]);

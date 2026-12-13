@@ -17,6 +17,15 @@ novedades, e incluye dentro del propio repositorio todo lo que ese proyecto tra�
 
 Lo que falta está en [FEATURES.md](FEATURES.md).
 
+## Si vienes de otro editor
+
+- **Premiere:** ya se pueden importar sus proyectos, con la mayoría de sus clips, efectos, títulos y color.
+- **Editores libres (Kdenlive, Shotcut, OpenShot y otros):** previsto. La idea es abrir sus proyectos y traer la
+  mayor parte.
+
+A la larga, el objetivo es reunir en un solo sistema de edición los efectos y herramientas de todos ellos. No siempre
+será una copia exacta: cuando ya tengamos un efecto equivalente, al importar se usará el nuestro.
+
 ## Versiones
 
 Todavía no hay ninguna publicada. Cada versión listará aquí lo que incluye. El programa busca actualizaciones en

@@ -624,6 +624,11 @@ fn preset(name: &str, description: &str, keyframes: KeyframeMode, secs: f64, eff
     }
 }
 
+/// A shipped preset of audio effects, without keyframes.
+fn audio_preset(name: &str, description: &str, effects: Vec<EffectInstance>) -> EffectPreset {
+    preset(name, description, KeyframeMode::Scale, 10.0, effects)
+}
+
 /// Presets that ship with Open Definitive Video Editor (original work: parameter values chosen by us).
 pub fn builtin_presets() -> Vec<EffectPreset> {
     let f = ParamValue::Float;
@@ -662,6 +667,24 @@ pub fn builtin_presets() -> Vec<EffectPreset> {
         preset("Spotlight", "Brightens inside a feathered circular mask", KeyframeMode::Scale, 10.0, vec![spotlight]),
         preset("Warm Tint", "Warm highlights, brown shadows", KeyframeMode::Scale, 10.0, vec![warm]),
         preset("PiP 35% Upper Right", "Picture-in-picture: 35 % scale in the upper right", KeyframeMode::Scale, 10.0, vec![pip]),
+        audio_preset(
+            "Voice Noise Cleanup",
+            "Cuts rumble and reduces steady background noise",
+            vec![effect("highpass", &[("cutoff", f(80.0))]), effect("denoise", &[("amount", f(55.0))])],
+        ),
+        audio_preset(
+            "Voice Podcast",
+            "Cleanup, gentle compression and a little presence",
+            vec![
+                effect("highpass", &[("cutoff", f(75.0))]),
+                effect("denoise", &[("amount", f(35.0))]),
+                effect(
+                    "dynamics",
+                    &[("comp_threshold", f(-18.0)), ("comp_ratio", f(3.0)), ("comp_attack", f(8.0)), ("comp_release", f(140.0)), ("comp_makeup", f(4.0))],
+                ),
+                effect("parametric_eq", &[("b5_on", ParamValue::Bool(true)), ("b5_freq", f(4500.0)), ("b5_gain", f(3.0))]),
+            ],
+        ),
     ]
 }
 
