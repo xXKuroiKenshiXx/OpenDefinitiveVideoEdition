@@ -1,6 +1,6 @@
 # OpenEditor
 
-Un editor de vídeo basado en un fork de FilmCraft (código en `..\FilmCraft`): los conceptos probados de Premiere, más rápido, automatizable y fácil de usar para
+Un editor de vídeo basado en un fork de FilmCraft (el código está en la carpeta superior): los conceptos probados de Premiere, más rápido, automatizable y fácil de usar para
 agentes. Nombre provisional.
 
 Lee primero `INDEX.md`.

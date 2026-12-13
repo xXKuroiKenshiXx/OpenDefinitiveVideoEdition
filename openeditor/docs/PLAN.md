@@ -2,8 +2,9 @@
 
 Decidido el 2026-12-13: OpenEditor parte de FilmCraft y se va cambiando lo que no encaje.
 
-- Código: `..\FilmCraft`, rama `openeditor`, remoto `upstream` = `storytold/filmcraft`.
-- Este repositorio guarda la visión, el plan y las especificaciones.
+- Un solo repositorio: rama `openeditor`, remoto `upstream` = `storytold/filmcraft`.
+- Las dependencias de ArtCraft están en `vendor/` y estas notas en `openeditor/`.
+- AdobeAtlas queda fuera: es privado y este repositorio podrá publicarse.
 
 ## Punto de partida (Observado en el código, sin probar en ejecución)
 
@@ -16,8 +17,7 @@ Decidido el 2026-12-13: OpenEditor parte de FilmCraft y se va cambiando lo que n
 | Vídeo como código | No encontrado | Diseñarlo |
 | MCP | Existe | Probarlo y mejorarlo |
 
-El comportamiento de la línea de tiempo vive en `storytold/craft-libs`, no en FilmCraft: para cambiarlo habrá que
-bifurcar también ese repositorio.
+El comportamiento de la línea de tiempo vive en `vendor/craft-libs`.
 
 ## Qué recuperar de OpenPremier (publicado en GitHub)
 
