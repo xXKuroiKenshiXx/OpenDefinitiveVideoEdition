@@ -47,6 +47,7 @@ pub mod multicam;
 pub(crate) mod new_project;
 pub mod notes;
 pub mod panel_state;
+pub mod premiere_downgrade;
 pub mod presets;
 pub mod project;
 pub mod project_dialogs;

@@ -1671,3 +1671,22 @@ fn premiere_doubling_bin_graph_imports_each_bin_once() {
     }
     assert!(bin.children.is_empty());
 }
+
+#[test]
+fn downgrading_changes_only_the_project_version() {
+    use std::io::Read;
+    let xml = concat!(
+        r#"<?xml version="1.0"?><PremiereData Version="3"><!-- Version="99" -->"#,
+        r#"<Project Extra="keep" Version = '42' ObjectID="1" ClassID="62ad66dd-0dcd-42da-a660-6d8fbde94876">"#,
+        r#"<Unknown><![CDATA[Version="77"]]></Unknown></Project><Effect Version="9"/></PremiereData>"#,
+    );
+    assert_eq!(premiere::project_version(xml.as_bytes()).unwrap(), 42);
+    let copy = premiere::downgrade_project(xml.as_bytes(), 1).unwrap();
+    let mut written = String::new();
+    flate2::read::GzDecoder::new(copy.as_slice()).read_to_string(&mut written).unwrap();
+    assert_eq!(written, xml.replace("Version = '42'", "Version = '1'"));
+    for target in [0, 43] {
+        assert!(premiere::downgrade_project(xml.as_bytes(), target).is_err());
+    }
+    assert!(premiere::project_version(b"garbage").is_err());
+}

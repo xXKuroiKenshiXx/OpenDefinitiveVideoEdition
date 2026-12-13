@@ -5,6 +5,7 @@
 //! Unknown effects and approximated interpolation are named in the returned report.
 
 mod color;
+mod downgrade;
 mod effects;
 mod graph;
 mod legacy_title;
@@ -16,6 +17,7 @@ use openeditor_project::EffectInstance;
 use openeditor_time::Tick;
 
 pub(crate) use color::carry as carry_color;
+pub use downgrade::{downgrade_project, project_version};
 pub use presets::import_presets;
 pub use project::import_project;
 

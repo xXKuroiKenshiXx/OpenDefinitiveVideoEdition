@@ -33,6 +33,7 @@ mod marker_find;
 pub mod masks;
 pub mod media_browser;
 pub mod media_pool;
+mod premiere_downgrade;
 
 use media_pool::OfflineChange;
 #[cfg(not(target_arch = "wasm32"))]

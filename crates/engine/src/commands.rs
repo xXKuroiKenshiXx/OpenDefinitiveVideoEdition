@@ -2053,6 +2053,16 @@ fn build() -> Vec<CommandSpec> {
             }
             Ok(out)
         }),
+        query!("file.premiereProjectVersion", "Premiere Project Version", r#"{"path":str}"#, |s, p| { crate::premiere_downgrade::version(s, p) }),
+        cmd!(
+            "file.downgradePremiereProject",
+            "Downgrade Premiere Project…",
+            ["File"],
+            None,
+            r#"{"path":str,"output":str,"target":int=1}"#,
+            always,
+            |s, p| crate::premiere_downgrade::downgrade(s, p)
+        ),
         cmd!(
             "file.exportInterchange",
             "Export Interchange",

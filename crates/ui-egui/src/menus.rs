@@ -1227,6 +1227,7 @@ fn route_command(
             openeditor_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))?;
             return crate::panels::interchange_export::open(app, ctx, id);
         }
+        "file.downgradePremiereProject" if menu && params.get("path").is_none() => return crate::panels::premiere_downgrade::open(app, ctx),
         // File ▸ Export ▸ Captions… (and the Text panel's Export captions…) opens the caption export
         // settings (#3365); with a path it exports directly.
         "captions.export" if menu && params.get("path").is_none() => {

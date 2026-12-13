@@ -25,7 +25,7 @@ fn saved_file_is_versioned_and_save_copy_keeps_state() {
     s.execute("file.saveAs", json!({"path": path})).unwrap();
     let v: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(v["schema_version"], openeditor_format::SCHEMA_VERSION);
-    assert_eq!(v["format"], "openeditor.project");
+    assert_eq!(v["format"], openeditor_format::FORMAT_ID);
     s.execute("sequence.addEdit", json!({"seconds": 1.0})).unwrap();
     assert!(s.is_dirty());
     let copy = d.join("copy.fcproj").to_string_lossy().to_string();
