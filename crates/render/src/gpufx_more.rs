@@ -238,7 +238,7 @@ impl DigitalGlitch {
         let (tx, ty) = ((fx - x0) as f32, (fy - y0) as f32);
         let (x0, y0) = (x0 as isize, y0 as isize);
         let g = |xx: isize, yy: isize| img.get(xx.rem_euclid(w) as usize, yy.clamp(0, h - 1) as usize);
-        let (a, b, c, d) = (g(x0, y0), g(x0 + 1, y0), g(x0, y0 + 1), g(x0 + 1, y0 + 1));
+        let (a, b, c, d) = (g(x0, y0), g(x0.saturating_add(1), y0), g(x0, y0.saturating_add(1)), g(x0.saturating_add(1), y0.saturating_add(1)));
         let mut o = [0.0; 4];
         for k in 0..4 {
             let top = a[k] + (b[k] - a[k]) * tx;
@@ -661,8 +661,11 @@ impl GradeHsl {
         let h = rgb_to_hsl(v[0], v[1], v[2]);
         let dh = (h[0] - self.hc).abs().min(1.0 - (h[0] - self.hc).abs());
         let mh = 1.0 - ((dh - self.hr / 2.0) / self.soft).clamp(0.0, 1.0);
-        let ms = ((h[1] - self.smin) / self.soft).clamp(0.0, 1.0);
-        let ml = ((h[2] - self.lmin) / self.soft).clamp(0.0, 1.0).min(((self.lmax - h[2]) / self.soft).clamp(0.0, 1.0));
+        // A limit at the end of its range has nothing to soften towards, so no ramp (`effects::hsl_key`, #5204).
+        let ms = if self.smin <= 0.0 { 1.0 } else { ((h[1] - self.smin) / self.soft).clamp(0.0, 1.0) };
+        let above_min = if self.lmin <= 0.0 { 1.0 } else { ((h[2] - self.lmin) / self.soft).clamp(0.0, 1.0) };
+        let below_max = if self.lmax >= 1.0 { 1.0 } else { ((self.lmax - h[2]) / self.soft).clamp(0.0, 1.0) };
+        let ml = above_min.min(below_max);
         mh * ms * ml
     }
 

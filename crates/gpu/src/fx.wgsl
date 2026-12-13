@@ -789,8 +789,20 @@ fn hsl_key(o: vec4<f32>) -> f32 {
     let d = abs(h.x - u.p0.x);
     let dh = min(d, 1.0 - d);
     let mh = 1.0 - clamp((dh - u.p0.y / 2.0) / soft, 0.0, 1.0);
-    let ms = clamp((h.y - u.p0.z) / soft, 0.0, 1.0);
-    let ml = min(clamp((h.z - u.p0.w) / soft, 0.0, 1.0), clamp((u.p1.x - h.z) / soft, 0.0, 1.0));
+    // A limit at the end of its range has no ramp (the CPU key, #5204).
+    var ms = 1.0;
+    if u.p0.z > 0.0 {
+        ms = clamp((h.y - u.p0.z) / soft, 0.0, 1.0);
+    }
+    var above_min = 1.0;
+    if u.p0.w > 0.0 {
+        above_min = clamp((h.z - u.p0.w) / soft, 0.0, 1.0);
+    }
+    var below_max = 1.0;
+    if u.p1.x < 1.0 {
+        below_max = clamp((u.p1.x - h.z) / soft, 0.0, 1.0);
+    }
+    let ml = min(above_min, below_max);
     return mh * ms * ml;
 }
 
@@ -1112,6 +1124,38 @@ fn sin_cos_turns(n: f32, m: f32) -> vec2<f32> {
     return o;
 }
 
+// What every channel of `chroma` shares: the pixel, the picture size, the direction, the
+// axis it turns about and (cn, sl, cl) of its longitude and latitude.
+struct Turn {
+    pc: vec2<f32>,
+    size: vec2<f32>,
+    d: vec3<f32>,
+    k: vec3<f32>,
+    kd: vec3<f32>,
+    kdot: f32,
+    lat: vec4<f32>,
+}
+
+// The picture read after turning the pixel's direction about `k` by -`ang`.
+fn chroma_channel(t: Turn, ang: f32) -> vec4<f32> {
+    let cn = t.lat.x;
+    let sl = t.lat.y;
+    let cl = t.lat.z;
+    // d turned about k by -ang (Rodrigues), as d + e
+    let sc = small_sin_cos(-ang);
+    let sn = sc.x;
+    let omc = sc.y;
+    let e = -t.d * omc + t.kd * sn + t.k * (t.kdot * omc);
+    let r = t.d + e;
+    // the turn in longitude, measured from the pixel's own
+    let dlon = atan2(e.x * cn - e.z * t.lat.w, cl + e.z * cn + e.x * t.lat.w);
+    // and in latitude: cos(new latitude) is hh, and cl - hh is worked out from e
+    let hh = sqrt(r.x * r.x + r.z * r.z);
+    let dh = -(2.0 * (t.d.x * e.x + t.d.z * e.z) + e.x * e.x + e.z * e.z) / max(hh + cl, 1e-20);
+    let dlat = atan2(sl * dh + e.y * cl, hh * cl + r.y * sl);
+    return sample_wrap(t.pc.x + dlon / SPHERE_TAU * t.size.x, t.pc.y - dlat / SPHERE_PI * t.size.y);
+}
+
 // VR Chromatic Aberrations (`gpufx_more::ChromaticAberrations`): p0 = each channel's turn at the
 // far side (radians) and the falloff power, p1 = the centre's direction and `inverse`. The CPU
 // turns the pixel's direction and reads where it lands; here the read is the pixel's own
@@ -1144,23 +1188,12 @@ fn chroma(p: vec2<i32>, pc: vec2<f32>) -> vec4<f32> {
     let k = axis / al;
     let kd = cross(k, d);
     let kdot = dot(k, d);
-    for (var c = 0; c < 3; c++) {
-        let ang = u.p0[c] * f;
-        // d turned about k by -ang (Rodrigues), as d + e
-        let sc = small_sin_cos(-ang);
-        let sn = sc.x;
-        let omc = sc.y;
-        let e = -d * omc + kd * sn + k * (kdot * omc);
-        let r = d + e;
-        // the turn in longitude, measured from the pixel's own
-        let dlon = atan2(e.x * cn - e.z * so, cl + e.z * cn + e.x * so);
-        // and in latitude: cos(new latitude) is hh, and cl - hh is worked out from e
-        let hh = sqrt(r.x * r.x + r.z * r.z);
-        let dh = -(2.0 * (d.x * e.x + d.z * e.z) + e.x * e.x + e.z * e.z) / max(hh + cl, 1e-20);
-        let dlat = atan2(sl * dh + e.y * cl, hh * cl + r.y * sl);
-        o[c] = sample_wrap(pc.x + dlon / SPHERE_TAU * s.x, pc.y - dlat / SPHERE_PI * s.y)[c];
-    }
-    return o;
+    // one call per channel: a loop writing a vector by index makes FXC (DirectX 12) give up
+    let turn = Turn(pc, s, d, k, kd, kdot, vec4(cn, sl, cl, so));
+    let r = chroma_channel(turn, u.p0.x * f).r;
+    let g = chroma_channel(turn, u.p0.y * f).g;
+    let b = chroma_channel(turn, u.p0.z * f).b;
+    return vec4(r, g, b, o.a);
 }
 
 fn pixel(op: u32, p: vec2<i32>) -> vec4<f32> {

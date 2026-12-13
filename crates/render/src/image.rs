@@ -73,9 +73,10 @@ impl Image {
         let ty = fy - y0;
         let (x0, y0) = (x0 as isize, y0 as isize);
         let a = self.get_or_clear(x0, y0);
-        let b = self.get_or_clear(x0 + 1, y0);
-        let c = self.get_or_clear(x0, y0 + 1);
-        let d = self.get_or_clear(x0 + 1, y0 + 1);
+        // (saturating: a huge coordinate lands outside the picture instead of overflowing)
+        let b = self.get_or_clear(x0.saturating_add(1), y0);
+        let c = self.get_or_clear(x0, y0.saturating_add(1));
+        let d = self.get_or_clear(x0.saturating_add(1), y0.saturating_add(1));
         let mut o = [0.0; 4];
         for k in 0..4 {
             let top = a[k] + (b[k] - a[k]) * tx;
