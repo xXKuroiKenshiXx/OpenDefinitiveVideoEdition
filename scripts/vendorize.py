@@ -1,7 +1,7 @@
 """Point every storytold git dependency at its copy under vendor/.
 
 Run from the repository root after merging upstream, while Cargo.toml and Cargo.lock
-still name the git repositories:  python -I openeditor/tools/vendorize.py
+still name the git repositories:  python -I scripts/vendorize.py
 """
 
 import collections

@@ -16,4 +16,4 @@ The crates are used through `path` dependencies and `[patch]` sections in the ro
 Each folder keeps its own licence files. Update one with `git subtree pull --prefix=vendor/<folder> <url> <rev> --squash`
 (for `egui`, copy the files again).
 
-After merging upstream, take their `Cargo.toml` and `Cargo.lock`, pull any new revision, then run `python -I openeditor/tools/vendorize.py`.
+After merging upstream, take their `Cargo.toml` and `Cargo.lock`, pull any new revision, then run `python -I scripts/vendorize.py`.

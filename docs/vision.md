@@ -19,5 +19,5 @@ trabajo con paneles.
 
 ## Sin decidir
 
-Lenguaje y tecnología de interfaz (Rust es el candidato principal). Se decide después de estudiar las áreas 1, 2,
-5 y 6 en AdobeAtlas.
+Interfaz: Rust con egui y wgpu, heredados de FilmCraft.
+
