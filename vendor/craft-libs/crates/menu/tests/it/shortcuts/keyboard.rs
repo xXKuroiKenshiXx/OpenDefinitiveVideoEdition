@@ -185,3 +185,20 @@ fn the_add_button_follows_the_chips_of_every_row() {
         assert!(add.rect.left() - before < 24.0, "the add button {:?} follows its chips ({before})", add.rect);
     }
 }
+
+/// Dragging a command's row onto a key of the pane gives the command that key.
+#[trial]
+fn dragging_a_command_onto_a_key_binds_it() {
+    let mut rig = Rig::tuned(Platform::Windows, pane_like_an_app);
+    let row = rig
+        .fixture
+        .by_role(Role::ROW)
+        .into_iter()
+        .find(|node| rig.fixture.tree().name_of(node.node).is_some_and(|name| name.contains("Export")))
+        .expect("the Export row");
+    let from = egui::pos2(row.rect.left() + 30.0, row.rect.center().y);
+    let to = cap(&rig, "Q").rect.center();
+    rig.fixture.drag_at(from, to - from);
+    rig.fixture.settle();
+    assert!(rig.bindings("file.export").iter().any(|binding| binding == "Q"), "{:?}", rig.bindings("file.export"));
+}

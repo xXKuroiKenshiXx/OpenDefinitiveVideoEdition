@@ -15,7 +15,7 @@ use craft_keymap::keymap::Binding;
 use craft_ui::buttons::IconButton;
 use craft_ui::contract::{
     Access, Bind, BindMut, Collection, CollectionEvent, CollectionProps, CollectionResponse, ColumnSpec, Common, Component, ContainerProps, Cx,
-    Focus as _, ItemOutput, MeasureCx, Meta as _, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role, RowState, SelectMode,
+    Focus as _, ItemOutput, ListDrag, MeasureCx, Meta as _, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role, RowState, SelectMode,
     ShowCollection as _, Sizing, Styled as _, clicked,
 };
 use craft_ui::controls::disclosure::Disclosure;
@@ -27,6 +27,7 @@ use craft_ui::style::FocusLook;
 use craft_ui::style::{ComponentStyle, Ink, Stateful, StyleCx, TextLook, TypeRole};
 use egui::{Pos2, Rect, Response, Ui, Vec2};
 
+use crate::shortcuts::keyboard::DraggedCommand;
 use crate::shortcuts::recorder::{ChordRecorder, RecorderOutput};
 use crate::shortcuts::rows::{AreaId, Chip, FixedLine, Line, Row};
 use crate::shortcuts::state::{DialogState, Env, Target};
@@ -702,6 +703,12 @@ pub(super) fn show(ui: &mut Ui, now: f64, env: &mut Env<'_>, state: &mut DialogS
         .empty(words.no_matching_commands.clone())
         .rows_stamp(stamp)
         .deletable(editable);
+    if editable {
+        // A command row dragged onto the keyboard pane takes that key.
+        let commands: Vec<Option<_>> =
+            built.lines.iter().map(|line| if let Line::Row(row) = line { Some(row.command.clone()) } else { None }).collect();
+        table.items = table.items.drag_payload(move |drag: &ListDrag<usize>| commands.get(drag.grabbed).cloned().flatten().map(DraggedCommand));
+    }
     if let Some(at) = reveal {
         table = table.reveal(at);
     }

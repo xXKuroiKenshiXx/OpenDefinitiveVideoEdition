@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use craft_behavior::ColumnWidth;
 use craft_behavior::nav::NavShape;
-use craft_behavior::{Metrics, PartKey, Roving, Sense};
+use craft_behavior::{DropOperation, Metrics, PartKey, Roving, Sense};
 use craft_keymap::{Binding, Chord, CommandRef, Holder, Key, Keymap, Mods, Overrides, Platform, Scope, Trigger};
 use craft_theme::Variant;
 use craft_theme::variant::{Emphasis, Tone};
@@ -18,8 +18,9 @@ use craft_ui::contract::{
 use craft_ui::display::{Badge, Text};
 use craft_ui::layout_components::{Grid, Row, Stack};
 use craft_ui::primitives::{PaintShape, StrokeWidth, TextRun, Wrap};
+use craft_ui::runtime::drag::{DropMark, DropTarget};
 use craft_ui::style::{ComponentStyle, FocusLook, StyleColor, StyleCx, SurfaceKind, TextLook, TypeRole};
-use egui::{CornerRadius, Rect, Response, Ui, Vec2, vec2};
+use egui::{CornerRadius, Pos2, Rect, Response, Ui, Vec2, vec2};
 
 use super::state::{DialogState, Env};
 use super::words::Say;
@@ -312,6 +313,25 @@ struct CapView {
     description: String,
 }
 
+/// What a command row drags: dropping it on a keycap gives the command that key.
+#[derive(Clone, Debug)]
+pub(crate) struct DraggedCommand(pub CommandRef);
+
+/// The bindable keycaps as drop targets, each with its rect.
+struct CapTargets(Vec<(Rect, Key)>);
+
+impl DropTarget<DraggedCommand> for CapTargets {
+    type Drop = (Rect, Key);
+
+    fn accept(&self, _: &DraggedCommand, at: Pos2, _: DropOperation) -> Option<(Rect, Key)> {
+        self.0.iter().find(|(rect, _)| rect.contains(at)).copied()
+    }
+
+    fn mark(&self, drop: &(Rect, Key)) -> DropMark {
+        DropMark::Into(drop.0)
+    }
+}
+
 /// What the pane reports.
 #[non_exhaustive]
 pub(crate) struct PaneOutput {
@@ -320,6 +340,8 @@ pub(crate) struct PaneOutput {
     pub key: Option<Key>,
     /// The modifier cap clicked this pass.
     pub toggled: Option<Mod>,
+    /// The command dropped on a key this pass.
+    pub dropped: Option<(Key, CommandRef)>,
 }
 
 impl Outcome for PaneOutput {
@@ -368,12 +390,21 @@ struct KeyCaps {
     names: CapNames,
     key: Option<Key>,
     toggled: Option<Mod>,
+    dropped: Option<(Key, CommandRef)>,
 }
 
 impl KeyCaps {
     /// The keycaps of an empty layout, for the registry's style measurements.
     fn sample() -> Self {
-        KeyCaps { common: craft_ui::contract::Common::new(), caps: Vec::new(), keys: None, names: CapNames::Elided, key: None, toggled: None }
+        KeyCaps {
+            common: craft_ui::contract::Common::new(),
+            caps: Vec::new(),
+            keys: None,
+            names: CapNames::Elided,
+            key: None,
+            toggled: None,
+            dropped: None,
+        }
     }
 
     fn unit(rect: Rect) -> f32 {
@@ -454,6 +485,22 @@ impl Component for KeyCaps {
     }
 
     fn update(&mut self, cx: &mut Cx<'_, Self>) {
+        let dragged = cx.dragging::<DraggedCommand>().map(|(command, _)| command);
+        let unit = Self::unit(cx.rect);
+        let targets = CapTargets(
+            self.caps
+                .iter()
+                .filter_map(|view| match view.cap {
+                    Cap::Key(key) => Some((Self::cell(cx.rect, unit, view), key)),
+                    _ => None,
+                })
+                .collect(),
+        );
+        if let Some((_, key)) = cx.drop_target::<DraggedCommand, _>(&targets)
+            && let Some(command) = dragged
+        {
+            self.dropped = Some((key, command.0.clone()));
+        }
         for (at, view) in self.caps.iter().enumerate().filter(|(_, view)| Self::interactive(view)) {
             if cx.part_activated(Self::part(at, view)).is_some() {
                 match view.cap {
@@ -537,7 +584,7 @@ impl Component for KeyCaps {
     }
 
     fn finish(self, cx: Cx<'_, Self>) -> PaneOutput {
-        PaneOutput { response: cx.response.clone(), key: self.key, toggled: self.toggled }
+        PaneOutput { response: cx.response.clone(), key: self.key, toggled: self.toggled, dropped: self.dropped }
     }
 }
 
@@ -697,6 +744,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, env: &mut Env<'_>, state: 
     let mut picked_key = None;
     let mut go = None;
     let mut assign = false;
+    let mut dropped = None;
     let mods = state.keyboard.mods;
     let index = state.keyboard.index(env.keymap);
     // Over the commands, the legend reads under the keys it explains; under them, it heads the pane.
@@ -734,10 +782,12 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, env: &mut Env<'_>, state: 
                     names: env.options.cap_names,
                     key: None,
                     toggled: None,
+                    dropped: None,
                 };
                 let pane = caps.id_salt("shortcuts.keyboardCaps").sizing(Sizing::FillWidth).show(ui);
                 picked_key = pane.key;
                 toggled = toggled.or(pane.toggled);
+                dropped = pane.dropped;
             });
             Stack::new().fill_width().show(ui, |ui, _| key_list(ui, env, state, &index.1, mods, &mut go, &mut assign));
         });
@@ -762,6 +812,15 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, env: &mut Env<'_>, state: 
         };
         state.stop_recording();
         state.commit(env, &command, None, binding);
+    }
+    if let Some((key, command)) = dropped
+        && env.options.editable
+        && env.keymap.bindable(&command).is_some()
+    {
+        state.keyboard.key = Some(key);
+        state.select_row(&command);
+        state.stop_recording();
+        state.commit(env, &command, None, Binding::new(Trigger::single(Chord { mods, key })));
     }
 }
 
