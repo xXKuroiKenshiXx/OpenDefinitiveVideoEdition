@@ -6,13 +6,29 @@ como código, edición con agentes, subtítulos animados, corte de silencios y m
 Parte de [FilmCraft](https://github.com/storytold/filmcraft) (MIT o Apache-2.0), al que se le siguen incorporando
 novedades, e incluye dentro del propio repositorio todo lo que ese proyecto traía de fuera (`vendor/`).
 
+## Qué añade respecto a FilmCraft
+
+- Nombre, icono y aspecto propios, cercanos a Premiere.
+- Tres espacios de trabajo: Short Video, Color Page y Storyline.
+- Importación de proyectos de Premiere con títulos, textos, más efectos y color.
+- Bajar la versión de un proyecto de Premiere (menú Archivo).
+- Limpieza de voz con red neuronal, en el propio equipo.
+- Interfaz completa en español y detección del idioma al transcribir.
+
+Lo que falta está en [FEATURES.md](FEATURES.md).
+
+## Versiones
+
+Todavía no hay ninguna publicada. Cada versión listará aquí lo que incluye. El programa busca actualizaciones en
+[este repositorio](https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition/releases).
+
 ## Compilar y abrir
 
-```powershell
-cargo run --release -p filmcraft
-```
+Doble clic en `compilar.bat`, o:
 
-Los nombres internos de los paquetes siguen siendo `filmcraft-*` para poder seguir fusionando las novedades.
+```powershell
+cargo run --profile local -p openeditor
+```
 
 ## Documentos
 

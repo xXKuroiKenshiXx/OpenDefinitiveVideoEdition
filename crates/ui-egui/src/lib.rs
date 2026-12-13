@@ -11,7 +11,12 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/io.github.openeditor.png")),
-    accent: Some([0x8b, 0x5c, 0xf6]),
+    accent: Some([0x2f, 0x6b, 0xdf]),
+    // Releases come from our own repository, not FilmCraft's.
+    id: "openeditor",
+    name: "Open Definitive Editor",
+    repo: "xXKuroiKenshiXx/OpenDefinitiveEdition",
+    developer: "xXKuroiKenshiXx",
     ..craft::update::suite::FILMCRAFT
 };
 

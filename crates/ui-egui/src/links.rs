@@ -15,11 +15,11 @@ use craft::ui::sections::{DialogRole, FooterButton};
 use craft::ui::text::SelectableText;
 
 /// Open Definitive Editor's source repository.
-pub const GITHUB: &str = "https://github.com/xXKuroiKenshiXx/OpenEditor";
+pub const GITHUB: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition";
 /// New issue on Open Definitive Editor's repository.
-pub const ISSUES: &str = "https://github.com/xXKuroiKenshiXx/OpenEditor/issues";
+pub const ISSUES: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition/issues";
 /// The Lined Script guide, which the Lined Script's help opens.
-pub const LINED_SCRIPT_HELP: &str = "https://github.com/xXKuroiKenshiXx/OpenEditor/blob/main/docs/lined-script.md";
+pub const LINED_SCRIPT_HELP: &str = "https://github.com/xXKuroiKenshiXx/OpenDefinitiveEdition/blob/main/docs/lined-script.md";
 
 /// (command id, label, url) for every link, in menu order.
 pub const ALL: [(&str, &str, &str); 2] = [("help.github", "Open Definitive Editor on GitHub", GITHUB), ("help.reportIssue", "Report an Issue…", ISSUES)];
