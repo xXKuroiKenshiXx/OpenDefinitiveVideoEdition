@@ -167,16 +167,16 @@ codegen-units = 1
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 [patch.crates-io]
 # BEGIN port-kit framework overrides
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
-hayro = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
+krilla = { path = "vendor/craft-libs/vendor/krilla" }
+hayro = { path = "vendor/craft-libs/vendor/hayro" }
+hayro-interpret = { path = "vendor/craft-libs/vendor/hayro-interpret" }
 hayro-syntax = { path = "vendor/craft-libs/vendor/hayro-syntax" }
 hayro-jbig2 = { path = "vendor/craft-libs/vendor/hayro-jbig2" }
-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
+hayro-cmap = { path = "vendor/craft-libs/vendor/hayro-cmap" }
+hayro-postscript = { path = "vendor/craft-libs/vendor/hayro-postscript" }
 linesweeper = { path = "vendor/craft-libs/vendor/linesweeper" }
-vello_common = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
-vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
+vello_common = { path = "vendor/craft-libs/vendor/vello_common" }
+vello_cpu = { path = "vendor/craft-libs/vendor/vello_cpu" }
 ecolor = { path = "vendor/egui/crates/ecolor" }
 emath = { path = "vendor/egui/crates/emath" }
 epaint = { path = "vendor/egui/crates/epaint" }
@@ -185,12 +185,12 @@ egui = { path = "vendor/egui/crates/egui" }
 egui-winit = { path = "vendor/egui/crates/egui-winit" }
 egui-wgpu = { path = "vendor/egui/crates/egui-wgpu" }
 egui_glow = { path = "vendor/egui/crates/egui_glow" }
-egui_extras = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_extras = { path = "vendor/egui/crates/egui_extras" }
 egui_kittest = { path = "vendor/egui/crates/egui_kittest" }
-egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_system_font_provider = { path = "vendor/egui/crates/egui_system_font_provider" }
 eframe = { path = "vendor/egui/crates/eframe" }
-egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+egui_demo_lib = { path = "vendor/egui/crates/egui_demo_lib" }
+egui_inspection = { path = "vendor/egui/crates/egui_inspection" }
 winit = { path = "vendor/winit" }
 # END port-kit framework overrides
 # port-kit overridden: ecolor = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }

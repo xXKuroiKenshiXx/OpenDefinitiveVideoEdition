@@ -61,12 +61,14 @@ def main():
     def local(match):
         line = match.group(0)
         url = re.search(r'git = "([^"]+)"', line).group(1)
+        rev = re.search(r'rev = "([^"]+)"', line).group(1)
         renamed = re.search(r'package = "([^"]+)"', line)
         name = renamed.group(1) if renamed else match.group(1)
-        if name not in paths.get(url, {}):
-            print("unresolved", name)
-            return line
-        line = re.sub(r'git = "[^"]+"', f'path = "{paths[url][name]}"', line)
+        folder = folder_for(url, rev)
+        cache.setdefault(folder, packages(folder))
+        if name not in cache[folder]:
+            raise SystemExit(f"{name} is not in vendor/{folder}")
+        line = re.sub(r'git = "[^"]+"', f'path = "{cache[folder][name]}"', line)
         return re.sub(r', rev = "[^"]+"', "", line)
 
     text = re.sub(r'(?m)^([\w-]+) = \{[^\n]*git = "[^\n]*$', local, text)
