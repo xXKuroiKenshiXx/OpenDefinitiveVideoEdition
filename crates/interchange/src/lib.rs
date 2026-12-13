@@ -350,13 +350,21 @@ pub fn import_with(bytes: &[u8], format: Format, opts: &ImportOptions) -> Result
     if format == Format::Prproj {
         // The native reader carries titles, text layers and more effects; `craft-prproj` takes
         // whatever it cannot read (gzip or plain XML, the bytes as they are on disk).
-        if let Ok(read) = premiere::import_project(bytes, opts) {
-            return Ok(read);
-        }
+        // Colour is only decoded by `craft-prproj`, so its result lends it to the native one.
         let mut report = Report::default();
-        let mut imported = timeline_model::import_prproj(bytes, opts, &mut report)?;
-        finish_import(&mut imported, &mut report)?;
-        return Ok((imported, report));
+        let shared = timeline_model::import_prproj(bytes, opts, &mut report).and_then(|mut imported| {
+            finish_import(&mut imported, &mut report)?;
+            Ok(imported)
+        });
+        return match premiere::import_project(bytes, opts) {
+            Ok((mut native, mut native_report)) => {
+                if let Ok(shared) = &shared {
+                    premiere::carry_color(&mut native, shared, &mut native_report);
+                }
+                Ok((native, native_report))
+            }
+            Err(_) => shared.map(|imported| (imported, report)),
+        };
     }
     let text = decode_text(bytes);
     let mut report = Report::default();

@@ -4,6 +4,7 @@
 //! This module reads data files only; it does not load Adobe plug-ins or copy their code.
 //! Unknown effects and approximated interpolation are named in the returned report.
 
+mod color;
 mod effects;
 mod graph;
 mod legacy_title;
@@ -14,6 +15,7 @@ mod text;
 use openeditor_project::EffectInstance;
 use openeditor_time::Tick;
 
+pub(crate) use color::carry as carry_color;
 pub use presets::import_presets;
 pub use project::import_project;
 
