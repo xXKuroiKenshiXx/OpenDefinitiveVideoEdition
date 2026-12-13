@@ -3960,9 +3960,11 @@ dependencies = [
  "filmcraft-color",
  "filmcraft-dng",
  "filmcraft-frame",
+ "filmcraft-insta360",
  "filmcraft-isobmff",
  "filmcraft-matroska",
  "filmcraft-media",
+ "filmcraft-osmo360",
  "filmcraft-testkit",
  "filmcraft-time",
  "image",
@@ -4036,6 +4038,7 @@ dependencies = [
  "filmcraft-format",
  "filmcraft-frame",
  "filmcraft-geom",
+ "filmcraft-insta360",
  "filmcraft-interchange",
  "filmcraft-isobmff",
  "filmcraft-matroska",
@@ -4168,6 +4171,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "filmcraft-insta360"
+version = "0.21.1"
+dependencies = [
+ "filmcraft-testkit",
+]
+
+[[package]]
 name = "filmcraft-interchange"
 version = "0.21.1"
 dependencies = [
@@ -4238,6 +4248,10 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "filmcraft-osmo360"
+version = "0.21.1"
 
 [[package]]
 name = "filmcraft-platform"
