@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 use craft::behavior::IconId;
 use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{AboutColumn, AboutDialog, AboutInfo, AboutLayout, AboutLink, Contributor, Credits, ModelCredit};
+use craft::ui::patterns::form_dialogs::{AboutColumn, AboutDialog, AboutImage, AboutInfo, AboutLayout, AboutLink, Contributor, Credits, ModelCredit};
 
 use crate::OpenEditorApp;
 use crate::links;
@@ -77,7 +77,7 @@ pub(crate) fn show(app: &mut OpenEditorApp, ui: &mut egui::Ui) -> bool {
     let credits = if app.holds.credits_empty { &*NO_CREDITS } else { credits() };
     let mut open = true;
     let out = AboutDialog::new(&info, credits)
-        // production's About: a narrow column from the start edge, the Discord button across it, the links one to a line
+        // Keep the brand, version, and links in a single reading column.
         .layout(AboutLayout::Column)
         .column(AboutColumn::Start)
         // the dialog opens a link itself (`Cx::open_url`'s route), as production's About did
@@ -95,6 +95,7 @@ pub(crate) fn info() -> AboutInfo {
         tl!("A clean-room, pure-Rust non-linear video editor. Based on FilmCraft.").to_owned(),
         crate::os_window::display_version(),
     )
+    .mark(AboutImage::svg(crate::os_window::name(), include_bytes!("../../../../assets/app-icon/openeditor-small.svg")))
     .links([
         AboutLink::new(tl!("Source code on GitHub").to_owned(), links::GITHUB).icon(code()),
         AboutLink::new(tl!("Report an issue").to_owned(), links::ISSUES).icon(code()),

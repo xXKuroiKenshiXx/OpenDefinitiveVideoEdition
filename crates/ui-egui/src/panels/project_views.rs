@@ -81,7 +81,7 @@ impl BinModel<ProjectKey> for FilmBins<'_> {
             ProjectKey::Bin(id) => {
                 if let Some(bin) = project.root.find_bin(BinId(*id)) {
                     item.name.clone_from(&bin.name);
-                    item.hue = Some(super::labels::FOLDER);
+                    item.icon = Some(IconId::new("folder"));
                 } else if let Some(bin) = project.search_bins.iter().find(|bin| bin.id.0 == *id) {
                     item.name = format!("{} ({})", bin.name, self.search_matches(bin).len());
                     item.icon = Some(IconId::new("search"));

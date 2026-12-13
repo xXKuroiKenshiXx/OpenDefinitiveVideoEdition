@@ -19,6 +19,7 @@ use crate::i18n::{I18N, lang};
 /// Commands list did, and the shortcut files Open Definitive Editor reads.
 fn options() -> Options {
     Options::default().with(|o| {
+        o.title = Some(tl!("Keyboard Shortcuts").to_owned());
         o.layout = Layout::Table;
         o.scope_areas = true;
         o.keyboard = true;
@@ -33,8 +34,10 @@ fn options() -> Options {
         o.conflicts = ConflictMode::Steal;
         // Production's preset row offered no summary.
         o.summary = false;
-        o.import_formats =
-            vec![Format::new("openeditor", "Open Definitive Editor shortcuts", &["json"]), Format::new("premiere", "Premiere Pro shortcuts", &["kys"])];
+        o.import_formats = vec![
+            Format::new("openeditor", tl!("Open Definitive Editor shortcuts"), &["json"]),
+            Format::new("premiere", tl!("Premiere Pro shortcuts"), &["kys"]),
+        ];
         // An edit in the dialog follows the twin and copy rules of `shortcuts.set` and `shortcuts.clear`.
         o.after_edit = Some(Box::new(openeditor_engine::shortcuts::follow_twins_after_edit));
     })
