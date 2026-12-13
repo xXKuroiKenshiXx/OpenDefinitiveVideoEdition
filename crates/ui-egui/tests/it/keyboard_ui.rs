@@ -158,7 +158,7 @@ fn a_key_taken_out_of_an_old_shortcut_file_is_told_once() {
     let dir = std::env::temp_dir().join(format!("filmcraft-keyboard-notice-{}", std::process::id()));
     let folder = dir.join("Keyboard Shortcuts");
     std::fs::create_dir_all(&folder).unwrap();
-    std::fs::write(folder.join("active.json"), old_preset("FilmCraft Default")).unwrap();
+    std::fs::write(folder.join("active.json"), old_preset("Open Editor Default")).unwrap();
     let notices = |d: &mut Driver| d.ok("ui.elements", json!({"prefix": "shortcuts.notice"})).as_array().unwrap().len();
 
     let mut d = Driver::picking_on(windows_session(&dir));

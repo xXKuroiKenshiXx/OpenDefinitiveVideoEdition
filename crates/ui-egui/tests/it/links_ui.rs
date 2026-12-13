@@ -46,7 +46,7 @@ fn community_links_everywhere() {
         for (label, url) in [
             ("Join the ArtCraft Discord", links::DISCORD),
             ("getartcraft.com", links::WEBSITE),
-            ("FilmCraft on getartcraft.com", links::APP_PAGE),
+            ("Open Editor on getartcraft.com", links::APP_PAGE),
             ("Source code on GitHub", links::GITHUB),
             ("Report an issue", links::ISSUES),
         ] {

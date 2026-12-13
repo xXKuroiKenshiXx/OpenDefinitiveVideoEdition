@@ -659,7 +659,7 @@ fn the_first_sample_is_read_only_where_it_can_state_what_nothing_else_does() {
         ("a description that says only the range", None, &says_range, Some(record(4)), true, pq),
         ("a container and a description that say it between them", Some(one_value_left), &says_no_transfer, Some(record(4)), false, no_transfer),
         ("a container that says it", Some(bt709), &silent, Some(record(4)), false, None),
-        ("a container that says it, the matrix one FilmCraft approximates", Some(constant_luminance), &silent, Some(record(4)), false, None),
+        ("a container that says it, the matrix one Open Editor approximates", Some(constant_luminance), &silent, Some(record(4)), false, None),
         ("a container that leaves one value unsaid", Some(one_value_left), &silent, Some(record(4)), true, pq),
         ("an SDR base layer", None, &says_range, Some(record(2)), false, range),
         ("no record", None, &says_range, None, false, range),

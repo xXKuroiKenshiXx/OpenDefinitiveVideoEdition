@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use craft::nightly::AppProfileSpec;
 
 pub const APP_ID: &str = "filmcraft";
-pub const DISPLAY_NAME: &str = "FilmCraft";
-pub const STABLE_DIR_NAMES: &[&str] = &["filmcraft", "FilmCraft"];
+pub const DISPLAY_NAME: &str = "Open Editor";
+pub const STABLE_DIR_NAMES: &[&str] = &["filmcraft", "Open Editor"];
 pub const FORBIDDEN_ENV_VARS: &[&str] = &["FILMCRAFT_DATA_DIR"];
 /// The portable marker `filmcraft_engine::autosave` looks for beside the executable.
 pub const PORTABLE_MARKERS: &[&str] = &["portable.txt"];
@@ -52,11 +52,11 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
         let local =
             non_empty_abs_env(env, "LOCALAPPDATA").or_else(|| non_empty_abs_env(env, "USERPROFILE").map(|profile| profile.join("AppData").join("Local")));
         if let Some(local) = local {
-            roots.push(local.join("Programs").join("ArtCraft").join("FilmCraft"));
+            roots.push(local.join("Programs").join("ArtCraft").join("Open Editor"));
         }
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs_env(env, key) {
-                roots.push(base.join("ArtCraft").join("FilmCraft"));
+                roots.push(base.join("ArtCraft").join("Open Editor"));
             }
         }
         roots
@@ -81,12 +81,12 @@ fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf
 
     #[cfg(target_os = "macos")]
     {
-        let mut roots = vec![PathBuf::from("/Applications/FilmCraft.app")];
+        let mut roots = vec![PathBuf::from("/Applications/Open Editor.app")];
         if let Some(home) = non_empty_abs_env(env, "HOME") {
             let library = home.join("Library");
             roots.push(library.join("Preferences/ai.storyteller.filmcraft.plist"));
             roots.push(library.join("Saved Application State/ai.storyteller.filmcraft.savedState"));
-            roots.push(home.join("Applications/FilmCraft.app"));
+            roots.push(home.join("Applications/Open Editor.app"));
         }
         roots
     }
@@ -191,18 +191,18 @@ mod tests {
 
         #[cfg(target_os = "macos")]
         {
-            assert!(roots.contains(&PathBuf::from("/Applications/FilmCraft.app")));
-            assert!(roots.contains(&home.join("Applications/FilmCraft.app")));
+            assert!(roots.contains(&PathBuf::from("/Applications/Open Editor.app")));
+            assert!(roots.contains(&home.join("Applications/Open Editor.app")));
             assert!(roots.contains(&home.join("Library/Preferences/ai.storyteller.filmcraft.plist")));
             assert!(roots.contains(&home.join("Library/Saved Application State/ai.storyteller.filmcraft.savedState")));
         }
 
         #[cfg(target_os = "windows")]
         {
-            assert!(roots.contains(&fixture.root.join("local/Programs/ArtCraft/FilmCraft")));
-            assert!(roots.contains(&fixture.root.join("pf/ArtCraft/FilmCraft")));
-            assert!(roots.contains(&fixture.root.join("pf64/ArtCraft/FilmCraft")));
-            assert!(roots.contains(&fixture.root.join("pf86/ArtCraft/FilmCraft")));
+            assert!(roots.contains(&fixture.root.join("local/Programs/ArtCraft/Open Editor")));
+            assert!(roots.contains(&fixture.root.join("pf/ArtCraft/Open Editor")));
+            assert!(roots.contains(&fixture.root.join("pf64/ArtCraft/Open Editor")));
+            assert!(roots.contains(&fixture.root.join("pf86/ArtCraft/Open Editor")));
         }
     }
 

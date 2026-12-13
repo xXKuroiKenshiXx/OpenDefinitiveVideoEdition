@@ -65,7 +65,7 @@ pub fn panel_label(name: &str) -> &str {
     }
 }
 
-pub const DEFAULT_PRESET: &str = "FilmCraft Default";
+pub const DEFAULT_PRESET: &str = "Open Editor Default";
 pub const PREMIERE_PRESET: &str = "Premiere Pro Compatible";
 pub const FCP_PRESET: &str = "Final Cut Pro Compatible";
 pub const AVID_PRESET: &str = "Avid Media Composer Compatible";
@@ -407,7 +407,7 @@ fn read_text(path: &Path) -> std::result::Result<String, String> {
 fn read_legacy(path: &Path) -> std::result::Result<PresetFile, String> {
     let text = read_text(path)?;
     let f = serde_json::from_str::<PresetFile>(&text).map_err(|e| e.to_string())?;
-    if f.format == FILE_FORMAT { Ok(f) } else { Err("not a FilmCraft keyboard shortcuts file".into()) }
+    if f.format == FILE_FORMAT { Ok(f) } else { Err("not an Open Editor keyboard shortcuts file".into()) }
 }
 
 /// The custom set an imported file becomes: the set's own name, else "Imported"; never a built-in

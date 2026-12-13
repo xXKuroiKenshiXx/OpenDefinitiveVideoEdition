@@ -694,7 +694,7 @@ mod tests {
     #[test]
     fn a_failing_scan_is_not_resubmitted_until_forgotten() {
         let ctx = egui::Context::default();
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let chunks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -837,7 +837,7 @@ mod tests {
     fn forget_drops_a_finished_result_not_yet_taken() {
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so both have finished before the forget
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let mut cache = PeakCache::default();
@@ -918,7 +918,7 @@ mod tests {
     #[test]
     fn a_deferred_scan_resumes_from_retained_progress() {
         let ctx = egui::Context::default();
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let chunks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -975,7 +975,7 @@ mod tests {
     #[test]
     fn a_deferred_scan_relinked_to_another_source_restarts_on_the_new_source() {
         let ctx = egui::Context::default();
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let info = |name: &str| filmcraft_media::MediaInfo {
@@ -1068,7 +1068,7 @@ mod tests {
         use filmcraft_time::TimeRange;
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so a pass's scan has finished before the next pump
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "FilmCraft", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let mut session = filmcraft_engine::Session::default();

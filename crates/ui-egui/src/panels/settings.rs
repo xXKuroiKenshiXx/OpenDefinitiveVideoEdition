@@ -735,7 +735,7 @@ impl<'a> SettingsModel<'a> {
                     ui,
                     &tlf!("Decoded frames held for the monitors and thumbnails: {used} of {budget}.", used = mb(used as u64), budget = mb(budget as u64)),
                 );
-                text_line(ui, tl!("FilmCraft keeps the rest of the RAM free for other applications."));
+                text_line(ui, tl!("Open Editor keeps the rest of the RAM free for other applications."));
             }
             "mediaCacheInfo" => {
                 if self.draft.cache_info.is_null() {
@@ -930,7 +930,7 @@ impl SettingsModel<'_> {
             text_line(
                 ui,
                 tl!(
-                    "This Nightly window can't take AI agents. Use the stable FilmCraft for them, or plain filmcraft-cli mcp --headless, which works without a window."
+                    "This Nightly window can't take AI agents. Use the stable Open Editor for them, or plain filmcraft-cli mcp --headless, which works without a window."
                 ),
             );
         } else if !mcp_flag {
@@ -955,7 +955,7 @@ impl SettingsModel<'_> {
             if status.launch_flags {
                 text_line(ui, words.managed.as_str());
             } else if let Some(problem) = &status.problem {
-                text_line(ui, &words.problem(problem, "FilmCraft"));
+                text_line(ui, &words.problem(problem, "Open Editor"));
             } else if let Some(port) = status.port {
                 text_line(ui, &words.listening.fill(&[("port", &port.to_string())]));
             }
