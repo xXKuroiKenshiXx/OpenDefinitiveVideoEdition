@@ -9,7 +9,7 @@
 //! fisheye: mirror parameter, focal lengths, principal point, distortion and
 //! the lens pose) that makes a seam-free stitch possible.
 //!
-//! This crate reads only the trailer; the MP4 part is `filmcraft-isobmff`'s
+//! This crate reads only the trailer; the MP4 part is `openeditor-isobmff`'s
 //! job. The layout is observed from camera files and the published
 //! `insv-conversion` / `insvtools` descriptions of the header and frame chain;
 //! no Insta360 binary was disassembled (clean-room, AGENTS.md §2).

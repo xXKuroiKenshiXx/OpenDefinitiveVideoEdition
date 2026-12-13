@@ -5,9 +5,9 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use filmcraft_codecs::{DecodedFrame, VideoDecoder};
-use filmcraft_frame::PixelData;
-use filmcraft_isobmff::SampleEntry;
+use openeditor_codecs::{DecodedFrame, VideoDecoder};
+use openeditor_frame::PixelData;
+use openeditor_isobmff::SampleEntry;
 
 /// NVENC sessions are a limited resource on consumer GPUs, and the encoder counters are
 /// process-wide: one NVENC test at a time across every module of the binary.
@@ -17,7 +17,7 @@ pub static NVENC_SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// 64-bit Linux too (#1648), so the Linux build of these tests must not name the module.
 #[cfg(target_os = "windows")]
 pub fn amf_hevc_available() -> bool {
-    filmcraft_platform::amf::hevc_available()
+    openeditor_platform::amf::hevc_available()
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -28,7 +28,7 @@ pub fn amf_hevc_available() -> bool {
 /// AMD AMF's HDR HEVC probe, or false where AMF is not compiled.
 #[cfg(target_os = "windows")]
 pub fn amf_hevc_hdr_available() -> bool {
-    filmcraft_platform::amf::hevc_hdr_available()
+    openeditor_platform::amf::hevc_hdr_available()
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -102,13 +102,13 @@ pub const FIXTURES: &[(&str, &[&str])] = &[
 ];
 
 pub fn dir() -> PathBuf {
-    filmcraft_testkit::fixtures_dir("platform")
+    openeditor_testkit::fixtures_dir("platform")
 }
 
 /// Generate `name` with `ffmpeg -y -v error <args> <out>` (cached).
 pub fn fixture(ff: &Path, name: &str, args: &[&str]) -> Option<PathBuf> {
     let out = dir().join(name);
-    filmcraft_testkit::fixtures::generate(&out, |tmp| {
+    openeditor_testkit::fixtures::generate(&out, |tmp| {
         let st = Command::new(ff).args(["-y", "-v", "error"]).args(args).arg(tmp).stdin(Stdio::null()).status();
         match st {
             Ok(s) if s.success() => true,
@@ -135,8 +135,8 @@ pub struct Stream {
 
 pub fn read_stream(path: &Path) -> Stream {
     let bytes = std::fs::read(path).unwrap();
-    let file = filmcraft_isobmff::open(bytes.clone()).unwrap();
-    let t = file.track_of_kind(filmcraft_isobmff::TrackKind::Video).unwrap();
+    let file = openeditor_isobmff::open(bytes.clone()).unwrap();
+    let t = file.track_of_kind(openeditor_isobmff::TrackKind::Video).unwrap();
     let track = &file.tracks[t];
     let samples = (0..track.samples.len()).map(|i| (file.read_sample(&bytes, t, i).unwrap(), track.samples[i].pts)).collect();
     Stream { entry: track.entries[0].clone(), samples, sync: track.samples.iter().map(|s| s.is_sync).collect() }

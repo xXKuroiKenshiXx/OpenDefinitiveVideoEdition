@@ -1,4 +1,4 @@
-# Contributing to FilmCraft
+# Contributing to Open Definitive Editor
 
 Thanks for helping. Before you start:
 

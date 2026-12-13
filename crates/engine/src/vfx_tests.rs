@@ -1,7 +1,7 @@
 //! M5.11: every video effect is listed with its folder and badges, applies by id or name through
 //! `effects.apply` (undoable), takes parameters through `effects.setParam`, and renders.
 
-use filmcraft_project::{ClipId, EffectKind, ParamValue, effect_defs};
+use openeditor_project::{ClipId, EffectKind, ParamValue, effect_defs};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -15,7 +15,7 @@ fn demo() -> Session {
 #[test]
 fn transition_preview_is_read_only_and_matches_apply_and_undo() {
     use crate::commands::preview_transition;
-    use filmcraft_project::TrackKind;
+    use openeditor_project::TrackKind;
     for (kind, effect) in [(TrackKind::Video, "cross_dissolve"), (TrackKind::Audio, "constant_power")] {
         let mut s = demo();
         let clips: Vec<_> = s.active_sequence().unwrap().tracks(kind)[0].items.iter().map(|c| c.id).collect();
@@ -48,8 +48,8 @@ fn first_v1_clip(s: &Session) -> u64 {
     s.active_sequence().unwrap().video_tracks[0].items[0].id.0
 }
 
-fn video_effects() -> Vec<&'static filmcraft_project::EffectDef> {
-    effect_defs().iter().filter(|d| d.kind == EffectKind::Video && !d.intrinsic && !filmcraft_project::graphic::is_layer_id(d.id)).collect()
+fn video_effects() -> Vec<&'static openeditor_project::EffectDef> {
+    effect_defs().iter().filter(|d| d.kind == EffectKind::Video && !d.intrinsic && !openeditor_project::graphic::is_layer_id(d.id)).collect()
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn every_video_effect_applies_by_id_and_name_and_renders() {
     let clip = first_v1_clip(&s);
     for d in video_effects() {
         s.execute("effects.apply", json!({"clips": [clip], "effect": d.id})).unwrap_or_else(|e| panic!("{}: {e}", d.id));
-        let it = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.clone();
+        let it = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.clone();
         let inst = it.effects.iter().find(|e| e.effect == d.id).unwrap_or_else(|| panic!("{} not on the clip", d.id));
         // auto points were resolved against the frame
         for (k, p) in &inst.params {
@@ -90,7 +90,7 @@ fn every_video_effect_applies_by_id_and_name_and_renders() {
             assert!(img.px.iter().all(|v| v.is_finite()), "{} rendered non-finite pixels", d.id);
         }
         s.execute("edit.undo", json!({})).unwrap();
-        assert!(s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effects.iter().all(|e| e.effect != d.id), "{} undo", d.id);
+        assert!(s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effects.iter().all(|e| e.effect != d.id), "{} undo", d.id);
         // by display name (MCP / CLI agents use either)
         s.execute("effects.apply", json!({"clips": [clip], "effect": d.name})).unwrap_or_else(|e| panic!("{} by name: {e}", d.name));
         s.execute("edit.undo", json!({})).unwrap();
@@ -109,11 +109,11 @@ fn effects_apply_reports_where_each_instance_landed() {
     assert_eq!(applied[0]["clip"].as_u64(), Some(clip));
     assert_eq!(applied[0]["effect"], "gaussian_blur");
     let idx = applied[0]["index"].as_u64().unwrap() as usize;
-    let it = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.clone();
+    let it = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.clone();
     assert_eq!(it.effects.get(idx).map(|e| e.effect.as_str()), Some("gaussian_blur"), "index addresses the new instance");
     // the index is usable straight away
     s.execute("effects.remove", json!({"clip": clip, "index": idx})).unwrap();
-    assert!(s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effects.iter().all(|e| e.effect != "gaussian_blur"));
+    assert!(s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effects.iter().all(|e| e.effect != "gaussian_blur"));
 
     // several clips: one entry per instance, each with its own clip id
     let clips: Vec<u64> = s.active_sequence().unwrap().video_tracks[0].items.iter().map(|c| c.id.0).collect();
@@ -127,8 +127,8 @@ fn effects_apply_reports_where_each_instance_landed() {
     let r = s.execute("effects.apply", json!({"clips": [video], "effect": "parametric_eq"})).unwrap();
     let a = &r["applied"].as_array().unwrap()[0];
     let target = a["clip"].as_u64().unwrap();
-    let (track, item) = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(target)).unwrap();
-    assert_eq!(s.active_sequence().unwrap().track(track).unwrap().kind, filmcraft_project::TrackKind::Audio);
+    let (track, item) = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(target)).unwrap();
+    assert_eq!(s.active_sequence().unwrap().track(track).unwrap().kind, openeditor_project::TrackKind::Audio);
     assert_eq!(item.effects.get(a["index"].as_u64().unwrap() as usize).map(|e| e.effect.as_str()), Some("parametric_eq"));
 }
 
@@ -143,11 +143,11 @@ fn new_effect_params_are_settable_and_keyframable() {
     s.execute("effects.setParam", json!({"clip": clip, "effect": "simple_text", "param": "text", "value": "Hello"})).unwrap();
     s.execute("effects.apply", json!({"clips": [clip], "effect": "corner_pin"})).unwrap();
     s.execute("effects.setParam", json!({"clip": clip, "effect": "corner_pin", "param": "upper_left", "value": [100.0, 50.0]})).unwrap();
-    let it = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.clone();
+    let it = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.clone();
     let td = it.effect("turbulent_displace").unwrap();
     assert_eq!(td.param("amount").unwrap().value.as_f64(), Some(120.0));
     assert!(td.param("evolution").unwrap().is_animated() || !td.param("evolution").unwrap().keyframes.is_empty());
-    assert!(matches!(&it.effect("simple_text").unwrap().param("text").unwrap().value, filmcraft_project::ParamValue::Text(t) if t == "Hello"));
+    assert!(matches!(&it.effect("simple_text").unwrap().param("text").unwrap().value, openeditor_project::ParamValue::Text(t) if t == "Hello"));
     let img = s.render_program(0.125).unwrap();
     assert!(img.px.iter().all(|v| v.is_finite()));
 }
@@ -158,7 +158,7 @@ fn ultra_key_setting_writes_aggressive_parameters() {
     let clip = first_v1_clip(&s);
     s.execute("effects.apply", json!({"clips": [clip], "effect": "ultra_key"})).unwrap();
     s.execute("effects.setParam", json!({"clip": clip, "effect": "ultra_key", "param": "setting", "value": 2})).unwrap();
-    let e = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("ultra_key").unwrap();
+    let e = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("ultra_key").unwrap();
     assert_eq!(e.param("tolerance").unwrap().value.as_f64(), Some(90.0));
     assert_eq!(e.param("pedestal").unwrap().value.as_f64(), Some(50.0));
     assert_eq!(e.param("choke").unwrap().value.as_f64(), Some(10.0));
@@ -174,7 +174,7 @@ fn insta360_frame_range_syncs_fov_and_distortion() {
     let get = |s: &Session, p: &str| {
         s.active_sequence()
             .unwrap()
-            .find_item(filmcraft_project::ClipId(clip))
+            .find_item(openeditor_project::ClipId(clip))
             .unwrap()
             .1
             .effect("vr_insta360_reframe")
@@ -186,13 +186,13 @@ fn insta360_frame_range_syncs_fov_and_distortion() {
     };
     // The Fov Preset writes all three (UltraWide: 73 / 79° / 0.95).
     s.execute("effects.setParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov_preset", "value": "UltraWide"})).unwrap();
-    let e = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
+    let e = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
     assert_eq!(e.param("frame_range").unwrap().value.as_f64(), Some(73.0));
     assert_eq!(e.param("fov").unwrap().value.as_f64(), Some(79.0));
     assert_eq!(e.param("distortion").unwrap().value.as_f64(), Some(0.95));
     // Dragging Frame Range re-derives FOV Control and Distortion Control linearly (50 → 85° / 0.475).
     s.execute("effects.setParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range", "value": 50.0})).unwrap();
-    let e = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
+    let e = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
     assert_eq!(e.param("fov").unwrap().value.as_f64(), Some(85.0));
     assert_eq!(e.param("distortion").unwrap().value.as_f64(), Some(0.475));
     // Editing the two derived parameters one way never moves Frame Range back.
@@ -212,9 +212,9 @@ fn insta360_sync_keeps_keyframed_targets() {
     let clip = first_v1_clip(&s);
     s.execute("effects.apply", json!({"clips": [clip], "effect": "vr_insta360_reframe"})).unwrap();
     let prm = |s: &Session, p: &str| {
-        s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().param(p).unwrap().clone()
+        s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().param(p).unwrap().clone()
     };
-    let tick = filmcraft_time::Tick;
+    let tick = openeditor_time::Tick;
     s.execute("effects.setParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov", "value": 100.0, "keyframe": true, "time": tick(0).0}))
         .unwrap();
     s.execute("effects.setParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov", "value": 140.0, "keyframe": true, "time": tick(1).0}))
@@ -249,7 +249,7 @@ fn insta360_frame_range_stopwatch_is_refused() {
     let get = |s: &Session, p: &str| {
         s.active_sequence()
             .unwrap()
-            .find_item(filmcraft_project::ClipId(clip))
+            .find_item(openeditor_project::ClipId(clip))
             .unwrap()
             .1
             .effect(p)
@@ -261,7 +261,7 @@ fn insta360_frame_range_stopwatch_is_refused() {
     // An older project that carries a Frame Range keyframe can still clear it.
     let sid = s.state.active_sequence.unwrap();
     {
-        let (_, it) = std::sync::Arc::make_mut(&mut s.project).sequence_mut(sid).unwrap().find_item_mut(filmcraft_project::ClipId(clip)).unwrap();
+        let (_, it) = std::sync::Arc::make_mut(&mut s.project).sequence_mut(sid).unwrap().find_item_mut(openeditor_project::ClipId(clip)).unwrap();
         it.effects
             .iter_mut()
             .find(|e| e.effect == "vr_insta360_reframe")
@@ -270,13 +270,13 @@ fn insta360_frame_range_stopwatch_is_refused() {
             .get_mut("frame_range")
             .unwrap()
             .keyframes
-            .push(filmcraft_project::Keyframe::new(filmcraft_time::Tick(0), filmcraft_project::ParamValue::Float(50.0)));
+            .push(openeditor_project::Keyframe::new(openeditor_time::Tick(0), openeditor_project::ParamValue::Float(50.0)));
     }
     s.execute("effects.toggleAnimation", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range"})).unwrap();
     assert!(
         s.active_sequence()
             .unwrap()
-            .find_item(filmcraft_project::ClipId(clip))
+            .find_item(openeditor_project::ClipId(clip))
             .unwrap()
             .1
             .effect("vr_insta360_reframe")
@@ -302,7 +302,7 @@ fn insta360_reset_param_rederives_companions() {
     let at = |s: &Session, p: &str| {
         s.active_sequence()
             .unwrap()
-            .find_item(filmcraft_project::ClipId(clip))
+            .find_item(openeditor_project::ClipId(clip))
             .unwrap()
             .1
             .effect("vr_insta360_reframe")
@@ -317,23 +317,23 @@ fn insta360_reset_param_rederives_companions() {
     // Resetting Frame Range restores its default AND re-derives the static targets
     // from it - here the derivation, not the (untouched) definitions' own defaults.
     s.execute("effects.resetParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range"})).unwrap();
-    let (fov, distortion) = filmcraft_project::effect::insta360_frame_range(76.0);
+    let (fov, distortion) = openeditor_project::effect::insta360_frame_range(76.0);
     assert_eq!(at(&s, "frame_range"), Some(76.0));
     assert_eq!(at(&s, "fov"), Some(fov), "reset left a stale FOV Control");
     assert_eq!(at(&s, "distortion"), Some(distortion), "reset left a stale Distortion Control");
     // Resetting the preset re-derives all three from the preset row (MegaView).
     s.execute("effects.resetParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov_preset"})).unwrap();
-    let e = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
+    let e = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
     assert_eq!(e.param("fov").unwrap().value.as_f64(), Some(88.0), "the preset reset must write its own row");
     assert_eq!(e.param("distortion").unwrap().value.as_f64(), Some(0.95));
     // A target the user animated keeps its own story through either reset.
     s.execute(
         "effects.setParam",
-        json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov", "value": 100.0, "keyframe": true, "time": filmcraft_time::Tick(0).0}),
+        json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov", "value": 100.0, "keyframe": true, "time": openeditor_time::Tick(0).0}),
     )
     .unwrap();
     s.execute("effects.resetParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range"})).unwrap();
-    let e = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
+    let e = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
     assert_eq!(e.param("fov").unwrap().keyframes.len(), 1, "a reset cleared animated FOV Control");
 }
 
@@ -355,7 +355,7 @@ fn insta360_reset_of_an_animated_driver_syncs_its_keyframed_value() {
     // Reset writes the DEFAULT through the keyframe: the companions must follow
     // MegaView (76 / 88 / 0.95), not the static UltraWide (73 / 79) or Dewarp (52 / 100).
     s.execute("effects.resetParam", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov_preset"})).unwrap();
-    let e = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
+    let e = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
     assert_eq!(e.param("fov_preset").unwrap().keyframes.len(), 1, "the animated preset stayed animated");
     assert_eq!(e.param("fov").unwrap().value.as_f64(), Some(88.0), "the companions derived from the stale static preset");
     assert_eq!(e.param("frame_range").unwrap().value.as_f64(), Some(76.0));
@@ -371,12 +371,13 @@ fn insta360_add_keyframe_respects_non_animatable() {
     let mut s = demo();
     let clip = first_v1_clip(&s);
     s.execute("effects.apply", json!({"clips": [clip], "effect": "vr_insta360_reframe"})).unwrap();
-    let r = s.execute("effects.addKeyframe", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range", "time": filmcraft_time::Tick(1).0}));
+    let r =
+        s.execute("effects.addKeyframe", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range", "time": openeditor_time::Tick(1).0}));
     assert!(r.is_err(), "a keyframe must not be added to a non-animatable parameter");
     let e_kf = s
         .active_sequence()
         .unwrap()
-        .find_item(filmcraft_project::ClipId(clip))
+        .find_item(openeditor_project::ClipId(clip))
         .unwrap()
         .1
         .effect("vr_insta360_reframe")
@@ -388,13 +389,13 @@ fn insta360_add_keyframe_respects_non_animatable() {
         .clone();
     assert!(e_kf.is_empty(), "the refusal left a keyframe behind");
     // an animatable control gains one the same way (remove at the same time is its toggle)
-    s.execute("effects.addKeyframe", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov", "time": filmcraft_time::Tick(1).0})).unwrap();
+    s.execute("effects.addKeyframe", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "fov", "time": openeditor_time::Tick(1).0})).unwrap();
     // a stale Frame Range keyframe from before the rule can still be removed
     // here; the command keys on the clip's effect time, not the raw tick
     let sid = s.state.active_sequence.unwrap();
-    let mt0 = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect_time_at(filmcraft_time::Tick(0));
+    let mt0 = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect_time_at(openeditor_time::Tick(0));
     {
-        let (_, it) = std::sync::Arc::make_mut(&mut s.project).sequence_mut(sid).unwrap().find_item_mut(filmcraft_project::ClipId(clip)).unwrap();
+        let (_, it) = std::sync::Arc::make_mut(&mut s.project).sequence_mut(sid).unwrap().find_item_mut(openeditor_project::ClipId(clip)).unwrap();
         it.effects
             .iter_mut()
             .find(|e| e.effect == "vr_insta360_reframe")
@@ -403,13 +404,13 @@ fn insta360_add_keyframe_respects_non_animatable() {
             .get_mut("frame_range")
             .unwrap()
             .keyframes
-            .push(filmcraft_project::Keyframe::new(mt0, filmcraft_project::ParamValue::Float(50.0)));
+            .push(openeditor_project::Keyframe::new(mt0, openeditor_project::ParamValue::Float(50.0)));
     }
     let r = s
-        .execute("effects.addKeyframe", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range", "time": filmcraft_time::Tick(0).0}))
+        .execute("effects.addKeyframe", json!({"clip": clip, "effect": "vr_insta360_reframe", "param": "frame_range", "time": openeditor_time::Tick(0).0}))
         .unwrap();
     assert_eq!(r["added"], false, "the diamond toggled off, not added");
-    let e = s.active_sequence().unwrap().find_item(filmcraft_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
+    let e = s.active_sequence().unwrap().find_item(openeditor_project::ClipId(clip)).unwrap().1.effect("vr_insta360_reframe").unwrap().clone();
     assert!(e.params.get("frame_range").unwrap().keyframes.is_empty(), "the legacy keyframe survived");
 }
 
@@ -445,8 +446,8 @@ fn set_param_refuses_values_outside_the_range() {
 #[test]
 fn transition_duration_is_clamped_to_what_the_cut_supports() {
     use crate::commands::preview_transition;
-    use filmcraft_project::TrackKind;
-    use filmcraft_time::Tick;
+    use openeditor_project::TrackKind;
+    use openeditor_time::Tick;
 
     let mut s = demo();
     let sid = s.state.active_sequence.unwrap();
@@ -520,10 +521,10 @@ fn warp_stabilizer_is_button_driven_and_parameter_changes_stop_it() {
     assert!(!saved.steps.is_empty());
     assert!(saved.width > 0 && saved.height > 0);
     let item = s.active_sequence().unwrap().find_item(ClipId(clip)).unwrap().1.clone();
-    assert_eq!(saved.clip, filmcraft_render::vfx::clip_key(&item));
+    assert_eq!(saved.clip, openeditor_render::vfx::clip_key(&item));
     // it survives a project round trip (reopening on this or another computer)
-    let bytes = filmcraft_format::encode(&s.project, false);
-    let back = filmcraft_format::decode(&bytes).unwrap().project;
+    let bytes = openeditor_format::encode(&s.project, false);
+    let back = openeditor_format::decode(&bytes).unwrap().project;
     let reopened = back.sequence(s.state.active_sequence.unwrap()).unwrap().find_item(ClipId(clip)).unwrap().1.effects[idx].analysis.clone();
     assert_eq!(reopened, Some(saved), "the saved analysis is written to the project file");
     // touching any other parameter stops it, clears the flag and drops the analysis

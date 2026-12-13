@@ -1,9 +1,9 @@
 //! Project-wide, source-time transcript search. It never edits the document or media.
 use std::collections::VecDeque;
 
-use filmcraft_project::transcript::{normalize_word, trim_word};
-use filmcraft_project::{ItemId, ItemKind, Project};
-use filmcraft_time::Tick;
+use openeditor_project::transcript::{normalize_word, trim_word};
+use openeditor_project::{ItemId, ItemKind, Project};
+use openeditor_time::Tick;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -91,7 +91,7 @@ fn terms(query: &str) -> std::result::Result<Vec<String>, QueryError> {
 }
 
 /// The text of the matched `words`.
-fn excerpt(words: &[filmcraft_project::Word]) -> String {
+fn excerpt(words: &[openeditor_project::Word]) -> String {
     words.iter().map(|word| matched(&word.text)).collect::<Vec<_>>().join(" ")
 }
 
@@ -107,13 +107,13 @@ fn matched(text: &str) -> &str {
 }
 
 /// A word beside a match, cut short as imported transcripts can have enormous ones.
-fn clipped(word: &filmcraft_project::Word) -> impl Iterator<Item = char> + '_ {
+fn clipped(word: &openeditor_project::Word) -> impl Iterator<Item = char> + '_ {
     word.text.chars().take(128)
 }
 
 /// The match `words[from..=to]` with the words around it, nearest first until there is no room, so
 /// very long neighbours never push the match itself out.
-fn context(words: &[filmcraft_project::Word], from: usize, to: usize) -> String {
+fn context(words: &[openeditor_project::Word], from: usize, to: usize) -> String {
     let mut out = excerpt(&words[from..=to]);
     let mut before = words[..from].iter().rev();
     let mut after = words[to + 1..].iter();
@@ -134,7 +134,7 @@ fn context(words: &[filmcraft_project::Word], from: usize, to: usize) -> String 
 }
 
 /// What reading `word` costs of a [`Scan::step`]'s budget.
-fn cost(word: &filmcraft_project::Word) -> usize {
+fn cost(word: &openeditor_project::Word) -> usize {
     match word.text.len() {
         // skipped unread
         len if len > MAX_WORD_BYTES => 1,
@@ -194,7 +194,7 @@ impl Scan {
     }
 
     /// Count `item` among the transcribed or untranscribed sources, if it is one.
-    fn count(&mut self, project: &Project, item: &filmcraft_project::ProjectItem) {
+    fn count(&mut self, project: &Project, item: &openeditor_project::ProjectItem) {
         if matches!(&item.kind, ItemKind::Media(m) if m.info.has_audio()) {
             if project.transcripts.contains_key(&item.id) {
                 self.report.transcribed_sources += 1;
@@ -262,9 +262,9 @@ impl Scan {
     /// Read word `index` of `item`'s transcript; false when the result limit stops the search.
     fn read(
         &mut self,
-        item: &filmcraft_project::ProjectItem,
-        media: &filmcraft_project::MediaClip,
-        transcript: &filmcraft_project::Transcript,
+        item: &openeditor_project::ProjectItem,
+        media: &openeditor_project::MediaClip,
+        transcript: &openeditor_project::Transcript,
         index: usize,
     ) -> bool {
         let report = &mut self.report;

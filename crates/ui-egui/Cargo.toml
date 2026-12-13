@@ -1,6 +1,6 @@
 [package]
-name = "filmcraft-ui-egui"
-description = "The FilmCraft egui frontend (swappable): panels, docking, timeline, monitors, control channel"
+name = "openeditor-ui-egui"
+description = "The Open Definitive Editor egui frontend (swappable): panels, docking, timeline, monitors, control channel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -41,22 +41,22 @@ craft = { workspace = true, features = [
 craft-ui = { workspace = true }
 # Kept for readers not yet migrated: direct `craft_behavior::` paths; remove when they migrate
 craft-behavior = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-tts = { workspace = true }
-filmcraft-edit = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-captions = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-engine = { workspace = true }
-filmcraft-export = { workspace = true }
-filmcraft-gpu = { workspace = true }
-filmcraft-scopes = { workspace = true }
+openeditor-time = { workspace = true }
+openeditor-geom = { workspace = true }
+openeditor-color = { workspace = true }
+openeditor-frame = { workspace = true }
+openeditor-media = { workspace = true }
+openeditor-project = { workspace = true }
+openeditor-tts = { workspace = true }
+openeditor-edit = { workspace = true }
+openeditor-render = { workspace = true }
+openeditor-text = { workspace = true }
+openeditor-captions = { workspace = true }
+openeditor-audio-dsp = { workspace = true }
+openeditor-engine = { workspace = true }
+openeditor-export = { workspace = true }
+openeditor-gpu = { workspace = true }
+openeditor-scopes = { workspace = true }
 egui = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "clipboard"] }
 serde = { workspace = true }
@@ -77,19 +77,19 @@ cpu-time = "1"
 craft = { workspace = true, features = ["ui-testing"] }
 craft-asr = { workspace = true }
 pollster = "1"
-filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
-filmcraft-codecs = { workspace = true }
+openeditor-audio-dsp = { workspace = true, features = ["test-util"] }
+openeditor-codecs = { workspace = true }
 # the bench registers OS hardware decoders as the desktop app does (dev-dependency only: ui-egui
 # itself stays OS-independent and web-portable)
-filmcraft-platform = { workspace = true }
-filmcraft-interchange = { workspace = true }
-filmcraft-testkit = { workspace = true }
+openeditor-platform = { workspace = true }
+openeditor-interchange = { workspace = true }
+openeditor-testkit = { workspace = true }
 # A dependency's dev-dependencies do not propagate through egui_kittest: name the fonts this
 # test root needs explicitly so glyph and accessibility assertions run against the bundled faces.
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 egui_kittest = { workspace = true, features = ["eframe", "wgpu"] }
 # synthetic DNG footage for the Source Settings dialog test
-filmcraft-dng = { workspace = true, features = ["writer"] }
+openeditor-dng = { workspace = true, features = ["writer"] }
 tempfile = "3"
 
 # build.rs bakes contributors/contributors.json into the binary (About ▸ Contributors).

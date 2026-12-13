@@ -7,10 +7,10 @@ use craft::timeline::ui::ClipFace;
 use craft::ui::primitives::ContentPainterCx;
 use egui::{Align2, Color32, FontId, Rect, Shape, pos2, vec2};
 
-use filmcraft_project::TrackItem;
-use filmcraft_time::Tick;
+use openeditor_project::TrackItem;
+use openeditor_time::Tick;
 
-use super::{FilmcraftApp, ItemId, PeakKey};
+use super::{ItemId, OpenEditorApp, PeakKey};
 
 /// A job queue on the context host's job runner, built by the pump (`ready`) because the painter, which only submits
 /// through `&self`, has no `&mut` to build it with. A job repaints through its own [`Repaint`], so no context is kept.
@@ -93,10 +93,10 @@ struct ScanIdentity {
     root: ItemId,
     media: String,
     offline: bool,
-    identity: Option<filmcraft_project::MediaIdentity>,
-    last_read: Option<filmcraft_project::FileRecord>,
+    identity: Option<openeditor_project::MediaIdentity>,
+    last_read: Option<openeditor_project::FileRecord>,
     proxy: Option<String>,
-    proxy_made_from: Option<filmcraft_project::FileRecord>,
+    proxy_made_from: Option<openeditor_project::FileRecord>,
     duration: i64,
     file_size: Option<u64>,
 }
@@ -121,7 +121,7 @@ impl ScanIdentity {
 }
 
 /// [`ScanIdentity`] of `item`, whose audio the lookup that opened its source named `audio`.
-fn scan_identity(app: &FilmcraftApp, item: ItemId, audio: String) -> ScanIdentity {
+fn scan_identity(app: &OpenEditorApp, item: ItemId, audio: String) -> ScanIdentity {
     let picture = app.session.media.picture_key(&app.session.project, item).unwrap_or(0);
     match app.session.project.resolve_media(item) {
         Some((root, m, _)) => ScanIdentity {
@@ -217,12 +217,12 @@ impl PeakCache {
 
     /// The peaks of audio stream `stream` of `item`, submitting the job that makes them when none shows or runs. `ctx`
     /// is what a finished job wakes.
-    pub(super) fn request(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
+    pub(super) fn request(&self, app: &OpenEditorApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
         self.peaks_for(app, ctx, item, stream).map(|p| p.list.clone())
     }
 
     /// [`request`](Self::request) with the list's largest peak, for the painter.
-    pub(super) fn peaks_for(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<&Peaks> {
+    pub(super) fn peaks_for(&self, app: &OpenEditorApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<&Peaks> {
         if app.session.project.sequence(item).is_some() {
             return self.request_sequence(app, ctx, item);
         }
@@ -265,7 +265,7 @@ impl PeakCache {
 
     /// Peaks of a nested sequence's mix, in the same form as a media item's. They are mixed in the background, and again
     /// whenever the sequence's sound changes; until the new ones are ready the old ones stay on show.
-    fn request_sequence(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId) -> Option<&Peaks> {
+    fn request_sequence(&self, app: &OpenEditorApp, ctx: Option<&egui::Context>, item: ItemId) -> Option<&Peaks> {
         let revision = app.session.revision;
         let content = {
             let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
@@ -296,7 +296,7 @@ impl PeakCache {
             let sr = seq.settings.sample_rate.max(1);
             let samples = seq.duration().to_units_floor(i64::from(sr)).max(0);
             let list = grid_peaks(sr, samples, |start, n| {
-                let buf = filmcraft_render::audio::mix_sequence(&project, seq, start, n, &provider);
+                let buf = openeditor_render::audio::mix_sequence(&project, seq, start, n, &provider);
                 buf.channels.into_iter().next()
             });
             match list {
@@ -309,7 +309,7 @@ impl PeakCache {
 }
 
 /// Takes the finished peak jobs into the cache; once per pass before the Timeline is shown (`clips::pump`).
-pub(super) fn pump_peaks(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(super) fn pump_peaks(app: &mut OpenEditorApp, ctx: &egui::Context) {
     let PeakCache { shown, made_from, failed, partial, lane, .. } = &mut app.tl.peaks;
     let Some(queue) = lane.ready(ctx) else { return };
     // without threads (wasm32) the queue runs nothing by itself: one job a pass
@@ -431,15 +431,15 @@ pub(super) fn paint(cx: &ContentPainterCx<'_>, face: &ClipFace, visible: Rect, i
 pub(super) fn waveform_display_gain(source_peak: f32, clip_gain_db: f64) -> f32 {
     const MAX_BOOST: f32 = 3.981_072; // +12 dB
     let boost = (1.0 / source_peak.max(1e-9)).min(MAX_BOOST);
-    filmcraft_render::audio::db_to_gain(clip_gain_db) * boost
+    openeditor_render::audio::db_to_gain(clip_gain_db) * boost
 }
 
 /// A key that changes when the sound of sequence `item` does: its audio segments (clips,
-/// transitions, mixer state; see `filmcraft_render::preview::audio_segments`) and its length.
-fn sequence_audio_key(project: &filmcraft_project::Project, item: ItemId) -> u64 {
+/// transitions, mixer state; see `openeditor_render::preview::audio_segments`) and its length.
+fn sequence_audio_key(project: &openeditor_project::Project, item: ItemId) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    for seg in filmcraft_render::preview::audio_segments(project, item) {
+    for seg in openeditor_render::preview::audio_segments(project, item) {
         (seg.first_sample, seg.samples, seg.hash).hash(&mut h);
     }
     project.sequence(item).map(|q| (q.duration().0, q.settings.sample_rate)).hash(&mut h);
@@ -499,7 +499,7 @@ pub(super) enum ScanResult {
 
 /// [`source_peaks_outcome_from`] starting at sample zero.
 #[cfg(test)]
-pub(super) fn source_peaks_outcome(src: &dyn filmcraft_media::MediaSource, stream: usize, dur: Tick) -> ScanResult {
+pub(super) fn source_peaks_outcome(src: &dyn openeditor_media::MediaSource, stream: usize, dur: Tick) -> ScanResult {
     source_peaks_outcome_from(src, stream, dur, None)
 }
 
@@ -507,16 +507,16 @@ pub(super) fn source_peaks_outcome(src: &dyn filmcraft_media::MediaSource, strea
 /// optionally resuming a deferred scan at `resume` (next unread sample and the peaks made for
 /// the samples before it). The peaks made so far are an incomplete prefix either way: `Retry`
 /// when a read deferred because data is still loading, `Failed` when it failed for any other
-/// reason. Any `filmcraft_media::pending` mark left by an earlier scan on this (reused) worker
+/// reason. Any `openeditor_media::pending` mark left by an earlier scan on this (reused) worker
 /// thread is consumed first, so only this scan's own reads can turn its failure into a retry;
 /// a mark this scan sets is left for the caller to consume.
 pub(super) fn source_peaks_outcome_from(
-    src: &dyn filmcraft_media::MediaSource,
+    src: &dyn openeditor_media::MediaSource,
     stream: usize,
     dur: Tick,
     resume: Option<(usize, Vec<(f32, f32)>)>,
 ) -> ScanResult {
-    let _ = filmcraft_media::pending::take();
+    let _ = openeditor_media::pending::take();
     let sr = 48_000u32;
     // clamp in i64 before narrowing, and saturate so the limit itself fits a 32-bit usize
     let total = dur.to_units_floor(sr as i64).max(0).min(MAX_PEAKS.saturating_mul(256) as i64) as usize;
@@ -536,7 +536,7 @@ pub(super) fn source_peaks_outcome_from(
                 }
             }
             Err(_) => {
-                return if filmcraft_media::pending::is_set() { ScanResult::Retry { peaks: out, next: s } } else { ScanResult::Failed };
+                return if openeditor_media::pending::is_set() { ScanResult::Retry { peaks: out, next: s } } else { ScanResult::Failed };
             }
         }
         s += n;
@@ -547,7 +547,7 @@ pub(super) fn source_peaks_outcome_from(
 /// Waveform peaks of audio stream `stream` of `item` (a clip's `audio_stream`), submitting the job that makes them when
 /// none shows or runs, for a panel other than the Timeline (the monitors' waveforms). It pumps the peak queue first, as
 /// the Timeline does before it draws: with the Timeline hidden nothing else builds the queue or takes its results.
-pub(crate) fn request_peaks(app: &mut FilmcraftApp, ctx: &egui::Context, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
+pub(crate) fn request_peaks(app: &mut OpenEditorApp, ctx: &egui::Context, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
     pump_peaks(app, ctx);
     app.tl.peaks.request(app, Some(ctx), item, stream)
 }
@@ -555,9 +555,9 @@ pub(crate) fn request_peaks(app: &mut FilmcraftApp, ctx: &egui::Context, item: I
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_media::Generator;
-    use filmcraft_media::generators::GeneratorSource;
-    use filmcraft_time::{FrameRate, TICKS_PER_SECOND};
+    use openeditor_media::Generator;
+    use openeditor_media::generators::GeneratorSource;
+    use openeditor_time::{FrameRate, TICKS_PER_SECOND};
 
     #[test]
     fn a_source_claiming_an_absurd_duration_does_not_size_the_peak_buffer() {
@@ -571,32 +571,32 @@ mod tests {
     }
 
     /// A source whose audio streams are different constants (0.1 for stream 0, 0.5 for stream 1).
-    struct TwoStreams(filmcraft_media::MediaInfo);
+    struct TwoStreams(openeditor_media::MediaInfo);
 
-    impl filmcraft_media::MediaSource for TwoStreams {
-        fn info(&self) -> &filmcraft_media::MediaInfo {
+    impl openeditor_media::MediaSource for TwoStreams {
+        fn info(&self) -> &openeditor_media::MediaInfo {
             &self.0
         }
-        fn video_frame(&self, _req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-            Err(filmcraft_media::MediaError::NoStream("video"))
+        fn video_frame(&self, _req: openeditor_media::FrameRequest) -> openeditor_media::Result<Arc<openeditor_frame::VideoFrame>> {
+            Err(openeditor_media::MediaError::NoStream("video"))
         }
-        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
-            Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![0.1; frames]] })
+        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
+            Ok(openeditor_frame::AudioBuffer { sample_rate, channels: vec![vec![0.1; frames]] })
         }
-        fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             match stream {
                 0 => self.audio(start, frames, sample_rate),
-                1 => Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![0.5; frames]] }),
-                _ => Err(filmcraft_media::MediaError::NoStream("audio")),
+                1 => Ok(openeditor_frame::AudioBuffer { sample_rate, channels: vec![vec![0.5; frames]] }),
+                _ => Err(openeditor_media::MediaError::NoStream("audio")),
             }
         }
     }
 
     #[test]
     fn each_audio_stream_gets_its_own_waveform_peaks() {
-        let info = filmcraft_media::MediaInfo {
+        let info = openeditor_media::MediaInfo {
             name: "two.mkv".into(),
-            kind: filmcraft_media::MediaKind::Movie,
+            kind: openeditor_media::MediaKind::Movie,
             duration: Tick(TICKS_PER_SECOND),
             video: None,
             audio_streams: Vec::new(),
@@ -625,12 +625,12 @@ mod tests {
     /// handing back a list the cache would install as complete.
     struct FailsAfterFirstChunk;
 
-    impl filmcraft_media::MediaSource for FailsAfterFirstChunk {
-        fn info(&self) -> &filmcraft_media::MediaInfo {
-            static INFO: std::sync::OnceLock<filmcraft_media::MediaInfo> = std::sync::OnceLock::new();
-            INFO.get_or_init(|| filmcraft_media::MediaInfo {
+    impl openeditor_media::MediaSource for FailsAfterFirstChunk {
+        fn info(&self) -> &openeditor_media::MediaInfo {
+            static INFO: std::sync::OnceLock<openeditor_media::MediaInfo> = std::sync::OnceLock::new();
+            INFO.get_or_init(|| openeditor_media::MediaInfo {
                 name: "bad.mkv".into(),
-                kind: filmcraft_media::MediaKind::Movie,
+                kind: openeditor_media::MediaKind::Movie,
                 duration: Tick(8 * TICKS_PER_SECOND),
                 video: None,
                 audio_streams: Vec::new(),
@@ -640,17 +640,17 @@ mod tests {
                 file_size: None,
             })
         }
-        fn video_frame(&self, _req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-            Err(filmcraft_media::MediaError::NoStream("video"))
+        fn video_frame(&self, _req: openeditor_media::FrameRequest) -> openeditor_media::Result<Arc<openeditor_frame::VideoFrame>> {
+            Err(openeditor_media::MediaError::NoStream("video"))
         }
-        fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             if start > 0 {
-                Err(filmcraft_media::MediaError::Decode("bad packet".into()))
+                Err(openeditor_media::MediaError::Decode("bad packet".into()))
             } else {
-                Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![0.25; frames]] })
+                Ok(openeditor_frame::AudioBuffer { sample_rate, channels: vec![vec![0.25; frames]] })
             }
         }
-        fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio_stream(&self, stream: usize, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             let _ = stream;
             self.audio(start, frames, sample_rate)
         }
@@ -667,26 +667,26 @@ mod tests {
     /// through the real queue decode the first chunk once, settle, and only rescan
     /// after `forget` (the user's regeneration).
     struct CountingFail {
-        info: filmcraft_media::MediaInfo,
+        info: openeditor_media::MediaInfo,
         chunks: Arc<std::sync::atomic::AtomicUsize>,
     }
 
-    impl filmcraft_media::MediaSource for CountingFail {
-        fn info(&self) -> &filmcraft_media::MediaInfo {
+    impl openeditor_media::MediaSource for CountingFail {
+        fn info(&self) -> &openeditor_media::MediaInfo {
             &self.info
         }
-        fn video_frame(&self, _req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-            Err(filmcraft_media::MediaError::NoStream("video"))
+        fn video_frame(&self, _req: openeditor_media::FrameRequest) -> openeditor_media::Result<Arc<openeditor_frame::VideoFrame>> {
+            Err(openeditor_media::MediaError::NoStream("video"))
         }
-        fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             self.chunks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             if start > 0 {
-                Err(filmcraft_media::MediaError::Decode("bad packet".into()))
+                Err(openeditor_media::MediaError::Decode("bad packet".into()))
             } else {
-                Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![0.25; frames]] })
+                Ok(openeditor_frame::AudioBuffer { sample_rate, channels: vec![vec![0.25; frames]] })
             }
         }
-        fn audio_stream(&self, _stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio_stream(&self, _stream: usize, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             self.audio(start, frames, sample_rate)
         }
     }
@@ -694,14 +694,14 @@ mod tests {
     #[test]
     fn a_failing_scan_is_not_resubmitted_until_forgotten() {
         let ctx = egui::Context::default();
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "openeditor", name: "Open Definitive Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let chunks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let src = Arc::new(CountingFail {
-            info: filmcraft_media::MediaInfo {
+            info: openeditor_media::MediaInfo {
                 name: "bad.mkv".into(),
-                kind: filmcraft_media::MediaKind::Movie,
+                kind: openeditor_media::MediaKind::Movie,
                 duration: Tick(8 * TICKS_PER_SECOND),
                 video: None,
                 audio_streams: Vec::new(),
@@ -744,25 +744,25 @@ mod tests {
     /// (`pending::would_block`) and succeeds afterwards: the scan must retry without
     /// anything being settled, and once data has arrived produce a complete waveform.
     struct PendingOnceDirect {
-        info: filmcraft_media::MediaInfo,
+        info: openeditor_media::MediaInfo,
         pending_first: std::sync::atomic::AtomicBool,
     }
 
-    impl filmcraft_media::MediaSource for PendingOnceDirect {
-        fn info(&self) -> &filmcraft_media::MediaInfo {
+    impl openeditor_media::MediaSource for PendingOnceDirect {
+        fn info(&self) -> &openeditor_media::MediaInfo {
             &self.info
         }
-        fn video_frame(&self, _req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-            Err(filmcraft_media::MediaError::NoStream("video"))
+        fn video_frame(&self, _req: openeditor_media::FrameRequest) -> openeditor_media::Result<Arc<openeditor_frame::VideoFrame>> {
+            Err(openeditor_media::MediaError::NoStream("video"))
         }
-        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
-            Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![0.25; frames]] })
+        fn audio(&self, _start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
+            Ok(openeditor_frame::AudioBuffer { sample_rate, channels: vec![vec![0.25; frames]] })
         }
-        fn audio_stream(&self, _stream: usize, _start: i64, _frames: usize, _sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio_stream(&self, _stream: usize, _start: i64, _frames: usize, _sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             if self.pending_first.swap(false, std::sync::atomic::Ordering::SeqCst) {
-                // mark + WouldBlock + error, as `filmcraft_media::pending::would_block` produces
-                let _err = filmcraft_media::pending::would_block();
-                return Err(filmcraft_media::MediaError::Io("media data is still loading".into()));
+                // mark + WouldBlock + error, as `openeditor_media::pending::would_block` produces
+                let _err = openeditor_media::pending::would_block();
+                return Err(openeditor_media::MediaError::Io("media data is still loading".into()));
             }
             self.audio(0, _frames, _sample_rate)
         }
@@ -770,9 +770,9 @@ mod tests {
 
     #[test]
     fn a_pending_once_read_retries_and_completes_without_settling() {
-        let info = filmcraft_media::MediaInfo {
+        let info = openeditor_media::MediaInfo {
             name: "web.wav".into(),
-            kind: filmcraft_media::MediaKind::AudioOnly,
+            kind: openeditor_media::MediaKind::AudioOnly,
             duration: Tick(TICKS_PER_SECOND),
             video: None,
             audio_streams: Vec::new(),
@@ -837,7 +837,7 @@ mod tests {
     fn forget_drops_a_finished_result_not_yet_taken() {
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so both have finished before the forget
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "openeditor", name: "Open Definitive Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let mut cache = PeakCache::default();
@@ -864,9 +864,9 @@ mod tests {
     /// on entry, so only its own reads count.
     #[test]
     fn a_stale_pending_mark_does_not_turn_a_permanent_failure_into_a_retry() {
-        let info = filmcraft_media::MediaInfo {
+        let info = openeditor_media::MediaInfo {
             name: "web.wav".into(),
-            kind: filmcraft_media::MediaKind::AudioOnly,
+            kind: openeditor_media::MediaKind::AudioOnly,
             duration: Tick(TICKS_PER_SECOND),
             video: None,
             audio_streams: Vec::new(),
@@ -877,7 +877,7 @@ mod tests {
         };
         let pending = PendingOnceDirect { info, pending_first: std::sync::atomic::AtomicBool::new(true) };
         assert!(matches!(source_peaks_outcome(&pending, 0, Tick(TICKS_PER_SECOND)), ScanResult::Retry { .. }));
-        assert!(filmcraft_media::pending::is_set(), "the deferral left its mark set");
+        assert!(openeditor_media::pending::is_set(), "the deferral left its mark set");
         let failing = FailsAfterFirstChunk;
         assert!(
             matches!(source_peaks_outcome(&failing, 0, Tick(8 * TICKS_PER_SECOND)), ScanResult::Failed),
@@ -889,28 +889,28 @@ mod tests {
     /// (bytes still arriving): the retry resumes from the retained prefix instead of
     /// restarting at sample zero, and completes without manual regeneration.
     struct PendingAtSecondChunk {
-        info: filmcraft_media::MediaInfo,
+        info: openeditor_media::MediaInfo,
         chunks: Arc<std::sync::atomic::AtomicUsize>,
         deferred: std::sync::atomic::AtomicBool,
         level: f32,
     }
 
-    impl filmcraft_media::MediaSource for PendingAtSecondChunk {
-        fn info(&self) -> &filmcraft_media::MediaInfo {
+    impl openeditor_media::MediaSource for PendingAtSecondChunk {
+        fn info(&self) -> &openeditor_media::MediaInfo {
             &self.info
         }
-        fn video_frame(&self, _req: filmcraft_media::FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-            Err(filmcraft_media::MediaError::NoStream("video"))
+        fn video_frame(&self, _req: openeditor_media::FrameRequest) -> openeditor_media::Result<Arc<openeditor_frame::VideoFrame>> {
+            Err(openeditor_media::MediaError::NoStream("video"))
         }
-        fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             self.chunks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             if start > 0 && self.deferred.swap(false, std::sync::atomic::Ordering::SeqCst) {
-                let _err = filmcraft_media::pending::would_block();
-                return Err(filmcraft_media::MediaError::Io("media data is still loading".into()));
+                let _err = openeditor_media::pending::would_block();
+                return Err(openeditor_media::MediaError::Io("media data is still loading".into()));
             }
-            Ok(filmcraft_frame::AudioBuffer { sample_rate, channels: vec![vec![self.level; frames]] })
+            Ok(openeditor_frame::AudioBuffer { sample_rate, channels: vec![vec![self.level; frames]] })
         }
-        fn audio_stream(&self, _stream: usize, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+        fn audio_stream(&self, _stream: usize, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
             self.audio(start, frames, sample_rate)
         }
     }
@@ -918,14 +918,14 @@ mod tests {
     #[test]
     fn a_deferred_scan_resumes_from_retained_progress() {
         let ctx = egui::Context::default();
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "openeditor", name: "Open Definitive Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let chunks = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let src = Arc::new(PendingAtSecondChunk {
-            info: filmcraft_media::MediaInfo {
+            info: openeditor_media::MediaInfo {
                 name: "web.wav".into(),
-                kind: filmcraft_media::MediaKind::AudioOnly,
+                kind: openeditor_media::MediaKind::AudioOnly,
                 duration: Tick(8 * TICKS_PER_SECOND),
                 video: None,
                 audio_streams: Vec::new(),
@@ -975,12 +975,12 @@ mod tests {
     #[test]
     fn a_deferred_scan_relinked_to_another_source_restarts_on_the_new_source() {
         let ctx = egui::Context::default();
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "openeditor", name: "Open Definitive Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
-        let info = |name: &str| filmcraft_media::MediaInfo {
+        let info = |name: &str| openeditor_media::MediaInfo {
             name: name.into(),
-            kind: filmcraft_media::MediaKind::AudioOnly,
+            kind: openeditor_media::MediaKind::AudioOnly,
             duration: Tick(8 * TICKS_PER_SECOND),
             video: None,
             audio_streams: Vec::new(),
@@ -1048,7 +1048,7 @@ mod tests {
 
     #[test]
     fn a_nested_sequences_peak_key_changes_with_its_sound_and_not_without() {
-        let mut s = filmcraft_engine::Session::default();
+        let mut s = openeditor_engine::Session::default();
         s.execute("file.openDemoProject", serde_json::json!({})).unwrap();
         let seq_id = s.state.active_sequence.expect("the demo has an active sequence");
         let before = sequence_audio_key(&s.project, seq_id);
@@ -1064,16 +1064,16 @@ mod tests {
     /// source scans afresh, and only the new waveform appears.
     #[test]
     fn relinking_to_an_unavailable_source_hides_the_cached_waveform() {
-        use filmcraft_project::{ItemKind, Label};
-        use filmcraft_time::TimeRange;
+        use openeditor_project::{ItemKind, Label};
+        use openeditor_time::TimeRange;
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so a pass's scan has finished before the next pump
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "openeditor", name: "Open Definitive Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = openeditor_engine::Session::default();
         session.execute("file.openDemoProject", serde_json::json!({})).unwrap();
-        let media = |s: &filmcraft_engine::Session, name: &str| s.project.items.values().find(|i| i.name == name).map(|i| i.id);
+        let media = |s: &openeditor_engine::Session, name: &str| s.project.items.values().find(|i| i.name == name).map(|i| i.id);
         let (first, second) =
             (media(&session, "Bars and Tone").expect("the demo's tone"), media(&session, "Universal Counting Leader").expect("the demo's leader"));
         let sub = Arc::make_mut(&mut session.project).add_item(
@@ -1082,7 +1082,7 @@ mod tests {
             ItemKind::Subclip { parent: first, range: TimeRange::new(Tick::ZERO, Tick(TICKS_PER_SECOND)), restrict_trims: false },
             None,
         );
-        let mut app = FilmcraftApp::new(session, &ctx);
+        let mut app = OpenEditorApp::new(session, &ctx);
         let key = (sub, 0);
 
         // one pass as the Timeline runs it: the pump builds the queue, the painter asks, the next pump takes the result

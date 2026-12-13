@@ -4,8 +4,8 @@ use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
 
-use filmcraft_codecs::hw::NalCodec;
-use filmcraft_frame::VideoFrame;
+use openeditor_codecs::hw::NalCodec;
+use openeditor_frame::VideoFrame;
 
 use super::ffi::{
     CUVID_PKT_ENDOFPICTURE, CUVID_PKT_ENDOFSTREAM, CUVID_PKT_TIMESTAMP, CUVIDDECODECAPS, CUVIDDECODECREATEINFO, CUVIDEOFORMAT, CUVIDPARSERDISPINFO,
@@ -227,7 +227,7 @@ impl State {
         status(unsafe { (self.api.map)(self.decoder, info.picture_index, &mut address, &mut pitch, &mut proc) }, "cuvidMapVideoFrame64")?;
         self.mapped.set(Some(address));
         let mapped = Mapped { api: self.api, decoder: self.decoder, address, outstanding: &self.mapped, active: true };
-        let resident = if self.codec == cudaVideoCodec_H264 && filmcraft_frame::wants_resident_nv12() {
+        let resident = if self.codec == cudaVideoCodec_H264 && openeditor_frame::wants_resident_nv12() {
             super::vulkan::receive(&mut self.vulkan, address, pitch, self.coded, self.geometry)
         } else {
             None
@@ -579,7 +579,7 @@ pub fn probe() -> Result<String, String> {
 mod tests {
     use super::*;
     fn geometry() -> Geometry {
-        Geometry { crop: (0, 0, 640, 360), bits: 8, color: filmcraft_color::ColorInfo::REC709, par: (1, 1) }
+        Geometry { crop: (0, 0, 640, 360), bits: 8, color: openeditor_color::ColorInfo::REC709, par: (1, 1) }
     }
     #[test]
     fn hostile_geometry_and_driver_sizes_are_errors() {

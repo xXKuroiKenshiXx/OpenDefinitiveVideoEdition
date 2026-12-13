@@ -1,16 +1,16 @@
 //! Headless UI tests of the Home page: its starting points, its table of recent projects, and the header and menus
 //! while no project is open.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
+//! Set `OPENEDITOR_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
 //! `home-*.png` there; without it no GPU is needed.
 
 use std::path::PathBuf;
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use filmcraft_engine::Session;
-use filmcraft_engine::autosave::Preferences;
-use filmcraft_ui_egui::state::Mode;
+use openeditor_engine::Session;
+use openeditor_engine::autosave::Preferences;
+use openeditor_ui_egui::state::Mode;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -102,7 +102,7 @@ impl Driver {
     fn assert_no_project(&mut self) {
         assert!(!self.app().project_open(), "no project open");
         assert_eq!(self.app().ui.mode, Mode::Home);
-        assert_eq!(self.app().document_title(), "Open Editor");
+        assert_eq!(self.app().document_title(), "Open Definitive Editor");
         assert!(self.header_disabled().contains(&"header.mode.edit"), "the tabs wait for a project");
         assert_eq!(self.menu_enabled("file.save"), Some(false), "the project's commands wait for one");
     }
@@ -176,10 +176,6 @@ fn recent_projects_list_their_details_and_open_on_a_click() {
     }
     let tops: Vec<f64> = (0..3).map(|i| d.expect_rect(&format!("home.recent.{i}"))[1]).collect();
     assert!(tops.windows(2).all(|w| w[0] < w[1]), "the rows follow the list's order: {tops:?}");
-    // The community links stand in a footer under the list, never over it.
-    let last = d.expect_rect("home.recent.2");
-    let discord = d.expect_rect("home.link.discord");
-    assert!(discord[1] >= last[1] + last[3], "the footer {discord:?} is under the last row {last:?}");
     // The columns: the type, the size, the folder, and a missing file said in words. The files' details are read off
     // the UI thread, so they land a few passes after the names.
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -188,11 +184,11 @@ fn recent_projects_list_their_details_and_open_on_a_click() {
         d.frames(1);
     }
     let texts = d.texts();
-    assert!(texts.contains("Open Editor Project"), "the type column: {texts}");
+    assert!(texts.contains("Open Definitive Editor Project"), "the type column: {texts}");
     assert!(texts.contains(&dir.to_string_lossy().into_owned()), "the location column");
     assert!(texts.contains("Missing"), "a missing project is marked in words");
     let size = std::fs::metadata(&a).unwrap().len();
-    assert!(texts.contains(&filmcraft_engine::media_browser::format_size(size)), "the size column");
+    assert!(texts.contains(&openeditor_engine::media_browser::format_size(size)), "the size column");
     d.snapshot("recent");
     // A click on a missing project keeps the page and says why; Delete then takes it off the list.
     let at = d.recent().iter().position(|p| *p == gone).unwrap();
@@ -226,12 +222,11 @@ fn file_recent_projects_gives_the_page_details_to_automation() {
 }
 
 /// The header's controls that are there.
-const HEADER: [&str; 12] = [
+const HEADER: [&str; 11] = [
     "header.home",
     "header.mode.import",
     "header.mode.edit",
     "header.mode.export",
-    "header.discord",
     "header.workspaceName",
     "header.appearance",
     "header.quickExport",
@@ -280,7 +275,7 @@ fn with_no_project_open_home_has_the_app_s_header_and_project_commands_wait_for_
     assert_eq!(d.app().ui.mode, Mode::Home, "a disabled tab keeps Home");
     d.click("header.search");
     assert_eq!(d.app().ui.mode, Mode::Home, "Search waits for a project");
-    assert_eq!(d.app().document_title(), "Open Editor", "the window names the app, not the empty project");
+    assert_eq!(d.app().document_title(), "Open Definitive Editor", "the window names the app, not the empty project");
     let status = d.find_element("status.text").and_then(|e| e["label"].as_str().map(str::to_owned)).unwrap_or_default();
     assert!(!status.contains("marquee"), "no timeline hint: {status}");
     // The menus' project commands are off; starting or opening one, and the app's settings, are on.
@@ -305,10 +300,10 @@ fn with_no_project_open_home_has_the_app_s_header_and_project_commands_wait_for_
     assert!(d.app().project_open());
     assert_eq!(d.app().ui.mode, Mode::Edit);
     let header = d.header();
-    for id in ["header.mode.import", "header.mode.edit", "header.discord", "header.workspaceName", "header.quickExport", "header.search"] {
+    for id in ["header.mode.import", "header.mode.edit", "header.workspaceName", "header.quickExport", "header.search"] {
         assert!(header.contains(&id), "{id} is back: {header:?}");
     }
-    assert_ne!(d.app().document_title(), "Open Editor");
+    assert_ne!(d.app().document_title(), "Open Definitive Editor");
 }
 
 #[test]
@@ -507,7 +502,7 @@ fn the_open_project_s_recent_row_closes_it_and_stays_listed() {
     assert!(!d.row_cells("a.fcproj").iter().any(|c| c == "Open"));
     // "Open" stands in the date's place, not over it, and the date is in its tip. The files' details are read off the UI
     // thread, so they land a few passes after the names.
-    let size = filmcraft_engine::media_browser::format_size(std::fs::metadata(&a).unwrap().len());
+    let size = openeditor_engine::media_browser::format_size(std::fs::metadata(&a).unwrap().len());
     d.wait_until("the files' details", |d| d.row_cells("a.fcproj").contains(&size));
     assert_eq!(d.row_cells("b.fcproj").len(), d.row_cells("a.fcproj").len(), "one text to a column: {:?}", d.row_cells("b.fcproj"));
     let dated = |tip: String| tip.strip_prefix("This project is open. Saved: ").is_some_and(|date| !date.is_empty());

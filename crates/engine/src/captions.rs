@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use filmcraft_captions::{Document, Format};
-use filmcraft_edit as edit;
-use filmcraft_edit::Edge;
-use filmcraft_project::{CaptionAlign, CaptionAnchor, CaptionFormat, CaptionStyle, CaptionTrack, ClipId, SequenceSettings, TrackId};
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use openeditor_captions::{Document, Format};
+use openeditor_edit as edit;
+use openeditor_edit::Edge;
+use openeditor_project::{CaptionAlign, CaptionAnchor, CaptionFormat, CaptionStyle, CaptionTrack, ClipId, SequenceSettings, TrackId};
+use openeditor_time::{Tick, TimeDisplay, format_time};
 
 use crate::commands::{CommandSpec, always, bad, bool_p, f64_p, has_seq, str_p, time_p, u64_p};
 use crate::{EngineError, Result, Session};
@@ -24,7 +24,7 @@ type Run = fn(&mut Session, &Value) -> Result<Value>;
 type Enabled = fn(&Session) -> std::result::Result<(), String>;
 
 const STYLE_PRESET_FILE: &str = "caption-style-presets.json";
-const STYLE_PRESET_FORMAT: &str = "filmcraft.caption-style-presets";
+const STYLE_PRESET_FORMAT: &str = "openeditor.caption-style-presets";
 const MAX_STYLE_PRESETS: usize = 100;
 const MAX_STYLE_PRESET_FILE_BYTES: u64 = 1024 * 1024;
 const MAX_STYLE_PRESET_NAME_CHARS: usize = 100;
@@ -143,7 +143,7 @@ impl CaptionStyleLibrary {
         if bytes.len() as u64 > MAX_STYLE_PRESET_FILE_BYTES {
             return Err("caption style presets would exceed the 1 MiB file limit".into());
         }
-        filmcraft_format::atomic_write(&dir.join(STYLE_PRESET_FILE), &bytes).map_err(|e| e.to_string())
+        openeditor_format::atomic_write(&dir.join(STYLE_PRESET_FILE), &bytes).map_err(|e| e.to_string())
     }
 }
 
@@ -292,14 +292,14 @@ pub fn detect(path: &str, bytes: &[u8]) -> Option<Format> {
     if !matches!(ext.as_deref(), Some("srt" | "vtt" | "scc" | "webvtt" | "mcc" | "stl" | "ttml" | "dfxp" | "xml")) {
         return None;
     }
-    filmcraft_captions::detect(bytes, ext.as_deref())
+    openeditor_captions::detect(bytes, ext.as_deref())
 }
 
 /// Import a caption file as a new caption track in the active sequence (a new sequence is made
 /// when none is open), snapped to the sequence's frames. The track's language is `language`, else
 /// the file's (TTML `xml:lang`), else `en`. One undo step.
 pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, name: Option<&str>, language: Option<&str>) -> Result<Value> {
-    let mut doc = filmcraft_captions::parse(bytes, format).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let mut doc = openeditor_captions::parse(bytes, format).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let stem = std::path::Path::new(path).file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Captions".into());
     let track_name = name.map(str::to_string).unwrap_or_else(|| stem.clone());
     let seq_id = match s.state.active_sequence.filter(|id| s.project.sequence(*id).is_some()) {
@@ -320,10 +320,10 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, name: O
         && doc.labels.is_some()
         && !doc.count_from(start_label(q))
     {
-        let start = filmcraft_time::format_timecode_frames(q.start_timecode, rate, q.settings.drop_frame);
+        let start = openeditor_time::format_timecode_frames(q.start_timecode, rate, q.settings.drop_frame);
         doc.warnings.push(format!("the file's time codes start before the sequence's start timecode {start}, so they count from 00:00:00:00"));
     }
-    doc.snap_to_frames(filmcraft_captions::FrameRate { num: rate.num, den: rate.den });
+    doc.snap_to_frames(openeditor_captions::FrameRate { num: rate.num, den: rate.den });
     let n = doc.cues.len();
     let warnings = doc.warnings.clone();
     let (tid, language) = s.edit(&format!("Import Captions {stem}"), |p, st| {
@@ -334,7 +334,7 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, name: O
             next += 1;
             v
         };
-        let mut track = filmcraft_captions::track_from_document(&doc, tid, &track_name, filmcraft_captions::track_format(format), &mut alloc);
+        let mut track = openeditor_captions::track_from_document(&doc, tid, &track_name, openeditor_captions::track_format(format), &mut alloc);
         if let Some(language) = language {
             track.language = language.to_string();
         }
@@ -371,10 +371,10 @@ pub fn delete(s: &mut Session, ids: &[ClipId], ripple: bool) -> Result<Value> {
 pub fn copy(s: &mut Session) -> usize {
     let Some(q) = s.active_sequence() else { return 0 };
     let sel = &s.state.caption_selection;
-    let picked: Vec<(usize, filmcraft_project::Caption)> =
+    let picked: Vec<(usize, openeditor_project::Caption)> =
         q.caption_tracks.iter().enumerate().flat_map(|(ti, t)| t.captions.iter().filter(|c| sel.contains(&c.id)).map(move |c| (ti, c.clone()))).collect();
     let min = picked.iter().map(|(_, c)| c.start).min().unwrap_or_default();
-    s.state.caption_clipboard = picked.into_iter().map(|(ti, c)| (ti, filmcraft_project::Caption { start: c.start - min, ..c })).collect();
+    s.state.caption_clipboard = picked.into_iter().map(|(ti, c)| (ti, openeditor_project::Caption { start: c.start - min, ..c })).collect();
     s.state.clipboard.clear();
     s.state.clipboard_markers.clear();
     s.state.clipboard_transitions.clear();
@@ -389,14 +389,14 @@ pub fn paste(s: &mut Session, insert: bool) -> Result<Value> {
     let at = s.playhead();
     let clip = s.state.caption_clipboard.clone();
     let span = clip.iter().map(|(_, c)| c.end()).max().unwrap_or_default();
-    let mut by_track: Vec<(TrackId, Vec<filmcraft_project::Caption>)> = Vec::new();
+    let mut by_track: Vec<(TrackId, Vec<openeditor_project::Caption>)> = Vec::new();
     {
         let q = s.active_sequence().ok_or(EngineError::NoSequence)?;
         for (ti, c) in clip {
             let Some(t) = q.caption_tracks.get(ti).or(q.caption_tracks.last()) else {
                 return Err(bad("edit.paste", "the sequence has no caption track to paste into"));
             };
-            let c = filmcraft_project::Caption { start: c.start + at, ..c };
+            let c = openeditor_project::Caption { start: c.start + at, ..c };
             match by_track.iter_mut().find(|(id, _)| *id == t.id) {
                 Some((_, v)) => v.push(c),
                 None => by_track.push((t.id, vec![c])),
@@ -419,7 +419,7 @@ pub fn paste(s: &mut Session, insert: bool) -> Result<Value> {
     Ok(json!({"captions": ids.iter().map(|c| c.0).collect::<Vec<_>>()}))
 }
 
-fn caption_json(s: &Session, c: &filmcraft_project::Caption) -> Value {
+fn caption_json(s: &Session, c: &openeditor_project::Caption) -> Value {
     let q = s.active_sequence();
     let (rate, df) = q.map(|q| (q.settings.frame_rate, q.settings.drop_frame)).unwrap_or_default();
     let tc = |t: Tick| format_time(t, rate, df, TimeDisplay::Timecode, 48_000);
@@ -457,10 +457,10 @@ fn track_json(s: &Session, t: &CaptionTrack, index: usize) -> Value {
     })
 }
 
-/// `q`'s start timecode label read as a time ([`filmcraft_captions::label_time`]): what SCC and MCC
+/// `q`'s start timecode label read as a time ([`openeditor_captions::label_time`]): what SCC and MCC
 /// time codes count from on export, and are counted back from on import.
-pub(crate) fn start_label(q: &filmcraft_project::Sequence) -> Tick {
-    filmcraft_captions::label_time(q.start_timecode, q.settings.frame_rate, q.settings.drop_frame)
+pub(crate) fn start_label(q: &openeditor_project::Sequence) -> Tick {
+    openeditor_captions::label_time(q.start_timecode, q.settings.frame_rate, q.settings.drop_frame)
 }
 
 fn export(s: &mut Session, p: &Value) -> Result<Value> {
@@ -470,13 +470,13 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let tid = track_param(s, p).ok_or_else(|| bad("captions.export", "no caption track"))?;
     let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
     let track = seq.caption_track(tid).ok_or_else(|| bad("captions.export", "no such caption track"))?;
-    let mut doc: Document = filmcraft_captions::document_from_track(track, Tick::ZERO);
+    let mut doc: Document = openeditor_captions::document_from_track(track, Tick::ZERO);
     doc.start_timecode = start_label(seq); // SCC and MCC count from it
     let df = bool_p(p, "dropFrame").unwrap_or(true);
     let opts =
-        filmcraft_captions::write_options(df, Some(filmcraft_captions::FrameRate { num: seq.settings.frame_rate.num, den: seq.settings.frame_rate.den }));
-    let bytes = filmcraft_captions::write(&doc, format, opts);
-    let warnings = filmcraft_captions::charset_warnings(&doc, format, opts);
+        openeditor_captions::write_options(df, Some(openeditor_captions::FrameRate { num: seq.settings.frame_rate.num, den: seq.settings.frame_rate.den }));
+    let bytes = openeditor_captions::write(&doc, format, opts);
+    let warnings = openeditor_captions::charset_warnings(&doc, format, opts);
     let n = doc.cues.len();
     s.services.write_file(&path, &bytes).map_err(|e| EngineError::Other(e.to_string()))?;
     Ok(json!({"path": path, "format": format.name(), "captions": n, "bytes": bytes.len(), "warnings": warnings}))
@@ -802,7 +802,7 @@ pub fn commands() -> Vec<CommandSpec> {
             }
             let d = delta_p(s, p).ok_or_else(|| bad("captions.duplicate", "need `delta` or `deltaFrames`"))?;
             let q = s.active_sequence().ok_or(EngineError::NoSequence)?;
-            let mut by_track: Vec<(TrackId, Vec<filmcraft_project::Caption>)> = Vec::new();
+            let mut by_track: Vec<(TrackId, Vec<openeditor_project::Caption>)> = Vec::new();
             for id in &ids {
                 let (tid, c) = q.find_caption(*id).ok_or(EngineError::Edit(edit::EditError::NoItem(*id)))?;
                 match by_track.iter_mut().find(|(t, _)| *t == tid) {
@@ -819,7 +819,7 @@ pub fn commands() -> Vec<CommandSpec> {
             let new = s.edit_sequence("Duplicate Captions", |q, ctx, st| {
                 let mut new = Vec::new();
                 for (tid, caps) in &by_track {
-                    let moved: Vec<_> = caps.iter().map(|c| filmcraft_project::Caption { start: c.start + d, ..c.clone() }).collect();
+                    let moved: Vec<_> = caps.iter().map(|c| openeditor_project::Caption { start: c.start + d, ..c.clone() }).collect();
                     new.extend(edit::captions::overwrite_captions(q, *tid, &moved, ctx)?);
                 }
                 st.caption_selection = new.clone();
@@ -882,7 +882,7 @@ pub fn commands() -> Vec<CommandSpec> {
             let path = str_p(p, "path").ok_or_else(|| bad("captions.import", "need `path`"))?.to_string();
             let bytes = s.services.read_file(&path).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
             let ext = std::path::Path::new(&path).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
-            let format = filmcraft_captions::detect(&bytes, ext.as_deref()).ok_or_else(|| EngineError::Other(format!("{path}: not a caption file")))?;
+            let format = openeditor_captions::detect(&bytes, ext.as_deref()).ok_or_else(|| EngineError::Other(format!("{path}: not a caption file")))?;
             import(s, &path, &bytes, format, str_p(p, "name"), str_p(p, "language"))
         }),
         spec(

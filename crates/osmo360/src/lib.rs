@@ -4,7 +4,7 @@
 //! ("CAM meta") starts with a protobuf describing the camera and its two fisheye lenses:
 //! focal lengths, principal point, the four coefficients of an equidistant fisheye and the
 //! lens orientation. With those a stitch is exact. This crate reads only that protobuf; the
-//! MP4 part is `filmcraft-isobmff`'s job and the stitch is `filmcraft-codecs`'.
+//! MP4 part is `openeditor-isobmff`'s job and the stitch is `openeditor-codecs`'.
 //!
 //! The layout is observed from camera files with a generic protobuf field dump; no DJI
 //! binary was disassembled (clean-room, AGENTS.md). Every byte is treated as hostile: the

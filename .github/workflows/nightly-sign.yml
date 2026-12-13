@@ -1,4 +1,4 @@
-name: FilmCraft release-ref nightly signer
+name: Open Definitive Editor release-ref nightly signer
 
 # Enabled for supervised manual dispatch on the dedicated nightly-signer branch, which only ever
 # fast-forwards to reviewed main commits (never the stable release branch).
@@ -18,7 +18,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: filmcraft-nightly-release
+  group: openeditor-nightly-release
   cancel-in-progress: false
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/nightly-release.yml@main
     with:
       tooling-revision: main
-      app-name: filmcraft
+      app-name: openeditor
       producer_run_id: ${{ inputs.producer_run_id }}
       producer_run_attempt: ${{ inputs.producer_run_attempt }}
     secrets:

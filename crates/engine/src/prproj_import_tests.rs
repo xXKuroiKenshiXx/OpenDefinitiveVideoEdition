@@ -1,9 +1,9 @@
 //! Premiere Pro projects through `file.import`: the user's path from the document on disk to a
-//! saved FilmCraft project that opens again, with the media the project names linked.
+//! saved Open Definitive Editor project that opens again, with the media the project names linked.
 
-use filmcraft_media::DemoScene;
-use filmcraft_project::ItemId;
-use filmcraft_time::{TICKS_PER_SECOND, Tick};
+use openeditor_media::DemoScene;
+use openeditor_project::ItemId;
+use openeditor_time::{TICKS_PER_SECOND, Tick};
 use serde_json::json;
 
 use crate::Session;
@@ -67,7 +67,7 @@ fn a_premiere_project_imports_with_its_media_linked_and_the_saved_project_opens_
     s.execute("file.saveAs", json!({"path": path})).unwrap();
     let mut t = Session::default();
     t.execute("file.open", json!({"path": path})).unwrap();
-    assert_eq!(filmcraft_format::encode(&t.project, false), filmcraft_format::encode(&s.project, false));
+    assert_eq!(openeditor_format::encode(&t.project, false), openeditor_format::encode(&s.project, false));
     let _ = std::fs::remove_dir_all(&d);
 }
 

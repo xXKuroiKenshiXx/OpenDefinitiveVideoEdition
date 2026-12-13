@@ -1,4 +1,4 @@
-# filmcraft-insta360
+# openeditor-insta360
 
 A clean-room reader for the Insta360 INSV metadata trailer, written from camera files
 observed with hex tooling and the published `insv-conversion` / `insvtools` descriptions of
@@ -28,7 +28,7 @@ for the decoded video.
 ## API
 
 ```rust
-use filmcraft_insta360::{parse, sniff};
+use openeditor_insta360::{parse, sniff};
 
 if sniff(&bytes) {
     if let Some(meta) = parse(&bytes)? {
@@ -37,14 +37,14 @@ if sniff(&bytes) {
 }
 ```
 
-`filmcraft-codecs` maps the two video tracks onto decoders and stitches them to
+`openeditor-codecs` maps the two video tracks onto decoders and stitches them to
 equirectangular with the calibration (`InsvSource`, `stitch`), or stacks them side by side when
 a file has no usable calibration.
 
 ## Tests
 
-`cargo test -p filmcraft-insta360`: hand-built trailers for the chain walk, the INDEX
+`cargo test -p openeditor-insta360`: hand-built trailers for the chain walk, the INDEX
 fallback, unknown versions, damaged `OffsetV3`, plus every single-byte mutation and every
 truncation of a good file under `catch_unwind` (no panics, no wild allocations). Real
-camera footage is checked by `cargo test -p filmcraft-codecs --test insta360_insv` when
-`FILMCRAFT_INSV` points at an `.insv`.
+camera footage is checked by `cargo test -p openeditor-codecs --test insta360_insv` when
+`OPENEDITOR_INSV` points at an `.insv`.

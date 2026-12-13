@@ -15,9 +15,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use filmcraft_frame::{AudioBuffer, Chroma, PixelData, Region, VideoFrame};
-use filmcraft_media::{FrameRequest, MediaError, MediaInfo, MediaSource};
-use filmcraft_time::Tick;
+use openeditor_frame::{AudioBuffer, Chroma, PixelData, Region, VideoFrame};
+use openeditor_media::{FrameRequest, MediaError, MediaInfo, MediaSource};
+use openeditor_time::Tick;
 
 use crate::CodecError;
 use crate::gop::GopCache;
@@ -98,7 +98,7 @@ impl DualTrackFisheye {
     fn second_frame(&self, t: Tick) -> crate::Result<Arc<VideoFrame>> {
         let ti = self.second;
         let ts = i64::from(self.mp4.file.tracks.get(ti).map(|x| x.timescale.max(1)).unwrap_or(1));
-        let late = filmcraft_media::cancel::catch_up().map(|m| (t - m).to_rational_round(1, ts));
+        let late = openeditor_media::cancel::catch_up().map(|m| (t - m).to_rational_round(1, ts));
         self.second_cache.frame_late(&Mp4Video { src: &self.mp4, track: ti }, t.to_rational_round(1, ts), late)
     }
 

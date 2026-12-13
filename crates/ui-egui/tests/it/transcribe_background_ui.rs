@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::support::{Drive, Launch, builder, demo_session, driver};
 use craft_asr::transcribe::{Options, ProgressFn, SpeechError, Transcriber, Transcript};
-use filmcraft_engine::project::Transcript as Saved;
+use openeditor_engine::project::Transcript as Saved;
 use serde_json::json;
 
 driver!(Driver);
@@ -28,12 +28,12 @@ impl Transcriber for Slow {
             }
             if self.release.load(Ordering::Relaxed) {
                 let mut t = Saved { language: "en".into(), ..Default::default() };
-                t.words.push(filmcraft_engine::project::Word::new(
+                t.words.push(openeditor_engine::project::Word::new(
                     "Hello",
-                    filmcraft_engine::time::Tick::ZERO,
-                    filmcraft_engine::time::Tick::from_seconds_f64(0.5),
+                    openeditor_engine::time::Tick::ZERO,
+                    openeditor_engine::time::Tick::from_seconds_f64(0.5),
                 ));
-                return Ok(filmcraft_engine::transcript::to_asr(t));
+                return Ok(openeditor_engine::transcript::to_asr(t));
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
@@ -68,12 +68,12 @@ fn transcribing_runs_in_the_background_with_progress_and_cancel() {
     d.click("text.transcribing.cancel");
     for _ in 0..200 {
         d.frames(1);
-        if filmcraft_engine::transcript::running_job(&d.app().session).is_none() {
+        if openeditor_engine::transcript::running_job(&d.app().session).is_none() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    assert!(filmcraft_engine::transcript::running_job(&d.app().session).is_none(), "stopped");
+    assert!(openeditor_engine::transcript::running_job(&d.app().session).is_none(), "stopped");
     assert!(d.app().session.project.transcripts.is_empty(), "a cancelled run changes nothing");
 
     // again, and let it finish: the transcript is stored

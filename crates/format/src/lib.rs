@@ -3,7 +3,7 @@
 //! A project file is UTF-8 JSON with an explicit schema version:
 //!
 //! ```json
-//! { "format": "filmcraft.project", "schema_version": 2, "generator": "FilmCraft 0.1.0", "project": { … } }
+//! { "format": "openeditor.project", "schema_version": 2, "generator": "Open Definitive Editor 0.1.0", "project": { … } }
 //! ```
 //!
 //! - **Versioning.** [`SCHEMA_VERSION`] is the version this build writes. Older files are upgraded on
@@ -56,7 +56,7 @@ pub mod autosave;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod project_folder;
 
-use filmcraft_project::{Project, ProjectView};
+use openeditor_project::{Project, ProjectView};
 #[cfg(test)]
 use serde_json::Value;
 
@@ -90,7 +90,7 @@ impl Loaded {
 
 /// Writer identification stored in the envelope.
 pub fn generator() -> String {
-    format!("Open Editor {}", env!("CARGO_PKG_VERSION"))
+    format!("Open Definitive Editor {}", env!("CARGO_PKG_VERSION"))
 }
 
 fn loaded(env: craft_fcproj_format::EnvelopeIn<Project>, schema_version: u32) -> Loaded {
@@ -121,18 +121,18 @@ pub fn decode(bytes: &[u8]) -> Result<Loaded, FormatError> {
 }
 
 /// Refuse an item that can't be opened.
-fn check_item(item: &filmcraft_project::ProjectItem) -> Result<(), FormatError> {
+fn check_item(item: &openeditor_project::ProjectItem) -> Result<(), FormatError> {
     let name = &item.name;
     match &item.kind {
-        filmcraft_project::ItemKind::Media(media) => match &media.info.video {
+        openeditor_project::ItemKind::Media(media) => match &media.info.video {
             Some(video) if (video.width, video.height) != (0, 0) => {
-                filmcraft_project::validate_frame_size(video.width, video.height).map_err(|e| FormatError::Corrupt(format!("media `{name}`: {e}")))
+                openeditor_project::validate_frame_size(video.width, video.height).map_err(|e| FormatError::Corrupt(format!("media `{name}`: {e}")))
             }
             _ => Ok(()),
         },
-        filmcraft_project::ItemKind::Sequence(sequence) => sequence.check_bounds().map_err(|e| FormatError::Corrupt(format!("sequence `{name}`: {e}"))),
-        filmcraft_project::ItemKind::Script(doc) => doc.validate().map_err(|e| FormatError::Corrupt(format!("script `{name}`: {e}"))),
-        filmcraft_project::ItemKind::Subclip { .. } | filmcraft_project::ItemKind::Graphic { .. } | filmcraft_project::ItemKind::AdjustmentLayer { .. } => {
+        openeditor_project::ItemKind::Sequence(sequence) => sequence.check_bounds().map_err(|e| FormatError::Corrupt(format!("sequence `{name}`: {e}"))),
+        openeditor_project::ItemKind::Script(doc) => doc.validate().map_err(|e| FormatError::Corrupt(format!("script `{name}`: {e}"))),
+        openeditor_project::ItemKind::Subclip { .. } | openeditor_project::ItemKind::Graphic { .. } | openeditor_project::ItemKind::AdjustmentLayer { .. } => {
             Ok(())
         }
     }
@@ -147,7 +147,7 @@ fn validate_loaded(mut loaded: Loaded) -> Result<Loaded, FormatError> {
     // Embedded LUT text is rendered on the hot path. Drop oversize entries at load time so a
     // hostile project cannot retain an unrenderable multi-megabyte source or repeatedly offer it
     // to renderers. Clips that refer to one simply have no LUT, like a deleted library entry.
-    let max_lut = filmcraft_project::MAX_LUT_TEXT_BYTES;
+    let max_lut = openeditor_project::MAX_LUT_TEXT_BYTES;
     loaded.project.luts.retain(|lut| {
         let keep = lut.text.len() <= max_lut;
         if !keep {
@@ -158,17 +158,17 @@ fn validate_loaded(mut loaded: Loaded) -> Result<Loaded, FormatError> {
     // Out-of-range audio stream data is repaired, not refused: failing the load would lose the
     // whole project over one bad index. A media item keeps its first `MAX_AUDIO_STREAMS` streams; a
     // clip pointing past that plays stream 0.
-    let max = filmcraft_media::MAX_AUDIO_STREAMS;
+    let max = openeditor_media::MAX_AUDIO_STREAMS;
     for item in loaded.project.items.values_mut() {
         let name = item.name.clone();
         match &mut item.kind {
-            filmcraft_project::ItemKind::Media(m) => {
+            openeditor_project::ItemKind::Media(m) => {
                 if m.info.audio_streams.len() > max {
                     log::warn!("media `{name}`: {} audio streams, keeping the first {max}", m.info.audio_streams.len());
                     m.info.audio_streams.truncate(max);
                 }
             }
-            filmcraft_project::ItemKind::Sequence(sequence) => {
+            openeditor_project::ItemKind::Sequence(sequence) => {
                 let sequence = std::sync::Arc::make_mut(sequence);
                 for clip in sequence.audio_tracks.iter_mut().flat_map(|t| t.items.iter_mut()) {
                     if clip.audio_stream >= max {
@@ -189,9 +189,9 @@ fn validate_loaded(mut loaded: Loaded) -> Result<Loaded, FormatError> {
         .copied()
         .filter(|source| {
             loaded.project.item(*source).is_some_and(|linked| match &linked.kind {
-                filmcraft_project::ItemKind::Media(_) => true,
-                filmcraft_project::ItemKind::Subclip { .. } => loaded.project.resolve_media(*source).is_some(),
-                filmcraft_project::ItemKind::Sequence(sequence) => sequence.multicam.is_some(),
+                openeditor_project::ItemKind::Media(_) => true,
+                openeditor_project::ItemKind::Subclip { .. } => loaded.project.resolve_media(*source).is_some(),
+                openeditor_project::ItemKind::Sequence(sequence) => sequence.multicam.is_some(),
                 _ => false,
             })
         })
@@ -252,7 +252,7 @@ mod tests {
     #[test]
     fn a_7_1_audio_master_is_refused_rather_than_dropped() {
         let mut p = Project::new("Surround");
-        let id = p.new_sequence("Mix", filmcraft_project::SequenceSettings::default(), 1, 1, None);
+        let id = p.new_sequence("Mix", openeditor_project::SequenceSettings::default(), 1, 1, None);
         let mut file: Value = serde_json::from_slice(&encode(&p, false)).unwrap();
         assert!(decode(&serde_json::to_vec(&file).unwrap()).is_ok());
         let settings = &mut file["project"]["items"][id.0.to_string()]["kind"]["Sequence"]["settings"];
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn damaged_sequence_settings_are_rejected_before_rendering() {
         let mut p = Project::new("Invalid sequence");
-        let id = p.new_sequence("Bad", filmcraft_project::SequenceSettings::default(), 1, 1, None);
+        let id = p.new_sequence("Bad", openeditor_project::SequenceSettings::default(), 1, 1, None);
         for (width, height, sample_rate) in [(0, 90, 48000), (160, 0, 48000), (160, 90, 0), (65536, 90, 48000), (32768, 16384, 48000)] {
             let settings = &mut p.sequence_mut(id).unwrap().settings;
             (settings.width, settings.height, settings.sample_rate) = (width, height, sample_rate);
@@ -277,13 +277,13 @@ mod tests {
     /// opens, as it did before; and 16K sequences are not "too large".
     #[test]
     fn structural_rule_breaks_still_open() {
-        use filmcraft_project::{ItemKind, SequenceSettings, TrackKind};
-        use filmcraft_time::{FrameRate, Tick, TimeRange};
+        use openeditor_project::{ItemKind, SequenceSettings, TrackKind};
+        use openeditor_time::{FrameRate, Tick, TimeRange};
         let mut p = Project::new("Legacy");
         let rate = FrameRate::FPS_24;
         let layer = p.add_item(
             "Layer",
-            filmcraft_project::Label::Iris,
+            openeditor_project::Label::Iris,
             ItemKind::AdjustmentLayer { width: 1920, height: 1080, rate, duration: rate.tick_of(48) },
             None,
         );
@@ -305,20 +305,20 @@ mod tests {
     /// geometry, different text) can no longer be confused after a reorder.
     #[test]
     fn opening_a_legacy_project_assigns_unique_graphic_layer_uids() {
-        use filmcraft_project::graphic::{layer_indices, new_text_layer};
-        use filmcraft_project::{ItemKind, SequenceSettings, TrackKind};
-        use filmcraft_time::{FrameRate, Tick, TimeRange};
+        use openeditor_project::graphic::{layer_indices, new_text_layer};
+        use openeditor_project::{ItemKind, SequenceSettings, TrackKind};
+        use openeditor_time::{FrameRate, Tick, TimeRange};
         let mut p = Project::new("Legacy graphics");
         let rate = FrameRate::FPS_25;
         let seq = p.new_sequence("Sequence 01", SequenceSettings::default(), 1, 1, None);
-        let graphic = p.add_item("Graphic", filmcraft_project::Label::Rose, ItemKind::Graphic { width: 1920, height: 1080, rate }, None);
+        let graphic = p.add_item("Graphic", openeditor_project::Label::Rose, ItemKind::Graphic { width: 1920, height: 1080, rate }, None);
         let mut item = p.make_track_item(graphic, TrackKind::Video, Tick::ZERO, TimeRange::new(Tick::ZERO, rate.tick_of(100)), rate).unwrap();
         item.effects = vec![new_text_layer("one", Default::default(), 100.0), new_text_layer("two", Default::default(), 100.0)];
-        assert!(item.effects.iter().all(|e| filmcraft_project::gtemplate::layer_uid(e) == 0));
+        assert!(item.effects.iter().all(|e| openeditor_project::gtemplate::layer_uid(e) == 0));
         p.sequence_mut(seq).unwrap().video_tracks[0].items = vec![item];
         let loaded = decode(&encode(&p, false)).expect("an old project still opens");
         let item = &loaded.project.sequence(seq).unwrap().video_tracks[0].items[0];
-        let uids: Vec<u64> = layer_indices(&item.effects).into_iter().map(|i| filmcraft_project::gtemplate::layer_uid(&item.effects[i])).collect();
+        let uids: Vec<u64> = layer_indices(&item.effects).into_iter().map(|i| openeditor_project::gtemplate::layer_uid(&item.effects[i])).collect();
         assert_eq!(uids.len(), 2);
         assert!(uids.iter().all(|uid| *uid != 0), "opening assigned uids: {uids:?}");
         assert_ne!(uids[0], uids[1], "identical geometry and different text still get distinct identities");
@@ -330,16 +330,16 @@ mod tests {
     /// version (the optional field needs no schema step of its own), and a file without it still opens.
     #[test]
     fn warp_stabilizer_analysis_round_trips_without_a_schema_step() {
-        use filmcraft_project::TrackMethod;
-        use filmcraft_project::effect::{StabilizerAnalysis, pack_steps};
-        use filmcraft_project::{ItemKind, SequenceSettings, TrackKind};
-        use filmcraft_time::{FrameRate, Tick, TimeRange};
+        use openeditor_project::TrackMethod;
+        use openeditor_project::effect::{StabilizerAnalysis, pack_steps};
+        use openeditor_project::{ItemKind, SequenceSettings, TrackKind};
+        use openeditor_time::{FrameRate, Tick, TimeRange};
         let mut p = Project::new("Stabilized");
         let rate = FrameRate::FPS_25;
         let seq = p.new_sequence("Sequence 01", SequenceSettings::default(), 1, 1, None);
-        let graphic = p.add_item("Graphic", filmcraft_project::Label::Rose, ItemKind::Graphic { width: 1920, height: 1080, rate }, None);
+        let graphic = p.add_item("Graphic", openeditor_project::Label::Rose, ItemKind::Graphic { width: 1920, height: 1080, rate }, None);
         let mut item = p.make_track_item(graphic, TrackKind::Video, Tick::ZERO, TimeRange::new(Tick::ZERO, rate.tick_of(100)), rate).unwrap();
-        let mut fx = filmcraft_project::find_effect("warp_stabilizer").expect("Warp Stabilizer is a built-in effect").instance();
+        let mut fx = openeditor_project::find_effect("warp_stabilizer").expect("Warp Stabilizer is a built-in effect").instance();
         let steps = pack_steps(&[[1.0, -2.0, 0.01, 0.0], [0.5, 0.25, -0.02, 0.001]]);
         let analysis = StabilizerAnalysis {
             clip: 42,
@@ -348,7 +348,7 @@ mod tests {
             height: 270,
             method: TrackMethod::Position,
             detailed: false,
-            identity: filmcraft_project::effect::steps_identity(&steps),
+            identity: openeditor_project::effect::steps_identity(&steps),
             steps,
         };
         fx.analysis = Some(analysis.clone());
@@ -394,7 +394,7 @@ mod tests {
 
     #[test]
     fn damaged_script_ids_are_rejected_and_missing_links_are_unbound_on_load() {
-        use filmcraft_project::{ItemId, ItemKind, Label, ScriptColor, ScriptDocument, ScriptSlate, ScriptSlateId, ScriptTake, ScriptTakeId};
+        use openeditor_project::{ItemId, ItemKind, Label, ScriptColor, ScriptDocument, ScriptSlate, ScriptSlateId, ScriptTake, ScriptTakeId};
         use std::sync::Arc;
         let mut p = Project::new("script validation");
         let doc = ScriptDocument::from_text("one\ntwo").unwrap();
@@ -455,12 +455,12 @@ mod tests {
     #[test]
     fn oversized_embedded_luts_are_dropped_on_load() {
         let mut p = Project::new("LUT limit");
-        p.luts.push(filmcraft_project::ProjectLut {
+        p.luts.push(openeditor_project::ProjectLut {
             id: "huge".into(),
             name: "huge".into(),
             source_path: None,
             format: "cube".into(),
-            text: "#".repeat(filmcraft_project::MAX_LUT_TEXT_BYTES + 1).into(),
+            text: "#".repeat(openeditor_project::MAX_LUT_TEXT_BYTES + 1).into(),
         });
         let loaded = decode(&encode(&p, false)).unwrap();
         assert!(loaded.project.luts.is_empty());
@@ -470,7 +470,7 @@ mod tests {
     /// read, opens all the same.
     #[test]
     fn the_view_is_kept_beside_the_project_and_never_stops_a_file_from_opening() {
-        use filmcraft_project::{ItemId, SequenceSettings, SequenceView};
+        use openeditor_project::{ItemId, SequenceSettings, SequenceView};
         let mut p = Project::new("Tabs");
         let seq = p.new_sequence("Sequence 01", SequenceSettings::default(), 1, 1, None);
         let view = ProjectView {
@@ -478,7 +478,7 @@ mod tests {
             open_sequences: vec![seq],
             active_sequence: Some(seq),
             sequences: [(seq, SequenceView { pps: 80.0, scroll: 1.5, v_scroll: 0.0, a_scroll: 4.0, video_track_h: 60.0, audio_track_h: 56.0 })].into(),
-            playheads: [(seq, filmcraft_time::Tick(3 * filmcraft_time::TICKS_PER_SECOND))].into(),
+            playheads: [(seq, openeditor_time::Tick(3 * openeditor_time::TICKS_PER_SECOND))].into(),
         };
         for pretty in [true, false] {
             let l = decode(&encode_with_view(&p, Some(&view), pretty)).unwrap();
@@ -503,12 +503,12 @@ mod tests {
     /// used to be refused as damaged; it opens, and the points are still "auto".
     #[test]
     fn auto_points_written_as_null_open_again() {
-        use filmcraft_project::{ItemKind, SequenceSettings, TrackKind};
-        use filmcraft_time::{FrameRate, Tick, TimeRange};
+        use openeditor_project::{ItemKind, SequenceSettings, TrackKind};
+        use openeditor_time::{FrameRate, Tick, TimeRange};
         let mut p = Project::new("Imported");
         let layer = p.add_item(
             "Layer",
-            filmcraft_project::Label::Iris,
+            openeditor_project::Label::Iris,
             ItemKind::AdjustmentLayer { width: 3840, height: 2160, rate: FrameRate::FPS_24, duration: FrameRate::FPS_24.tick_of(48) },
             None,
         );
@@ -546,7 +546,7 @@ mod tests {
         v["schema_version"] = Value::from(SCHEMA_VERSION + 1);
         let e = decode(&serde_json::to_vec(&v).unwrap()).unwrap_err();
         assert!(matches!(e, FormatError::TooNew { .. }));
-        assert!(e.to_string().contains("newer version of Open Editor"), "{e}");
+        assert!(e.to_string().contains("newer version of Open Definitive Editor"), "{e}");
     }
 
     #[test]

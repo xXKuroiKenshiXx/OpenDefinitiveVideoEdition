@@ -21,7 +21,7 @@
 //! (`FEATHER_DEG` of longitude around each seam), with a per-lens luma gain measured over
 //! the overlap so a brightness step between the lens edges cannot survive the blend — the
 //! same `colorAdjustMap` trick Insta360 Studio's stitch uses. The longitude convention
-//! matches `filmcraft-render`'s Immersive Video effects (x is longitude −180°…180°, lon 0
+//! matches `openeditor-render`'s Immersive Video effects (x is longitude −180°…180°, lon 0
 //! in front of the camera, wrapping at the frame edges): the front lens (the left circle,
 //! facing +Z) owns |lon| < 90°, the rear lens (the right circle, facing −Z) the far side.
 //! Verified against Insta360 Studio's own stitch on X4 footage.
@@ -29,7 +29,7 @@
 //! Every map is baked once per output size (source coordinates + blend weight per output
 //! pixel, per plane at its own subsampling); [`Stitch::apply`] only samples and blends.
 
-use filmcraft_frame::{Chroma, PixelData, VideoFrame};
+use openeditor_frame::{Chroma, PixelData, VideoFrame};
 use rayon::prelude::*;
 use std::borrow::Cow;
 use std::sync::{Arc, Mutex};
@@ -559,9 +559,9 @@ impl Stitch {
             }
             path[y] = path[y].clamp(ramp[y] / 2.0, dw as f64 - ramp[y] / 2.0);
         }
-        // TEMP DIAGNOSTIC: FILMCRAFT_STITCH_DUMP=<dir> writes the band renders and
+        // TEMP DIAGNOSTIC: OPENEDITOR_STITCH_DUMP=<dir> writes the band renders and
         // the placed seam geometry per frame for offline analysis.
-        if let Ok(dir) = std::env::var("FILMCRAFT_STITCH_DUMP") {
+        if let Ok(dir) = std::env::var("OPENEDITOR_STITCH_DUMP") {
             static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
             let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let p = std::path::Path::new(&dir);
@@ -1218,12 +1218,12 @@ fn flow_limits() -> (f64, f64) {
     (FLOW_MAX_PX * 2.0, FLOW_MAX_PX * 4.0)
 }
 
-/// Whether the 2-D block flow runs (default on; `FILMCRAFT_STITCH_2D=0` falls back to
+/// Whether the 2-D block flow runs (default on; `OPENEDITOR_STITCH_2D=0` falls back to
 /// the 1-D along-seam flow). The 2-D path captures the vertical epipolar shift the
 /// 1-D flow misses; it costs no measurable time (decode dominates) and does not
 /// regress the doubled-object case, so it is the default.
 fn stitch_2d_enabled() -> bool {
-    std::env::var("FILMCRAFT_STITCH_2D").map_or(true, |v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off"))
+    std::env::var("OPENEDITOR_STITCH_2D").map_or(true, |v| !matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off"))
 }
 
 /// The reference depth the baseline-aware reprojection reconciles the two lens
@@ -1234,11 +1234,11 @@ fn stitch_2d_enabled() -> bool {
 /// the SDK oracle: 0.3 m puts the womeninthemix chandelier on the SDK's column
 /// (165 -> 201 vs 204) and littlebird's standing person's flank on its brightness
 /// (22 -> 10.7 vs 11), improves baddie's and the birds' band error, and preserves
-/// far-edge sharpness and frame-to-frame stability. `FILMCRAFT_STITCH_DEPTH`
+/// far-edge sharpness and frame-to-frame stability. `OPENEDITOR_STITCH_DEPTH`
 /// overrides it (0 = infinity, the co-located model).
 const STITCH_DEPTH_M: f64 = 0.3;
 fn stitch_inv_depth() -> f64 {
-    let d = std::env::var("FILMCRAFT_STITCH_DEPTH").ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|d| d.is_finite() && *d >= 0.0);
+    let d = std::env::var("OPENEDITOR_STITCH_DEPTH").ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|d| d.is_finite() && *d >= 0.0);
     match d {
         Some(d) if d > 0.0 => 1.0 / d,
         Some(_) => 0.0,
@@ -1255,7 +1255,7 @@ struct RearSrc<'a> {
 }
 
 /// Align the rear band render onto the front: estimate the shift (1-D along-seam, or
-/// 2-D block flow when `FILMCRAFT_STITCH_2D`), seed it from the previous frame's
+/// 2-D block flow when `OPENEDITOR_STITCH_2D`), seed it from the previous frame's
 /// (`prev`), smooth it temporally, and write the warped rear into `r`. Returns the
 /// 1-D per-row shift and, in 2-D mode, the flow field (for the next frame's hint and
 /// the chroma warp).
@@ -3129,7 +3129,7 @@ fn band_coverage_maps(m: &[PlaneMap; 2], b: &Band, dw: usize, dh: usize, s: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_time::Tick;
+    use openeditor_time::Tick;
 
     /// The seam column per row exactly as [`band_plan`] places it: the 2-D seam cut
     /// when the band is big enough for a bounded graph, else the 1-D DP. Tests that
@@ -3285,7 +3285,7 @@ mod tests {
                     chroma: Chroma::C420,
                     alpha: None,
                 },
-                color: filmcraft_color::ColorInfo::REC709,
+                color: openeditor_color::ColorInfo::REC709,
                 par: (1, 1),
                 pts: Tick::ZERO,
             }
@@ -3590,7 +3590,7 @@ mod tests {
                     chroma: Chroma::C420,
                     alpha: None,
                 },
-                color: filmcraft_color::ColorInfo::REC709,
+                color: openeditor_color::ColorInfo::REC709,
                 par: (1, 1),
                 pts: Tick::ZERO,
             }
@@ -3766,7 +3766,7 @@ mod tests {
             width: c as u32,
             height: c as u32,
             data: PixelData::Yuv8 { planes: planes.map(Arc::new), chroma, alpha: None },
-            color: filmcraft_color::ColorInfo::REC709,
+            color: openeditor_color::ColorInfo::REC709,
             par: (1, 1),
             pts: Tick::ZERO,
         };
@@ -3792,7 +3792,7 @@ mod tests {
                 chroma: Chroma::C420,
                 alpha: None,
             },
-            color: filmcraft_color::ColorInfo::REC709,
+            color: openeditor_color::ColorInfo::REC709,
             par: (1, 1),
             pts: Tick::ZERO,
         };

@@ -1,13 +1,13 @@
 //! DJI Osmo 360 OSV and LRF on real camera footage, when a file is on this machine.
 //!
-//! Never downloads. Point `FILMCRAFT_OSV` at an `.OSV` and, optionally, `FILMCRAFT_LRF` at
+//! Never downloads. Point `OPENEDITOR_OSV` at an `.OSV` and, optionally, `OPENEDITOR_LRF` at
 //! the `.LRF` beside it; without them the test prints SKIPPED. The checks are what the
 //! format guarantees: the camera's calibration is found (the clip stitches to a 2:1
 //! equirectangular picture and names the model), and the equator is covered end to end.
 
 use std::path::PathBuf;
 
-use filmcraft_media::{FrameRequest, SharedSource};
+use openeditor_media::{FrameRequest, SharedSource};
 
 fn file(var: &str) -> Option<PathBuf> {
     let p = std::env::var_os(var).map(PathBuf::from)?;
@@ -15,12 +15,12 @@ fn file(var: &str) -> Option<PathBuf> {
 }
 
 fn open(path: &std::path::Path) -> SharedSource {
-    let r = filmcraft_media::reader::FileReader::open(path).expect("reader");
-    filmcraft_media::reader::open_reader(
+    let r = openeditor_media::reader::FileReader::open(path).expect("reader");
+    openeditor_media::reader::open_reader(
         &path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
         std::sync::Arc::new(r),
-        &filmcraft_codecs::reader_openers(),
-        &filmcraft_codecs::openers(),
+        &openeditor_codecs::reader_openers(),
+        &openeditor_codecs::openers(),
     )
     .expect("open")
 }
@@ -46,14 +46,14 @@ fn check_stitched(src: &SharedSource, kind: &str) {
 
 #[test]
 fn real_osv_and_lrf_stitch_to_equirect() {
-    let Some(osv) = file("FILMCRAFT_OSV") else {
-        eprintln!("SKIPPED: set FILMCRAFT_OSV to an .OSV file (and FILMCRAFT_LRF to its .LRF)");
+    let Some(osv) = file("OPENEDITOR_OSV") else {
+        eprintln!("SKIPPED: set OPENEDITOR_OSV to an .OSV file (and OPENEDITOR_LRF to its .LRF)");
         return;
     };
     let main = open(&osv);
     check_stitched(&main, "OSV");
     assert!(main.info().has_audio());
-    if let Some(lrf) = file("FILMCRAFT_LRF") {
+    if let Some(lrf) = file("OPENEDITOR_LRF") {
         let proxy = open(&lrf);
         check_stitched(&proxy, "LRF");
         // the proxy stands in for the recording: the same length and rate

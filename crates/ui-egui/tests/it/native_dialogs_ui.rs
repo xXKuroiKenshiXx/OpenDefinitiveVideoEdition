@@ -7,8 +7,8 @@ use crate::support::{Drive, builder, demo_session, driver, start};
 use craft::host::{PickKind, Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
 use egui_kittest::kittest::Queryable;
-use filmcraft_ui_egui::{
-    FilmcraftApp,
+use openeditor_ui_egui::{
+    OpenEditorApp,
     framework::{HostServices, install_headless_with},
 };
 use serde_json::{Value, json};
@@ -26,7 +26,7 @@ impl Driver {
         let services = HostServices { files: files.clone(), ..HostServices::headless() };
         let harness = builder().build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), services);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            OpenEditorApp::new(session, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx, files })
     }
@@ -164,8 +164,8 @@ fn closed_settings(d: &mut Driver) {
     d.harness.get_by_role_and_label(egui::accesskit::Role::Group, "Media Cache Files").get_by_label("Browse…").click();
     d.frames(3);
     assert_eq!(d.files.requests().last().unwrap().kind, PickKind::Folder);
-    d.answer(Picked::Paths(vec![PathBuf::from("/tmp/filmcraft-cache-test")]));
-    assert_eq!(d.app().ui.settings.as_ref().unwrap().values.pointer("/mediaCache/location"), Some(&json!("/tmp/filmcraft-cache-test")));
+    d.answer(Picked::Paths(vec![PathBuf::from("/tmp/openeditor-cache-test")]));
+    assert_eq!(d.app().ui.settings.as_ref().unwrap().values.pointer("/mediaCache/location"), Some(&json!("/tmp/openeditor-cache-test")));
     d.harness.get_by_role_and_label(egui::accesskit::Role::Group, "Media Cache Files").get_by_label("Browse…").click();
     d.frames(3);
     let count = d.files.requests().len();
@@ -351,8 +351,8 @@ fn attach_proxies_for_several_clips_pairs_the_picked_files_by_name() {
     assert!(d.files.requests().last().is_some_and(|r| r.kind == PickKind::OpenMany), "one pick of several files");
     d.answer(Picked::Paths(proxies.iter().rev().cloned().collect()));
     for ((id, _), proxy) in originals.iter().zip(&proxies) {
-        let attached = d.app().session.project.item(filmcraft_engine::project::ItemId(*id)).and_then(|i| i.as_media()).and_then(|m| m.proxy.clone());
-        assert_eq!(attached, Some(filmcraft_engine::project::MediaRef::File { path: proxy.to_string_lossy().into_owned() }), "clip {id}");
+        let attached = d.app().session.project.item(openeditor_engine::project::ItemId(*id)).and_then(|i| i.as_media()).and_then(|m| m.proxy.clone());
+        assert_eq!(attached, Some(openeditor_engine::project::MediaRef::File { path: proxy.to_string_lossy().into_owned() }), "clip {id}");
     }
 }
 
@@ -383,7 +383,7 @@ fn attach_proxies_answered_after_the_project_changed_attaches_nothing() {
     d.answer(Picked::Paths(proxies.clone()));
     assert_eq!(d.app().ui.status, "Nothing attached: another project opened meanwhile", "the dropped pick says why");
     for id in &after {
-        let proxy = d.app().session.project.item(filmcraft_engine::project::ItemId(*id)).and_then(|i| i.as_media()).and_then(|m| m.proxy.clone());
+        let proxy = d.app().session.project.item(openeditor_engine::project::ItemId(*id)).and_then(|i| i.as_media()).and_then(|m| m.proxy.clone());
         assert_eq!(proxy, None, "clip {id} of the new project took a proxy picked for the old one");
     }
     // a pick for one clip says so too
@@ -576,7 +576,7 @@ fn a_pick_through_the_native_file_service_is_answered() {
         let (service, panels) =
             craft::dialogs::service::FileService::scripted(craft::host::Wake::new(move || ctx.request_repaint()), [craft::dialogs::Answer::Paths(vec![wav()])]);
         install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), HostServices { files: Arc::new(service), ..HostServices::headless() });
-        FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx).with_file_panels(panels)
+        OpenEditorApp::new(session, &cc.egui_ctx).with_control(rx).with_file_panels(panels)
     });
     let mut d: PanelsDriver = start(PanelsDriver { harness, tx });
     let before = d.app().session.project.items.len();
@@ -603,8 +603,8 @@ fn file_menu_image_sequence_import_uses_the_shown_bin() {
     d.answer(Picked::Paths(vec![dir.path().join("plate_001.png")]));
     d.wait_until("image sequence imported", |d| d.app().session.project.items.len() > before);
     let project = &d.app().session.project;
-    let [filmcraft_project::BinEntry::Item(id)] = project.root.find_bin(filmcraft_project::BinId(bin)).unwrap().children.as_slice() else {
+    let [openeditor_project::BinEntry::Item(id)] = project.root.find_bin(openeditor_project::BinId(bin)).unwrap().children.as_slice() else {
         panic!("the imported image sequence belongs to the shown bin");
     };
-    assert_eq!(project.item(*id).unwrap().as_media().unwrap().info.kind, filmcraft_media::MediaKind::ImageSequence);
+    assert_eq!(project.item(*id).unwrap().as_media().unwrap().info.kind, openeditor_media::MediaKind::ImageSequence);
 }

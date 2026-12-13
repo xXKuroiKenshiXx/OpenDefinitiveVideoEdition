@@ -11,17 +11,17 @@ use craft::timeline::ClipInfo;
 use craft::timeline::ui::{ClipFace, eased_thumbnail_tiles};
 use craft::ui::primitives::{ContentPainterCx, HAlign, TextRun};
 use egui::{Color32, Rect, Shape, Stroke, pos2, vec2};
-use filmcraft_engine::sequence_tools::{DuplicateFrames, duplicate_frames};
-use filmcraft_project::{ClipId, ItemId, TrackItem, TrackKind};
-use filmcraft_time::{Tick, TimeRange};
+use openeditor_engine::sequence_tools::{DuplicateFrames, duplicate_frames};
+use openeditor_project::{ClipId, ItemId, TrackItem, TrackKind};
+use openeditor_time::{Tick, TimeRange};
 
 use super::waveforms::{self, Lane, Repaint};
-use crate::FilmcraftApp;
+use crate::OpenEditorApp;
 
 /// The colours of the duplicate frame stripes, one per master clip with duplicate frames, in the order the clips appear
 /// in the sequence. They mark groups of data, as the label colours do, so they are an app palette and no theme role;
 /// the values are production's `draw_clip` table.
-const DUPLICATE_FRAME_COLORS: [Color32; filmcraft_engine::sequence_tools::DUPLICATE_FRAME_COLORS] = [
+const DUPLICATE_FRAME_COLORS: [Color32; openeditor_engine::sequence_tools::DUPLICATE_FRAME_COLORS] = [
     Color32::from_rgb(0xe8, 0x4a, 0x4a),
     Color32::from_rgb(0x3d, 0x9b, 0xe9),
     Color32::from_rgb(0x4c, 0xc2, 0x5a),
@@ -46,7 +46,7 @@ const THUMBNAIL_WIDTH: u32 = 160;
 /// A thumbnail tile's picture: (item, media time, width asked for).
 type ThumbKey = (ItemId, Tick, u32);
 
-/// The video frames the clip painter wants. The painter only has `&FilmcraftApp` and uploading a picture takes
+/// The video frames the clip painter wants. The painter only has `&OpenEditorApp` and uploading a picture takes
 /// the app mutably, so the painter lists the tiles it wants and [`pump`] uploads them with `&mut app` before the next
 /// pass is shown; the painter draws what an earlier pump uploaded.
 #[derive(Default)]
@@ -104,13 +104,13 @@ impl DuplicateCache {
     }
 
     /// What the markers on show would have to be worked out for now.
-    fn wanted_key(app: &FilmcraftApp) -> Option<DuplicatesKey> {
+    fn wanted_key(app: &OpenEditorApp) -> Option<DuplicatesKey> {
         Some((app.session.revision, app.session.state.active_sequence?, Arc::as_ptr(&app.session.project) as usize))
     }
 
     /// The markers to paint: none while Show Duplicate Frame Markers is off. After the project changes the last
     /// markers of the same sequence stay on show until the new ones are ready; the comparison is submitted once.
-    pub(super) fn markers(&self, app: &FilmcraftApp, ctx: &egui::Context) -> DuplicateMarkers {
+    pub(super) fn markers(&self, app: &OpenEditorApp, ctx: &egui::Context) -> DuplicateMarkers {
         if !app.session.state.show_duplicate_frame_markers {
             return Arc::default();
         }
@@ -149,7 +149,7 @@ impl DuplicateCache {
 /// Takes the finished peak and duplicate jobs, and uploads the frames the painter wanted in the passes since the last
 /// pump (each upload marks the texture used, so the least used thumbnails are freed past `MAX_THUMB_TEXTURES`); once
 /// per pass before the Timeline is shown. A second pass of a frame takes the wants of the first.
-pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut OpenEditorApp, ctx: &egui::Context) {
     waveforms::pump_peaks(app, ctx);
     let view = &app.ui.timeline;
     let viewport = (view.time.start, view.time.points_per_second, view.v_scroll, view.a_scroll);
@@ -237,12 +237,12 @@ pub(super) fn paint_hatch(p: &egui::Painter, r: Rect) {
 
 /// The part of a nest clip that runs past the end of its sequence's contents, which is empty: one place for the
 /// painter's hatch and the model's `.empty` node.
-pub(super) fn empty_end(app: &FilmcraftApp, it: &TrackItem) -> Option<TimeRange> {
+pub(super) fn empty_end(app: &OpenEditorApp, it: &TrackItem) -> Option<TimeRange> {
     app.session.project.nest_overhang(it)
 }
 
 /// The picture a tile of clip `it` shows: a multi-camera clip shows its angle's clip, as (item, media time).
-fn tile_frame(app: &FilmcraftApp, it: &TrackItem, rate: filmcraft_time::FrameRate, offset: Tick) -> (ItemId, Tick) {
+fn tile_frame(app: &OpenEditorApp, it: &TrackItem, rate: openeditor_time::FrameRate, offset: Tick) -> (ItemId, Tick) {
     let at = rate.snap(it.source_time_at(it.start + offset));
     app.session
         .project
@@ -264,12 +264,12 @@ fn leading_trim_tile(it: &TrackItem, stored: &TrackItem, offset: Tick) -> bool {
 /// Video thumbnails under the name band: the head frame, head and tail, or frames side by side across the clip (Show
 /// Video Thumbnails in the wrench menu).
 fn thumbnails(
-    app: &FilmcraftApp,
+    app: &OpenEditorApp,
     cx: &ContentPainterCx<'_>,
     face: &ClipFace,
     it: &TrackItem,
     stored: &TrackItem,
-    rate: filmcraft_time::FrameRate,
+    rate: openeditor_time::FrameRate,
     visible: Rect,
 ) {
     let body = face.picture;
@@ -278,8 +278,8 @@ fn thumbnails(
         return;
     }
     let aspect = app.session.project.item(it.item).and_then(|pi| match &pi.kind {
-        filmcraft_project::ItemKind::Media(m) => m.info.video.as_ref().map(|v| v.width as f32 / v.height as f32),
-        filmcraft_project::ItemKind::Sequence(s) => Some(s.settings.width as f32 / s.settings.height as f32),
+        openeditor_project::ItemKind::Media(m) => m.info.video.as_ref().map(|v| v.width as f32 / v.height as f32),
+        openeditor_project::ItemKind::Sequence(s) => Some(s.settings.width as f32 / s.settings.height as f32),
         _ => None,
     });
     let Some(aspect) = aspect.filter(|a| a.is_finite() && *a > 0.0) else { return };
@@ -325,12 +325,12 @@ fn fx_badge_ink(tokens: &craft::theme::Tokens, standard: bool, fill: craft::them
 /// Paints what a clip carries over the fill and name its lane draws: `face` is the lane's split of the body, `visible`
 /// the part of the body inside the lane and `info` the clip as the model lists it. The clip is read from the previewed
 /// item while a gesture changes it, so a waveform stays on its media.
-pub(super) fn paint(app: &FilmcraftApp, cx: &ContentPainterCx<'_>, face: &ClipFace, visible: Rect, info: &ClipInfo<'_>) {
+pub(super) fn paint(app: &OpenEditorApp, cx: &ContentPainterCx<'_>, face: &ClipFace, visible: Rect, info: &ClipInfo<'_>) {
     let Some(seq) = app.session.active_sequence() else { return };
     let id = ClipId(info.id.0);
     // The lane already supplies the track and start. A live trim or move
     // can change either, so verify identity and fall back for such gestures.
-    let located = seq.track(filmcraft_project::TrackId(info.track.0)).and_then(|tr| {
+    let located = seq.track(openeditor_project::TrackId(info.track.0)).and_then(|tr| {
         let i = tr.items.partition_point(|it| it.start < info.range.start);
         tr.items.get(i).filter(|it| it.id == id).map(|it| (tr, it))
     });
@@ -410,14 +410,14 @@ pub(super) fn paint(app: &FilmcraftApp, cx: &ContentPainterCx<'_>, face: &ClipFa
 mod tests {
     #[test]
     fn trim_head_reversed_in_only() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = openeditor_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let seq = session.active_sequence().unwrap();
         let frame = seq.settings.frame_rate.frame_duration();
         let mut stored = seq.video_tracks[0].items[0].clone();
         stored.reverse = true;
         let mut preview = stored.clone();
-        filmcraft_edit::move_edge(&mut preview, filmcraft_edit::Edge::In, frame, true);
+        openeditor_edit::move_edge(&mut preview, openeditor_edit::Edge::In, frame, true);
         assert_eq!(preview.source_in, stored.source_in);
         assert_ne!(preview.source_time_at(preview.start), stored.source_time_at(stored.start));
         assert!(leading_trim_tile(&preview, &stored, Tick::ZERO));
@@ -427,7 +427,7 @@ mod tests {
         moved.start += frame;
         assert!(!leading_trim_tile(&moved, &stored, Tick::ZERO));
         let mut out = stored.clone();
-        filmcraft_edit::move_edge(&mut out, filmcraft_edit::Edge::Out, -frame, true);
+        openeditor_edit::move_edge(&mut out, openeditor_edit::Edge::Out, -frame, true);
         assert!(!leading_trim_tile(&out, &stored, Tick::ZERO));
     }
 
@@ -458,8 +458,8 @@ mod tests {
     }
 
     use super::*;
-    use filmcraft_project::Sequence;
-    use filmcraft_time::TICKS_PER_SECOND;
+    use openeditor_project::Sequence;
+    use openeditor_time::TICKS_PER_SECOND;
     use serde_json::json;
 
     fn second(n: i64) -> Tick {
@@ -496,11 +496,11 @@ mod tests {
 
     #[test]
     fn duplicate_stripes_exist_for_repeated_clips_only_while_shown_and_follow_edits() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = openeditor_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let ctx = egui::Context::default();
         // jobs run as they are submitted, so a pass's comparison has finished before the next pump
-        craft::host::Host::builder(craft::host::AppInfo { id: "filmcraft", name: "Open Editor", version: "0" })
+        craft::host::Host::builder(craft::host::AppInfo { id: "openeditor", name: "Open Definitive Editor", version: "0" })
             .jobs(Arc::new(craft::host::InlineJobs))
             .install(&ctx);
         let (first, item, start, source_in, duration) = {
@@ -510,13 +510,13 @@ mod tests {
         session
             .execute("timeline.place", json!({"item": item, "track": "V2", "time": start, "sourceIn": source_in, "duration": duration, "audio": false}))
             .unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
-        let clips = |app: &FilmcraftApp| -> Vec<ClipId> {
+        let mut app = OpenEditorApp::new(session, &egui::Context::default());
+        let clips = |app: &OpenEditorApp| -> Vec<ClipId> {
             let q: &Sequence = app.session.active_sequence().unwrap();
             q.video_tracks.iter().flat_map(|t| &t.items).filter(|i| i.item.0 == item && i.start.0 == start).map(|i| i.id).collect()
         };
         // one pass as the host runs it: the pump, the painter asking, and the next pass's pump taking the result
-        let settle = |app: &mut FilmcraftApp| {
+        let settle = |app: &mut OpenEditorApp| {
             pump(app, &ctx);
             app.tl.duplicates.markers(app, &ctx);
             pump(app, &ctx);
@@ -542,14 +542,14 @@ mod tests {
         assert!(clips(&app).iter().all(|c| app.tl.duplicates.of(*c).is_some()), "both are marked again after redo");
     }
 
-    /// Both fx badges read on the clips they mark in every FilmCraft look, Light included: over each default media
+    /// Both fx badges read on the clips they mark in every Open Definitive Editor look, Light included: over each default media
     /// label's fill, the badge ink holds the theme's text contrast minimum, the effects badge keeps the warning's warm
     /// hue and the two badges stay apart (row 1847).
     #[test]
     fn fx_badges_hold_text_contrast_on_default_clip_fills_in_every_look() {
         use craft::theme::{AppId, Appearance, Contrast, Mode, Size, TextSize, ThemeId, builtins, contrast_ratio, over, resolve, text_contrast_min};
-        use filmcraft_engine::settings::LabelPrefs;
-        let app = AppId::parse(crate::appearance::APP_ID).expect("Open Editor's app id has the id form");
+        use openeditor_engine::settings::LabelPrefs;
+        let app = AppId::parse(crate::appearance::APP_ID).expect("Open Definitive Editor's app id has the id form");
         let themes = builtins();
         let prefs = LabelPrefs::default();
         let d = &prefs.defaults;

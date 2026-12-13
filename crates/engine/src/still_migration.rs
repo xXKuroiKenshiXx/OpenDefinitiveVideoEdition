@@ -18,9 +18,9 @@
 
 use std::collections::HashSet;
 
-use filmcraft_media::MediaKind;
-use filmcraft_project::{ItemId, ItemKind, Param, ParamValue, Project, TrackKind};
 use image::metadata::Orientation;
+use openeditor_media::MediaKind;
+use openeditor_project::{ItemId, ItemKind, Param, ParamValue, Project, TrackKind};
 
 use crate::{MediaPool, Services};
 

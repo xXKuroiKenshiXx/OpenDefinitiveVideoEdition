@@ -1,5 +1,5 @@
 //! Stitch an Insta360 `.insv` to an equirectangular frame: `cargo run --release -p
-//! filmcraft-codecs --example insv_stitch -- in.insv [out.ppm] [seconds]`.
+//! openeditor-codecs --example insv_stitch -- in.insv [out.ppm] [seconds]`.
 //!
 //! Opens the file with a random-access reader (the INSV source decodes both fisheye
 //! tracks and projects them with the trailer's factory calibration; the parts of a
@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use filmcraft_media::{MediaError, SharedSource};
+use openeditor_media::{MediaError, SharedSource};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -35,12 +35,12 @@ fn main() {
     };
     println!("container: {}", info.container);
     println!("{}x{} {:.3} fps, {:.1}s", v.width, v.height, v.frame_rate.as_f64(), info.duration.seconds());
-    let t = if secs >= 0.0 { filmcraft_time::Tick::from_seconds_f64(secs) } else { filmcraft_time::Tick(info.duration.0 * 3 / 10) };
+    let t = if secs >= 0.0 { openeditor_time::Tick::from_seconds_f64(secs) } else { openeditor_time::Tick(info.duration.0 * 3 / 10) };
     // Optional 4th arg: decode that many CONSECUTIVE frames from t (the seam's
     // temporal smoothing only engages when frames arrive in order, as in playback).
     let frames: usize = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(1).clamp(1, 600);
-    let dt = filmcraft_time::FrameRate { num: v.frame_rate.num.max(1), den: v.frame_rate.den.max(1) }.frame_duration();
-    let mut f = match src.video_frame(filmcraft_media::FrameRequest::full(t)) {
+    let dt = openeditor_time::FrameRate { num: v.frame_rate.num.max(1), den: v.frame_rate.den.max(1) }.frame_duration();
+    let mut f = match src.video_frame(openeditor_media::FrameRequest::full(t)) {
         Ok(f) => f,
         Err(e) => {
             eprintln!("{e}");
@@ -49,8 +49,8 @@ fn main() {
     };
     for i in 0..frames {
         if i > 0 {
-            let ti = filmcraft_time::Tick(t.0.saturating_add((i as i64).saturating_mul(dt.0)));
-            f = match src.video_frame(filmcraft_media::FrameRequest::full(ti)) {
+            let ti = openeditor_time::Tick(t.0.saturating_add((i as i64).saturating_mul(dt.0)));
+            f = match src.video_frame(openeditor_media::FrameRequest::full(ti)) {
                 Ok(f) => f,
                 Err(e) => {
                     eprintln!("{e}");
@@ -78,24 +78,24 @@ fn main() {
 /// recording (the same discovery the engine's media pool does, over the filesystem).
 fn open(path: &Path) -> Result<SharedSource, MediaError> {
     let single = |p: &Path| -> Result<SharedSource, MediaError> {
-        let r = filmcraft_media::reader::FileReader::open(p).map_err(|e| MediaError::Io(format!("{}: {e}", p.display())))?;
+        let r = openeditor_media::reader::FileReader::open(p).map_err(|e| MediaError::Io(format!("{}: {e}", p.display())))?;
         let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        filmcraft_media::reader::open_reader(
+        openeditor_media::reader::open_reader(
             &name,
-            Arc::new(r) as filmcraft_media::SharedReader,
-            &filmcraft_codecs::reader_openers(),
-            &filmcraft_codecs::openers(),
+            Arc::new(r) as openeditor_media::SharedReader,
+            &openeditor_codecs::reader_openers(),
+            &openeditor_codecs::openers(),
         )
     };
     let Some(name) = path.file_name().map(|n| n.to_string_lossy().to_string()) else { return single(path) };
-    let Some((prefix, _)) = filmcraft_codecs::insta360::spanned_part(&name) else { return single(path) };
+    let Some((prefix, _)) = openeditor_codecs::insta360::spanned_part(&name) else { return single(path) };
     let Some(dir) = path.parent() else { return single(path) };
     let Ok(entries) = std::fs::read_dir(dir) else { return single(path) };
     let mut parts: Vec<(u32, PathBuf)> = entries
         .flatten()
         .filter_map(|e| {
             let n = e.file_name().to_string_lossy().to_string();
-            filmcraft_codecs::insta360::spanned_part(&n).filter(|(p, _)| *p == prefix).map(|(_, seg)| (seg, e.path()))
+            openeditor_codecs::insta360::spanned_part(&n).filter(|(p, _)| *p == prefix).map(|(_, seg)| (seg, e.path()))
         })
         .collect();
     parts.sort_by_key(|(seg, _)| *seg);
@@ -103,7 +103,7 @@ fn open(path: &Path) -> Result<SharedSource, MediaError> {
         return single(path);
     }
     let opened: Result<Vec<SharedSource>, MediaError> = parts.iter().map(|(_, p)| single(p)).collect();
-    match opened.and_then(|v| filmcraft_codecs::SpannedSource::new(&name, v).map(|s| Arc::new(s) as SharedSource)) {
+    match opened.and_then(|v| openeditor_codecs::SpannedSource::new(&name, v).map(|s| Arc::new(s) as SharedSource)) {
         // parts that will not join (or did not open): the file still plays standalone
         Ok(s) => Ok(s),
         Err(_) => single(path),

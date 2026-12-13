@@ -9,10 +9,10 @@
 
 use std::sync::Arc;
 
-use filmcraft_color::{ColorInfo, Transfer};
-use filmcraft_frame::VideoFrame;
-use filmcraft_time::FrameRate;
 use image::metadata::Orientation;
+use openeditor_color::{ColorInfo, Transfer};
+use openeditor_frame::VideoFrame;
+use openeditor_time::FrameRate;
 
 use super::{DEFAULT_STILL_DURATION, StillSource};
 use crate::{MediaError, MediaInfo, MediaKind, Result, VideoStreamInfo};
@@ -68,7 +68,7 @@ pub fn still(name: &str, bytes: &[u8]) -> Result<StillSource> {
     Ok(StillSource { info, frame: Arc::new(frame), orientation: Orientation::NoTransforms })
 }
 
-/// Decode through the shared codec, retaining FilmCraft's image and scratch limits.
+/// Decode through the shared codec, retaining Open Definitive Editor's image and scratch limits.
 pub fn decode(name: &str, b: &[u8]) -> Result<VideoFrame> {
     let mut limits = craft_hdr::Limits::default();
     limits.max_pixels = MAX_PIXELS;

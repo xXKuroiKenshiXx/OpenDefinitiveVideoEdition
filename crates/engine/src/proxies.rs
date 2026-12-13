@@ -15,10 +15,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use filmcraft_export::{AudioSettings, ExportSettings, Format, Progress, Report};
-use filmcraft_media::{MediaKind, SharedSource};
-use filmcraft_project::{AudioChannels, FileRecord, IngestAction, ItemId, ItemKind, MediaClip, MediaRef, Project, ProjectItem, SequenceSettings, TrackKind};
-use filmcraft_time::{Tick, TimeRange};
+use openeditor_export::{AudioSettings, ExportSettings, Format, Progress, Report};
+use openeditor_media::{MediaKind, SharedSource};
+use openeditor_project::{AudioChannels, FileRecord, IngestAction, ItemId, ItemKind, MediaClip, MediaRef, Project, ProjectItem, SequenceSettings, TrackKind};
+use openeditor_time::{Tick, TimeRange};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -181,7 +181,7 @@ fn transcode_with_file(
     let mut c = clip.clone();
     c.offline = false;
     c.detach_proxy();
-    let item = p.add_item(name, filmcraft_project::Label::Iris, ItemKind::Media(Box::new(c)), None);
+    let item = p.add_item(name, openeditor_project::Label::Iris, ItemKind::Media(Box::new(c)), None);
     let has_v = info.video.is_some();
     let has_a = info.has_audio();
     let seq = p.new_sequence("transcode", st, usize::from(has_v), usize::from(has_a), None);
@@ -222,7 +222,7 @@ fn transcode_with_file(
     let tc_dropped = match (file_start, start_tc) {
         (None, _) => None,
         (Some(_), None) => Some("its start is out of a timecode track's range".to_string()),
-        (Some(_), Some(_)) if !filmcraft_export::timecode_track_supported(rate) => Some(format!("a timecode track can't count {} fps", rate.as_f64())),
+        (Some(_), Some(_)) if !openeditor_export::timecode_track_supported(rate) => Some(format!("a timecode track can't count {} fps", rate.as_f64())),
         (Some(_), Some(_)) => None,
     };
     let format = if has_v { preset.format } else { Format::Wav };
@@ -244,7 +244,7 @@ fn transcode_with_file(
     };
     let project = Arc::new(p);
     let provider = move |id: ItemId| (id == item).then(|| src.clone());
-    let mut report = filmcraft_export::export(&project, seq, &settings, &provider, progress).map_err(|e| e.to_string())?;
+    let mut report = openeditor_export::export(&project, seq, &settings, &provider, progress).map_err(|e| e.to_string())?;
     if let Some(why) = tc_dropped {
         report.warnings.push(format!("{name}: no timecode or reel written, {why}"));
     }
@@ -277,7 +277,7 @@ impl Drop for ReservedOutput {
     fn drop(&mut self) {
         if !self.keep {
             // Only our own file goes: a replacement someone put at the path is theirs.
-            let ours = self.file.as_deref().is_none_or(|f| filmcraft_export::path_is_file(&self.path.to_string_lossy(), f));
+            let ours = self.file.as_deref().is_none_or(|f| openeditor_export::path_is_file(&self.path.to_string_lossy(), f));
             // Release our handle before removal, which is required on Windows.
             self.file.take();
             if ours {
@@ -538,7 +538,7 @@ fn start_job(s: &mut Session, label: String, work: Vec<(ItemId, ReservedOutput, 
         *res.lock().unwrap_or_else(|x| x.into_inner()) = Some(r);
     };
     // guarded inside its turn, so a job that panics is marked finished before the next one starts
-    let run = crate::export_tools::guard_job(job.progress.clone(), job.result.clone(), move || filmcraft_export::on_own_threads(0, run));
+    let run = crate::export_tools::guard_job(job.progress.clone(), job.result.clone(), move || openeditor_export::on_own_threads(0, run));
     // its turn first, on the job's thread, so a queued job holds no pool of threads while it waits
     // (a job cancelled while it waits raises the same flag the loop above checks); the ticket lets
     // the next job go when this one is done
@@ -557,7 +557,7 @@ fn start_job(s: &mut Session, label: String, work: Vec<(ItemId, ReservedOutput, 
         run();
         poll(s);
     } else {
-        std::thread::Builder::new().name("filmcraft-proxies".into()).spawn(run).map_err(|e| EngineError::Other(e.to_string()))?;
+        std::thread::Builder::new().name("openeditor-proxies".into()).spawn(run).map_err(|e| EngineError::Other(e.to_string()))?;
     }
     Ok(id)
 }
@@ -642,7 +642,7 @@ pub fn poll(s: &mut Session) {
 /// started, and the records prove that the copy `out` was encoded from is the file the item records
 /// now ([`FileRecord::describes`]). It compares those states only, from the project: an item linked
 /// away and back to the same, unchanged file passes, and so does one whose original went missing
-/// while the job ran, as nothing read it since; a file written over that FilmCraft hasn't read
+/// while the job ran, as nothing read it since; a file written over that Open Definitive Editor hasn't read
 /// again since is not seen.
 pub(crate) fn unchanged_since_start(p: &Project, out: &JobOutput, started: &[(ItemId, String, Tick)]) -> bool {
     let Some((_, path, dur)) = started.iter().find(|(i, ..)| *i == out.item) else { return true };

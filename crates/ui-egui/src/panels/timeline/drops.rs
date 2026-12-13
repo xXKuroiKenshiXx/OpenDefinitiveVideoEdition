@@ -9,11 +9,11 @@ use craft::timeline::ui::{DropBand, DropHover, DropPreview, TimelineDrop};
 use craft::timeline::{TrackId as LaneId, TrackKind as LaneKind};
 use craft::ui::runtime::drag::{DropMark, DropTarget, OsFiles};
 use egui::{Pos2, Rect};
-use filmcraft_project::{ClipId, ItemId, Sequence, TrackId, TrackKind};
-use filmcraft_time::{Tick, TimeRange};
+use openeditor_project::{ClipId, ItemId, Sequence, TrackId, TrackKind};
+use openeditor_time::{Tick, TimeRange};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::OpenEditorApp;
 use crate::drag::DragPayload;
 use crate::panels::source_drag::SourceDrag;
 
@@ -63,7 +63,7 @@ enum Dest {
 
 /// The destination of `item` at `spot`, refusing a row or a new track of a kind the item (or the
 /// source selection) does not carry.
-fn destination(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<Dest> {
+fn destination(app: &OpenEditorApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<Dest> {
     let carries = |kind: TrackKind| {
         source.is_none_or(|s| match kind {
             TrackKind::Video => s.video,
@@ -138,17 +138,17 @@ pub(crate) fn move_bands(ghosts: &[(ClipId, TrackKind, Tick, Tick)]) -> Vec<Drop
 }
 
 /// The duration the item takes as a drop, and the source range placement counts lanes over.
-fn spans(app: &FilmcraftApp, seq: &Sequence, item: ItemId, source: Option<SourceDrag>) -> (Tick, TimeRange) {
+fn spans(app: &OpenEditorApp, seq: &Sequence, item: ItemId, source: Option<SourceDrag>) -> (Tick, TimeRange) {
     let rate = seq.settings.frame_rate;
     let still = app.session.prefs.timeline.still_duration(rate);
-    let is_still = app.session.project.item(item).and_then(|i| i.as_media()).is_some_and(|m| m.info.kind == filmcraft_media::MediaKind::Still);
+    let is_still = app.session.project.item(item).and_then(|i| i.as_media()).is_some_and(|m| m.info.kind == openeditor_media::MediaKind::Still);
     let dur = source
         .map(|s| s.range.duration)
         .unwrap_or_else(|| app.session.project.item(item).map(|i| i.duration()).filter(|d| d.0 > 0 && !is_still).unwrap_or(still));
     (dur, source.map_or(TimeRange::new(Tick::ZERO, dur), |s| s.range))
 }
 
-fn item_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<DropPreview> {
+fn item_preview(app: &OpenEditorApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<DropPreview> {
     let dest = destination(app, seq, spot, item, source)?;
     let (dur, range) = spans(app, seq, item, source);
     let lanes = app.session.placement_lanes(item, range, source.is_none_or(|s| s.video), source.is_none_or(|s| s.audio));
@@ -157,11 +157,11 @@ fn item_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, item: ItemId, s
 }
 
 /// The video track under the drop, for a template.
-fn video_row<'s>(seq: &'s Sequence, spot: &Spot) -> Option<&'s filmcraft_project::Track> {
+fn video_row<'s>(seq: &'s Sequence, spot: &Spot) -> Option<&'s openeditor_project::Track> {
     seq.track(TrackId(spot.track?.0)).filter(|t| t.kind == TrackKind::Video)
 }
 
-fn template_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot) -> Option<DropPreview> {
+fn template_preview(app: &OpenEditorApp, seq: &Sequence, spot: &Spot) -> Option<DropPreview> {
     // A rule has no time axis, so the outline covers the default still duration
     let span = TimeRange::new(spot.at, app.session.prefs.timeline.still_duration(seq.settings.frame_rate));
     Some(match video_row(seq, spot) {
@@ -188,9 +188,9 @@ fn landing(seq: &Sequence, spot: &Spot) -> Option<Landing> {
 }
 
 fn transition_kind(effect: &str) -> Option<TrackKind> {
-    filmcraft_project::find_effect(effect).and_then(|d| match d.kind {
-        filmcraft_project::EffectKind::VideoTransition => Some(TrackKind::Video),
-        filmcraft_project::EffectKind::AudioTransition => Some(TrackKind::Audio),
+    openeditor_project::find_effect(effect).and_then(|d| match d.kind {
+        openeditor_project::EffectKind::VideoTransition => Some(TrackKind::Video),
+        openeditor_project::EffectKind::AudioTransition => Some(TrackKind::Audio),
         _ => None,
     })
 }
@@ -205,32 +205,32 @@ struct TransitionPlan {
 
 /// Snaps the drop to the cut: Start at Cut, Center at Cut or End at Cut, by where the drop is
 /// relative to it (beyond half the transition's span). `None` on a wrong-kind or locked track.
-fn transition_plan(app: &FilmcraftApp, seq: &Sequence, effect: &str, l: &Landing, at: Tick) -> Option<TransitionPlan> {
+fn transition_plan(app: &OpenEditorApp, seq: &Sequence, effect: &str, l: &Landing, at: Tick) -> Option<TransitionPlan> {
     let kind = transition_kind(effect)?;
     if kind != l.kind || l.locked {
         return None;
     }
     let edge = if at - l.start < l.end - at { "in" } else { "out" };
     let mut params = json!({"effect": effect, "clip": l.clip.0, "edge": edge});
-    let (_, tr) = filmcraft_engine::commands::preview_transition(&app.session, &params, kind).ok()?;
+    let (_, tr) = openeditor_engine::commands::preview_transition(&app.session, &params, kind).ok()?;
     let cut = if edge == "in" { l.start } else { l.end };
     let half = tr.duration.mul_ratio(1, 2);
     let align = if at < cut - half {
-        filmcraft_edit::transitions::Alignment::End
+        openeditor_edit::transitions::Alignment::End
     } else if at > cut + half {
-        filmcraft_edit::transitions::Alignment::Start
+        openeditor_edit::transitions::Alignment::Start
     } else {
-        filmcraft_edit::transitions::Alignment::Center
+        openeditor_edit::transitions::Alignment::Center
     };
     params["align"] = json!(align.id());
-    let (_, tr) = filmcraft_engine::commands::preview_transition(&app.session, &params, kind).ok()?;
+    let (_, tr) = openeditor_engine::commands::preview_transition(&app.session, &params, kind).ok()?;
     let label = crate::i18n::I18N
-        .t(crate::i18n::lang(), filmcraft_edit::transitions::alignment(&tr, cut, seq.settings.frame_rate.frame_duration()).label())
+        .t(crate::i18n::lang(), openeditor_edit::transitions::alignment(&tr, cut, seq.settings.frame_rate.frame_duration()).label())
         .to_string();
     Some(TransitionPlan { params, range: TimeRange::new(tr.start, tr.duration), cut, label })
 }
 
-fn effect_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, effect: &str) -> Option<DropPreview> {
+fn effect_preview(app: &OpenEditorApp, seq: &Sequence, spot: &Spot, effect: &str) -> Option<DropPreview> {
     let l = landing(seq, spot)?;
     if transition_kind(effect).is_some() {
         let plan = transition_plan(app, seq, effect, &l, spot.at)?;
@@ -241,7 +241,7 @@ fn effect_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, effect: &str)
 
 /// The preview rule of the items, sources, templates, effects and Media Browser files dragged over
 /// the Timeline; bins are refused.
-pub(crate) fn rule(app: &FilmcraftApp) -> impl Fn(&DropHover<'_, DragPayload>) -> Option<DropPreview> + '_ {
+pub(crate) fn rule(app: &OpenEditorApp) -> impl Fn(&DropHover<'_, DragPayload>) -> Option<DropPreview> + '_ {
     move |hover| {
         let seq = app.session.active_sequence()?;
         let spot = Spot::of_hover(hover);
@@ -268,20 +268,20 @@ pub(crate) struct SequenceProbe {
 }
 
 impl SequenceProbe {
-    fn start(app: &FilmcraftApp, path: String) -> Self {
+    fn start(app: &OpenEditorApp, path: String) -> Self {
         let length = Arc::new(OnceLock::new());
         let (services, slot, first) = (app.session.services.clone(), length.clone(), path.clone());
-        let rate = filmcraft_engine::settings::timebase_rate(&app.session.prefs.media.indeterminate_timebase);
+        let rate = openeditor_engine::settings::timebase_rate(&app.session.prefs.media.indeterminate_timebase);
         let find = move || {
             let found = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                filmcraft_engine::media_pool::image_sequence_frames(&first, &*services).ok().filter(|f| f.len() > 1)?;
-                filmcraft_engine::media_pool::open_image_sequence(&first, &*services, rate, &first).ok().map(|src| src.info().duration)
+                openeditor_engine::media_pool::image_sequence_frames(&first, &*services).ok().filter(|f| f.len() > 1)?;
+                openeditor_engine::media_pool::open_image_sequence(&first, &*services, rate, &first).ok().map(|src| src.info().duration)
             }));
             let _ = slot.set(found.ok().flatten());
         };
         if cfg!(target_arch = "wasm32") {
             find();
-        } else if std::thread::Builder::new().name("filmcraft-drop-sequence".into()).spawn(find).is_err() {
+        } else if std::thread::Builder::new().name("openeditor-drop-sequence".into()).spawn(find).is_err() {
             let _ = length.set(None);
         }
         SequenceProbe { path, length }
@@ -290,9 +290,9 @@ impl SequenceProbe {
 
 /// The one file a drag would import by itself, which `file.import` may take for an image sequence:
 /// the only OS file, or the only Media Browser file not yet in the project.
-fn lone_import(app: &FilmcraftApp, os_paths: &[String], browser_paths: &[String]) -> Option<String> {
+fn lone_import(app: &OpenEditorApp, os_paths: &[String], browser_paths: &[String]) -> Option<String> {
     let mut fresh: Vec<&String> = os_paths.iter().collect();
-    fresh.extend(browser_paths.iter().filter(|p| filmcraft_engine::media_browser::item_for_path(&app.session, p).is_none()));
+    fresh.extend(browser_paths.iter().filter(|p| openeditor_engine::media_browser::item_for_path(&app.session, p).is_none()));
     match fresh.as_slice() {
         [one] => Some((*one).clone()),
         _ => None,
@@ -301,7 +301,7 @@ fn lone_import(app: &FilmcraftApp, os_paths: &[String], browser_paths: &[String]
 
 /// Start non-blocking probes for the files being dragged, so the Timeline drop preview knows their
 /// video/audio streams and durations without stalling the UI thread.
-pub(crate) fn pump_probes(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump_probes(app: &mut OpenEditorApp, ctx: &egui::Context) {
     // OS files are always imported anew, so those already in the project are probed too
     let os_paths: Vec<String> = if app.session.prefs.timeline.drop_import_to_timeline {
         ctx.input(|i| i.raw.hovered_files.iter().filter_map(|f| f.path.as_ref().map(|p| p.to_string_lossy().into_owned())).collect())
@@ -315,13 +315,13 @@ pub(crate) fn pump_probes(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let mut pending = false;
     for path in &os_paths {
         if !app.tl.drag_probed.contains(path) {
-            if !filmcraft_engine::media_browser::forget_probe(&mut app.session, path) {
+            if !openeditor_engine::media_browser::forget_probe(&mut app.session, path) {
                 pending = true;
                 continue;
             }
             app.tl.drag_probed.insert(path.clone());
         }
-        if filmcraft_engine::media_browser::probe_background(&mut app.session, path).is_none() {
+        if openeditor_engine::media_browser::probe_background(&mut app.session, path).is_none() {
             pending = true;
         }
     }
@@ -330,7 +330,7 @@ pub(crate) fn pump_probes(app: &mut FilmcraftApp, ctx: &egui::Context) {
         _ => Vec::new(),
     };
     let lone = lone_import(app, &os_paths, &browser_paths)
-        .filter(|p| app.session.prefs.media.import_image_sequences && filmcraft_media::sequence::Numbered::parse(p).is_some());
+        .filter(|p| app.session.prefs.media.import_image_sequences && openeditor_media::sequence::Numbered::parse(p).is_some());
     // kept only while its file is dragged: the next drag sees the folder as it is then
     app.tl.sequence_probe = match (lone, app.tl.sequence_probe.take()) {
         (Some(path), Some(probe)) if probe.path == path => Some(probe),
@@ -354,8 +354,8 @@ fn files_dest(seq: &Sequence, spot: &Spot) -> Option<Dest> {
 /// other is imported: it counts as the image sequence it starts, else by its probe, else by its
 /// extension (a probe still running, or one that failed, as `timeline.place` imports such files
 /// anyway).
-fn file_lanes_and_duration(app: &FilmcraftApp, seq: &Sequence, path: &str, reuse_known: bool) -> Option<((usize, usize), Tick)> {
-    if reuse_known && let Some(item) = filmcraft_engine::media_browser::item_for_path(&app.session, path) {
+fn file_lanes_and_duration(app: &OpenEditorApp, seq: &Sequence, path: &str, reuse_known: bool) -> Option<((usize, usize), Tick)> {
+    if reuse_known && let Some(item) = openeditor_engine::media_browser::item_for_path(&app.session, path) {
         let (dur, range) = spans(app, seq, item, None);
         let lanes = app.session.placement_lanes(item, range, true, true);
         return (lanes != (0, 0)).then_some((lanes, dur));
@@ -370,15 +370,15 @@ fn file_lanes_and_duration(app: &FilmcraftApp, seq: &Sequence, path: &str, reuse
     if (reuse_known || app.tl.drag_probed.contains(path))
         && let Some(Some(info)) = app.session.browser.probes.get(path)
     {
-        let vlanes = usize::from(info.video.is_some() || info.kind == filmcraft_media::MediaKind::Still);
-        let alanes = info.audio_streams.len().min(filmcraft_media::MAX_AUDIO_STREAMS);
+        let vlanes = usize::from(info.video.is_some() || info.kind == openeditor_media::MediaKind::Still);
+        let alanes = info.audio_streams.len().min(openeditor_media::MAX_AUDIO_STREAMS);
         if vlanes == 0 && alanes == 0 {
             return None;
         }
-        let dur = if info.kind == filmcraft_media::MediaKind::Still || info.duration.0 <= 0 { still } else { info.duration };
+        let dur = if info.kind == openeditor_media::MediaKind::Still || info.duration.0 <= 0 { still } else { info.duration };
         return Some(((vlanes, alanes), dur));
     }
-    match filmcraft_engine::media_browser::kind_of(path) {
+    match openeditor_engine::media_browser::kind_of(path) {
         Some("video") => Some(((1, 1), still)),
         Some("audio") => Some(((0, 1), still)),
         Some("image") => Some(((1, 0), still)),
@@ -389,7 +389,7 @@ fn file_lanes_and_duration(app: &FilmcraftApp, seq: &Sequence, path: &str, reuse
 /// Preview every video and audio track each hovered file will fill, sized to its probed duration
 /// and laid out end to end as `timeline.place` places them; falls back to a placeholder for
 /// folders or unrecognized files.
-fn files_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, paths: &[String], reuse_known: bool) -> DropPreview {
+fn files_preview(app: &OpenEditorApp, seq: &Sequence, spot: &Spot, paths: &[String], reuse_known: bool) -> DropPreview {
     let Some(dest) = files_dest(seq, spot) else {
         return files_placeholder(seq, spot, paths.len());
     };
@@ -425,7 +425,7 @@ fn paths_of(files: &OsFiles) -> Vec<String> {
 
 /// The preview rule of OS files over the Timeline: previews every video and audio track they will
 /// fill, only while dropping imports to the Timeline and at least one file has a path.
-pub(crate) fn files_rule(app: &FilmcraftApp) -> impl Fn(&DropHover<'_, OsFiles>) -> Option<DropPreview> + '_ {
+pub(crate) fn files_rule(app: &OpenEditorApp) -> impl Fn(&DropHover<'_, OsFiles>) -> Option<DropPreview> + '_ {
     move |hover| {
         if !app.session.prefs.timeline.drop_import_to_timeline {
             return None;
@@ -440,7 +440,7 @@ pub(crate) fn files_rule(app: &FilmcraftApp) -> impl Fn(&DropHover<'_, OsFiles>)
 }
 
 /// Runs a released drop: places items, sources and OS files, applies templates and effects.
-pub(crate) fn apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: &TimelineDrop<Arc<dyn Any + Send + Sync>>) {
+pub(crate) fn apply(app: &mut OpenEditorApp, ctx: &egui::Context, drop: &TimelineDrop<Arc<dyn Any + Send + Sync>>) {
     let spot = Spot::of_drop(drop);
     if let Some(payload) = drop.payload.downcast_ref::<DragPayload>() {
         match payload {
@@ -456,12 +456,12 @@ pub(crate) fn apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: &Timeline
     }
 }
 
-fn fail(app: &mut FilmcraftApp, e: impl ToString) {
+fn fail(app: &mut OpenEditorApp, e: impl ToString) {
     app.ui.status = e.to_string();
 }
 
 /// Places the dropped items as one edit: several selected items go back to back.
-fn place_items(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId], source: Option<SourceDrag>) {
+fn place_items(app: &mut OpenEditorApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId], source: Option<SourceDrag>) {
     let Some(first) = items.first() else { return };
     let params = {
         let Some(seq) = app.session.active_sequence() else { return };
@@ -490,7 +490,7 @@ fn place_items(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, items: 
     }
 }
 
-fn apply_template(app: &mut FilmcraftApp, spot: &Spot, template: &str) {
+fn apply_template(app: &mut OpenEditorApp, spot: &Spot, template: &str) {
     let mut params = json!({"template": template, "time": spot.at.0});
     if let Some(seq) = app.session.active_sequence()
         && let Some(track) = video_row(seq, spot)
@@ -503,7 +503,7 @@ fn apply_template(app: &mut FilmcraftApp, spot: &Spot, template: &str) {
     }
 }
 
-fn apply_effect(app: &mut FilmcraftApp, spot: &Spot, effect: &str) {
+fn apply_effect(app: &mut OpenEditorApp, spot: &Spot, effect: &str) {
     let (clip, transition) = {
         let Some(seq) = app.session.active_sequence() else { return };
         let Some(l) = landing(seq, spot) else { return };
@@ -536,7 +536,7 @@ fn apply_effect(app: &mut FilmcraftApp, spot: &Spot, effect: &str) {
 
 /// Imports the dropped files that have a path and places the new items end to end from the drop
 /// point, as one edit.
-fn place_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, files: &OsFiles) {
+fn place_files(app: &mut OpenEditorApp, ctx: &egui::Context, spot: &Spot, files: &OsFiles) {
     let paths = paths_of(files);
     if paths.is_empty() {
         return;
@@ -547,7 +547,7 @@ fn place_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, files: 
 
 /// Places Media Browser files: a file already in the project as its item, the others imported
 /// first, so a drag imports only what is new (#1360).
-fn place_browser_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, paths: &[std::path::PathBuf]) {
+fn place_browser_files(app: &mut OpenEditorApp, ctx: &egui::Context, spot: &Spot, paths: &[std::path::PathBuf]) {
     let paths: Vec<String> = paths.iter().map(|p| p.to_string_lossy().to_string()).collect();
     let items = browser_items(app, ctx, &paths);
     place_imported(app, ctx, spot, &items);
@@ -556,8 +556,8 @@ fn place_browser_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot,
 /// Media Browser files as items, in the order they were dragged: a file already in the project as
 /// its item, the others imported first. A file that does not import is left out; an import its path
 /// does not lead back to still goes in, after the rest.
-fn browser_items(app: &mut FilmcraftApp, ctx: &egui::Context, paths: &[String]) -> Vec<ItemId> {
-    let known = |app: &FilmcraftApp, path: &String| filmcraft_engine::media_browser::item_for_path(&app.session, path.as_str());
+fn browser_items(app: &mut OpenEditorApp, ctx: &egui::Context, paths: &[String]) -> Vec<ItemId> {
+    let known = |app: &OpenEditorApp, path: &String| openeditor_engine::media_browser::item_for_path(&app.session, path.as_str());
     let fresh: Vec<String> = paths.iter().filter(|p| known(app, p).is_none()).cloned().collect();
     let imported = if fresh.is_empty() { Vec::new() } else { app.import_paths(ctx, fresh) };
     let mut items: Vec<ItemId> = paths.iter().filter_map(|p| known(app, p)).collect();
@@ -570,7 +570,7 @@ fn browser_items(app: &mut FilmcraftApp, ctx: &egui::Context, paths: &[String]) 
 }
 
 /// Places `items` back to back from the drop, over the dropped-on row and its pair.
-fn place_imported(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId]) {
+fn place_imported(app: &mut OpenEditorApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId]) {
     if items.is_empty() {
         return;
     }
@@ -641,7 +641,7 @@ impl DropTarget<OsFiles> for EmptyTarget {
 
 /// Makes the first sequence from a drop on the empty Timeline: project items in selection order in one
 /// undo step; files are imported, the first makes the sequence and the rest follow it back to back.
-pub(crate) fn empty_apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: EmptyDrop) {
+pub(crate) fn empty_apply(app: &mut OpenEditorApp, ctx: &egui::Context, drop: EmptyDrop) {
     match drop {
         EmptyDrop::Items(items) => {
             let ids: Vec<u64> = items.iter().map(|i| i.0).collect();
@@ -663,13 +663,13 @@ pub(crate) fn empty_apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: Emp
 /// Makes a sequence from the first of `items` and places the rest back to back after it, each from
 /// the end of what is placed so far: the length the placement gave a clip (a still's is the Still
 /// Image Default Duration), not its media's.
-fn sequence_from(app: &mut FilmcraftApp, items: &[ItemId]) {
+fn sequence_from(app: &mut OpenEditorApp, items: &[ItemId]) {
     let Some((first, rest)) = items.split_first() else { return };
     if let Err(e) = app.session.execute("file.newSequence", json!({"fromItem": first.0})) {
         fail(app, e);
         return;
     }
-    let end = |app: &FilmcraftApp| app.session.active_sequence().map_or(Tick::ZERO, |q| q.duration());
+    let end = |app: &OpenEditorApp| app.session.active_sequence().map_or(Tick::ZERO, |q| q.duration());
     for item in rest {
         let params = json!({"item": item.0, "time": end(app).0, "insert": false});
         if let Err(e) = app.session.execute("timeline.place", params) {

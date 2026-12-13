@@ -1,10 +1,10 @@
 use craft::platform::open::{Intake, same_file};
 use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use filmcraft_engine::project::ItemId;
+use openeditor_engine::project::ItemId;
 
-use super::{FilmcraftApp, json, panels, state::Mode};
+use super::{OpenEditorApp, json, panels, state::Mode};
 
-impl FilmcraftApp {
+impl OpenEditorApp {
     /// Act on what the OS asked of the app since the last pass: files to open (a Finder double-click, Open With, a drop
     /// on the Dock icon) and Quit (from the Dock, or logging out), which asks about unsaved changes as Cmd+Q does.
     pub(super) fn logic_os_requests(&mut self, ctx: &egui::Context) {
@@ -147,7 +147,7 @@ impl FilmcraftApp {
     }
 }
 
-/// Whether a dropped file is a FilmCraft project (opened, not imported).
+/// Whether a dropped file is an Open Definitive Editor project (opened, not imported).
 fn is_project_file(path: &str) -> bool {
     std::path::Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("fcproj"))
 }

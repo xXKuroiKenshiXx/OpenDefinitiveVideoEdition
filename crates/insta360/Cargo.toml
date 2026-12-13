@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-insta360"
+name = "openeditor-insta360"
 description = "Clean-room Insta360 INSV trailer demuxer (metadata and lens calibration)"
 version.workspace = true
 edition.workspace = true
@@ -12,4 +12,4 @@ workspace = true
 [dependencies]
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
+openeditor-testkit = { workspace = true }

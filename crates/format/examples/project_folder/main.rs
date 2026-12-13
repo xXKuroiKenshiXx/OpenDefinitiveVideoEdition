@@ -1,5 +1,5 @@
-//! Developer-only CLI over `filmcraft_format::project_folder`. See docs/project-files.md.
-use filmcraft_format::project_folder::{checkout, clean_up, history, move_backups, pack, publish, rescue, restore_copy, save, unpack};
+//! Developer-only CLI over `openeditor_format::project_folder`. See docs/project-files.md.
+use openeditor_format::project_folder::{checkout, clean_up, history, move_backups, pack, publish, rescue, restore_copy, save, unpack};
 use std::{
     io::{self, Write},
     path::Path,

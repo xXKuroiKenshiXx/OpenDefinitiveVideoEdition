@@ -9,9 +9,9 @@
 //! the base layer ([`base_layer_color`]).
 
 use craft_media::dolby_vision::{BaseLayer, DolbyVisionSummary};
-use filmcraft_bitstream::BitReader;
-use filmcraft_color::{ColorAssumed, ColorInfo, Matrix, Range, Transfer};
-use filmcraft_isobmff::{AvcConfig, CodecConfig, DolbyVisionConfig, HevcConfig, SampleEntry};
+use openeditor_bitstream::BitReader;
+use openeditor_color::{ColorAssumed, ColorInfo, Matrix, Range, Transfer};
+use openeditor_isobmff::{AvcConfig, CodecConfig, DolbyVisionConfig, HevcConfig, SampleEntry};
 
 use crate::video::primaries_from_code;
 
@@ -68,7 +68,7 @@ fn hevc_sets(c: &HevcConfig) -> impl Iterator<Item = &[u8]> {
 /// The colour the first SPS in an H.264 Annex B access unit signals (in-band parameter sets, as
 /// MXF carries them): `None` when the unit has no SPS, or its SPS has no VUI.
 pub fn from_avc_access_unit(au: &[u8]) -> Option<ColorCodes> {
-    first_sps_color(filmcraft_bitstream::annexb_nals(au).into_iter().filter_map(avc_unit))
+    first_sps_color(openeditor_bitstream::annexb_nals(au).into_iter().filter_map(avc_unit))
 }
 
 /// What leads from a picture to its colour, as an H.264 or HEVC NAL unit states it.
@@ -84,7 +84,7 @@ fn avc_unit(nal: &[u8]) -> Option<Unit> {
     // nal_unit_type
     match header & 0x1f {
         7 => {
-            let sps = craft_video::h264::decode::params::Sps::parse(&filmcraft_bitstream::unescape_rbsp(rest)).ok()?;
+            let sps = craft_video::h264::decode::params::Sps::parse(&openeditor_bitstream::unescape_rbsp(rest)).ok()?;
             let color = sps.vui.map(|v| ColorCodes {
                 primaries: v.colour_primaries,
                 transfer: v.transfer_characteristics,
@@ -115,7 +115,7 @@ fn hevc_unit(nal: &[u8]) -> Option<Unit> {
     // nal_unit_type
     match (high >> 1) & 0x3f {
         33 => {
-            let sps = craft_video::hevc::decode::params::Sps::parse(&filmcraft_bitstream::unescape_rbsp(rest)).ok()?;
+            let sps = craft_video::hevc::decode::params::Sps::parse(&openeditor_bitstream::unescape_rbsp(rest)).ok()?;
             let color = sps.vui.map(|v| ColorCodes {
                 primaries: v.colour_primaries,
                 transfer: v.transfer_characteristics,
@@ -148,7 +148,7 @@ fn pps(payload: &[u8]) -> Option<Unit> {
 
 /// Enough of a unit's payload for the ids it starts with, so that a large slice isn't copied.
 fn rbsp_start(payload: &[u8]) -> Vec<u8> {
-    filmcraft_bitstream::unescape_rbsp(payload.get(..32).unwrap_or(payload))
+    openeditor_bitstream::unescape_rbsp(payload.get(..32).unwrap_or(payload))
 }
 
 fn first_sps_color(mut units: impl Iterator<Item = Unit>) -> Option<ColorCodes> {
@@ -215,7 +215,7 @@ pub(crate) fn from_track(
 
 /// What a sample entry signals in its `colr` box, and in the stream's own description.
 fn entry_codes(entry: &SampleEntry) -> (Option<ColorCodes>, Option<ColorCodes>) {
-    use filmcraft_isobmff::ColorInfo as Colr;
+    use openeditor_isobmff::ColorInfo as Colr;
     let colr = match entry.video.as_ref().and_then(|v| v.color.as_ref()) {
         Some(Colr::Nclx { primaries, transfer, matrix, full_range }) => {
             Some(ColorCodes::from_wide((*primaries).into(), (*transfer).into(), (*matrix).into(), Some(*full_range)))
@@ -330,7 +330,7 @@ fn holds_parameter_set(codec: &CodecConfig) -> bool {
     }
 }
 
-/// The colour of the base layer that a Dolby Vision record names, which is the picture FilmCraft
+/// The colour of the base layer that a Dolby Vision record names, which is the picture Open Definitive Editor
 /// shows: BT.2020 with HLG or PQ. `None` for an SDR base layer, which the defaults describe, and
 /// for one the record doesn't name.
 pub fn base_layer_color(record: DolbyVisionSummary) -> Option<ColorCodes> {
@@ -347,7 +347,7 @@ fn added_by_record(record: Option<DolbyVisionSummary>, sources: &[ColorCodes]) -
     record.and_then(base_layer_color).filter(|_| leave_unsaid(sources))
 }
 
-/// Whether `sources` leave the matrix, the transfer or the primaries unsaid. A matrix FilmCraft
+/// Whether `sources` leave the matrix, the transfer or the primaries unsaid. A matrix Open Definitive Editor
 /// approximates counts as assumed, but the sources do state it.
 fn leave_unsaid(sources: &[ColorCodes]) -> bool {
     let assumed = assumed(sources);
@@ -366,10 +366,10 @@ pub fn add_base_layer(sources: &mut Vec<ColorCodes>, record: Option<DolbyVisionS
 /// Colour from the code points a file signals, most authoritative first (the container's colour
 /// box, then the bitstream's, then a Dolby Vision record's): the matrix, transfer, primaries and
 /// range each come from the first source that signals a value we know. What no source signals keeps
-/// the defaults: the matrix by frame size ([`filmcraft_frame::default_matrix`]: BT.601 for SD,
+/// the defaults: the matrix by frame size ([`openeditor_frame::default_matrix`]: BT.601 for SD,
 /// BT.709 otherwise), BT.709 transfer and primaries, limited range.
 pub fn resolve(width: u32, height: u32, sources: &[ColorCodes]) -> ColorInfo {
-    let mut c = ColorInfo { matrix: filmcraft_frame::default_matrix(width, height), ..ColorInfo::REC709 };
+    let mut c = ColorInfo { matrix: openeditor_frame::default_matrix(width, height), ..ColorInfo::REC709 };
     if let Some((m, _)) = selected_matrix(sources) {
         c.matrix = m;
     }

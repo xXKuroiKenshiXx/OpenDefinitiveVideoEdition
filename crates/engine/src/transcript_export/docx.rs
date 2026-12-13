@@ -46,7 +46,7 @@ pub(crate) fn write(script: &Script) -> Result<Vec<u8>, String> {
 mod tests {
     use super::super::Paragraph as ScriptParagraph;
     use super::*;
-    use filmcraft_time::Tick;
+    use openeditor_time::Tick;
 
     fn script() -> Script {
         Script {

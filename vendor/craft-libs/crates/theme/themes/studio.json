@@ -76,7 +76,7 @@
     "text.on_strong": "#0c0c0e"
   },
   "apps": {
-    "filmcraft": {
+    "openeditor": {
       "shape": {
         "button_radius": 4.0
       },

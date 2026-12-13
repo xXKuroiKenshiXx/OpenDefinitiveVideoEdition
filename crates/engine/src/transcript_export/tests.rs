@@ -112,7 +112,7 @@ fn line_breaks_and_control_characters_reach_no_format() {
     let mut s = session();
     let item = s.active_sequence().unwrap().audio_tracks[0].items[0].item;
     s.execute("sequence.settings", json!({"name": " First\r\n Scene "})).unwrap();
-    let mut transcript = filmcraft_project::transcript::Transcript::clone(s.project.transcripts.get(&item).unwrap());
+    let mut transcript = openeditor_project::transcript::Transcript::clone(s.project.transcripts.get(&item).unwrap());
     transcript.words[0].text = "One\r\nTwo\u{C}Three\u{1}\u{FFFC}".into();
     transcript.speakers[0].name = "Ann\r\nLee\n".into();
     s.execute("transcript.set", json!({"item": item.0, "transcript": transcript})).unwrap();

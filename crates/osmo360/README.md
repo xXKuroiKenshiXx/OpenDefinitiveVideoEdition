@@ -1,4 +1,4 @@
-# filmcraft-osmo360
+# openeditor-osmo360
 
 A clean-room reader for the camera metadata a DJI Osmo 360 writes into its recordings,
 written from camera files looked at with a generic protobuf field dump. Layer L0: no
@@ -39,17 +39,17 @@ are skipped and never kept.
 ## API
 
 ```rust
-let meta = filmcraft_osmo360::parse_camera_meta(&first_sample)?;
+let meta = openeditor_osmo360::parse_camera_meta(&first_sample)?;
 if let Some([front, rear]) = meta.and_then(|m| m.lenses) {
     println!("{} {}", front.fx, rear.fx);
 }
 ```
 
-`filmcraft-codecs` finds the sample in the file, scales the calibration to the decoded
+`openeditor-codecs` finds the sample in the file, scales the calibration to the decoded
 circles and stitches them to equirectangular (`osv`).
 
 ## Tests
 
-`cargo test -p filmcraft-osmo360`: hand-built metadata for the field paths, missing and
+`cargo test -p openeditor-osmo360`: hand-built metadata for the field paths, missing and
 damaged lenses, plus every single-byte mutation and every truncation of a good sample under
 `catch_unwind` (no panics).

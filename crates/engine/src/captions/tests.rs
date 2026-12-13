@@ -1,8 +1,8 @@
 use serde_json::json;
 
 use crate::Session;
-use filmcraft_project::ClipId;
-use filmcraft_time::{TICKS_PER_SECOND, Tick};
+use openeditor_project::ClipId;
+use openeditor_time::{TICKS_PER_SECOND, Tick};
 
 fn demo() -> Session {
     let mut s = Session::default();
@@ -59,8 +59,8 @@ fn captions_import_edit_export_and_burn_in() {
         let path = dir.join(format!("out.{ext}")).to_string_lossy().to_string();
         let r = s.execute("captions.export", json!({"path": path})).unwrap();
         assert_eq!(r["captions"], 3, "{ext}: {r}");
-        let back = filmcraft_captions::parse(&std::fs::read(&path).unwrap(), filmcraft_captions::Format::from_name(ext).unwrap()).unwrap();
-        let texts: Vec<String> = back.cues.iter().map(|c| filmcraft_project::plain_text(&c.text)).collect();
+        let back = openeditor_captions::parse(&std::fs::read(&path).unwrap(), openeditor_captions::Format::from_name(ext).unwrap()).unwrap();
+        let texts: Vec<String> = back.cues.iter().map(|c| openeditor_project::plain_text(&c.text)).collect();
         assert_eq!(texts.len(), 3, "{ext}");
         assert_eq!(texts[0], "Hi!", "{ext}");
     }
@@ -76,15 +76,15 @@ fn captions_import_edit_export_and_burn_in() {
     let top_diff = with.px[..half].iter().zip(&without.px[..half]).filter(|(a, b)| (*a - *b).abs() > 0.05).count();
     assert_eq!(top_diff, 0, "bottom-anchored captions stay in the lower half");
     s.execute("captions.showAll", json!({})).unwrap();
-    let plan = filmcraft_render::plan::plan_frame(
+    let plan = openeditor_render::plan::plan_frame(
         &s.project,
         s.state.active_sequence.unwrap(),
         s.playhead(),
-        filmcraft_render::RenderOptions { scale: 0.25, captions: true, ..Default::default() },
-        filmcraft_render::plan::DeviceCaps::ALL,
+        openeditor_render::RenderOptions { scale: 0.25, captions: true, ..Default::default() },
+        openeditor_render::plan::DeviceCaps::ALL,
         &s.media.provider(s.project.clone(), s.services.clone()),
     );
-    let cpu = filmcraft_render::plan::execute_cpu(&plan);
+    let cpu = openeditor_render::plan::execute_cpu(&plan);
     let pd = cpu.px.iter().zip(&with.px).filter(|(a, b)| (*a - *b).abs() > 0.02).count();
     assert!(pd < cpu.px.len() / 200, "the GPU plan matches the CPU render ({pd})");
 
@@ -190,7 +190,7 @@ fn scc_and_mcc_export_count_from_the_sequence_start_timecode() {
     let dir = std::env::temp_dir().join(format!("fc-cap-tc-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (mut s, start) = timecoded_sequence(29.97, 107_892, 2.0); // 01:00:00;00
-    let rate = filmcraft_captions::scc::RATE;
+    let rate = openeditor_captions::scc::RATE;
     let expected = rate.tick_of(107_892 + rate.frame_at(rate.snap_nearest(start)));
     for ext in ["scc", "mcc"] {
         let path = dir.join(format!("master.{ext}"));
@@ -199,7 +199,7 @@ fn scc_and_mcc_export_count_from_the_sequence_start_timecode() {
         let first = first_time_code(&bytes);
         assert!(first.starts_with("01:00:0"), "{ext}: the first time code is {first}");
         assert!(first.contains(';'), "{ext}: a 29.97 drop-frame sequence writes drop-frame time codes: {first}");
-        let back = filmcraft_captions::parse(&bytes, filmcraft_captions::Format::from_name(ext).unwrap()).unwrap();
+        let back = openeditor_captions::parse(&bytes, openeditor_captions::Format::from_name(ext).unwrap()).unwrap();
         assert_eq!(back.cues[0].start, expected, "{ext}: the caption keeps its place after the start time code");
     }
     // A ranged export's sidecar counts from the time code of its first frame, as an MXF export does.
@@ -210,7 +210,7 @@ fn scc_and_mcc_export_count_from_the_sequence_start_timecode() {
         params.as_object_mut().unwrap().extend(range.as_object().unwrap().clone());
         s.execute("file.exportMedia", params).unwrap();
         let bytes = std::fs::read(dir.join(format!("range-{ext}.{ext}"))).unwrap();
-        let back = filmcraft_captions::parse(&bytes, filmcraft_captions::Format::from_name(ext).unwrap()).unwrap();
+        let back = openeditor_captions::parse(&bytes, openeditor_captions::Format::from_name(ext).unwrap()).unwrap();
         assert_eq!(back.cues[0].start, expected, "{ext} sidecar: the caption keeps its time code");
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -240,7 +240,7 @@ fn scc_and_mcc_import_count_from_the_sequence_start_timecode() {
     let r = s.execute("file.import", json!({"paths": [zero.to_string_lossy()]})).unwrap();
     let warnings = r["documents"][0]["warnings"].to_string();
     assert!(warnings.contains("start before the sequence's start timecode 01;00;00;00"), "{r}");
-    let kept = filmcraft_captions::scc::RATE.tick_of(60); // 00:00:02;00, where the file shows it
+    let kept = openeditor_captions::scc::RATE.tick_of(60); // 00:00:02;00, where the file shows it
     assert_eq!(s.active_sequence().unwrap().caption_tracks[0].captions[0].start, kept);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -252,9 +252,9 @@ fn scc_and_mcc_import_count_from_the_sequence_start_timecode() {
 fn scc_and_mcc_keep_the_start_label_on_other_rates() {
     let dir = std::env::temp_dir().join(format!("fc-cap-tc-25-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let scc = filmcraft_captions::scc::RATE;
+    let scc = openeditor_captions::scc::RATE;
     let first = |path: &std::path::Path, ext: &str| {
-        let doc = filmcraft_captions::parse(&std::fs::read(path).unwrap(), filmcraft_captions::Format::from_name(ext).unwrap()).unwrap();
+        let doc = openeditor_captions::parse(&std::fs::read(path).unwrap(), openeditor_captions::Format::from_name(ext).unwrap()).unwrap();
         doc.cues[0].start
     };
     let (mut s, _) = timecoded_sequence(25.0, 90_000, 2.0); // 01:00:00:00
@@ -262,7 +262,7 @@ fn scc_and_mcc_keep_the_start_label_on_other_rates() {
         for df in [true, false] {
             let path = dir.join(format!("master-{df}.{ext}"));
             s.execute("captions.export", json!({"path": path.to_string_lossy(), "dropFrame": df})).unwrap();
-            let label = filmcraft_time::format_timecode_frames(scc.frame_at(first(&path, ext)), scc, df);
+            let label = openeditor_time::format_timecode_frames(scc.frame_at(first(&path, ext)), scc, df);
             assert_eq!(label, if df { "01;00;02;00" } else { "01:00:02:00" }, "{ext}, drop-frame {df}");
         }
     }
@@ -365,7 +365,7 @@ fn timeline_move_with_captions_that_cannot_follow_changes_nothing() {
 }
 
 /// One caption at 5 s, and the second clip of V1 (its id and start).
-fn caption_and_second_clip(s: &mut Session) -> (u64, filmcraft_project::ClipId, Tick) {
+fn caption_and_second_clip(s: &mut Session) -> (u64, openeditor_project::ClipId, Tick) {
     s.execute("playhead.set", json!({"seconds": 5.0})).unwrap();
     s.execute("captions.add", json!({"text": "one", "durationSeconds": 1.0})).unwrap();
     let q = s.active_sequence().unwrap();

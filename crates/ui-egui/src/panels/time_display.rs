@@ -8,21 +8,21 @@
 
 use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft::ui::menu::{Menu, MenuItem};
-use filmcraft_time::TimeDisplay;
+use openeditor_time::TimeDisplay;
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::OpenEditorApp;
 use crate::i18n::t;
 
 /// The display format of the active sequence (Timecode without one). The monitors, the Timeline
 /// and the other panels all show time in it.
-pub fn current(app: &FilmcraftApp) -> TimeDisplay {
+pub fn current(app: &OpenEditorApp) -> TimeDisplay {
     app.session.active_sequence().map(|q| q.settings.display).unwrap_or_default()
 }
 
 /// The context menu of the current-time field `field`, whose automation id is `key`: the display
 /// formats. Nothing without an active sequence, whose setting this is.
-pub fn menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, field: &egui::Response, key: &str) {
+pub fn menu(app: &mut OpenEditorApp, ui: &mut egui::Ui, field: &egui::Response, key: &str) {
     if app.session.active_sequence().is_none() {
         return;
     }
@@ -56,7 +56,7 @@ fn leave_untyped(ui: &egui::Ui, field: &egui::Response, open: bool) {
 }
 
 /// The rows of that menu: the video display formats, the sequence's own one marked.
-fn rows(app: &mut FilmcraftApp, ui: &mut egui::Ui, key: &str) {
+fn rows(app: &mut OpenEditorApp, ui: &mut egui::Ui, key: &str) {
     let now = current(app);
     for format in TimeDisplay::VIDEO {
         let row = MenuItem::new(t(format.label())).radio_mark(format == now).automation_key(format!("{key}.display.{}", format.id()));

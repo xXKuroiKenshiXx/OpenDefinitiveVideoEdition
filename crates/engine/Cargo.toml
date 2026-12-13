@@ -1,6 +1,6 @@
 [package]
-name = "filmcraft-engine"
-description = "FilmCraft engine façade: session, command registry, history, media pool"
+name = "openeditor-engine"
+description = "Open Definitive Editor engine façade: session, command registry, history, media pool"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,31 +16,31 @@ whisper = ["craft-asr/candle"]
 # Speech-model downloads over HTTPS.
 speech-download = ["craft-asr/download"]
 # Natural voices for Text to Speech: Kokoro-82M on candle (CPU) and their download.
-neural-voices = ["filmcraft-tts/kokoro", "filmcraft-tts/download", "speech-download"]
+neural-voices = ["openeditor-tts/kokoro", "openeditor-tts/download", "speech-download"]
 
 [dependencies]
 # `control`: the agent settings saved in the preferences (`integrations`); no UI and no network, every target.
 craft = { workspace = true, features = ["keymap", "control"] }
-filmcraft-time = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
+openeditor-time = { workspace = true }
+openeditor-geom = { workspace = true }
+openeditor-color = { workspace = true }
+openeditor-frame = { workspace = true }
+openeditor-media = { workspace = true }
 craft-media = { workspace = true, features = ["mxf", "serde"] }
-filmcraft-codecs = { workspace = true }
-filmcraft-insta360 = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-edit = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-scopes = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-export = { workspace = true }
-filmcraft-format = { workspace = true }
-filmcraft-interchange = { workspace = true }
-filmcraft-captions = { workspace = true }
+openeditor-codecs = { workspace = true }
+openeditor-insta360 = { workspace = true }
+openeditor-project = { workspace = true }
+openeditor-edit = { workspace = true }
+openeditor-render = { workspace = true }
+openeditor-scopes = { workspace = true }
+openeditor-text = { workspace = true }
+openeditor-audio-dsp = { workspace = true }
+openeditor-export = { workspace = true }
+openeditor-format = { workspace = true }
+openeditor-interchange = { workspace = true }
+openeditor-captions = { workspace = true }
 craft-asr = { workspace = true }
-filmcraft-tts = { workspace = true }
+openeditor-tts = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -59,11 +59,11 @@ image = { version = "0.25", default-features = false, features = ["png", "gif"] 
 dirs = "7"
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
+openeditor-testkit = { workspace = true }
 tempfile = "3"
-filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
+openeditor-audio-dsp = { workspace = true, features = ["test-util"] }
 rayon = { workspace = true }
-filmcraft-dng = { workspace = true, features = ["writer"] }
-filmcraft-isobmff = { workspace = true }
+openeditor-dng = { workspace = true, features = ["writer"] }
+openeditor-isobmff = { workspace = true }
 # Matroska files with a Dolby Vision configuration for the Dolby Vision tests
-filmcraft-matroska = { workspace = true }
+openeditor-matroska = { workspace = true }

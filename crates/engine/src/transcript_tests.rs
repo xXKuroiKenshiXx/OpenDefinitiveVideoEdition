@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use filmcraft_media::{FrameRequest, MediaSource, SharedSource};
+use openeditor_media::{FrameRequest, MediaSource, SharedSource};
 use serde_json::json;
 
 use crate::Session;
 use craft_asr::transcribe::FixedTranscriber;
-use filmcraft_project::{ItemId, MediaRef, Transcript, Word};
-use filmcraft_time::Tick;
+use openeditor_project::{ItemId, MediaRef, Transcript, Word};
+use openeditor_time::Tick;
 
 struct CountingTranscriber {
     calls: std::sync::atomic::AtomicUsize,
@@ -177,8 +177,8 @@ fn set_delete_and_models() {
     assert!(s.execute("transcript.set", json!({"item": item.0, "transcript": {"words": 3}})).is_err());
 
     // survives save/load
-    let bytes = filmcraft_format::encode(&s.project, true);
-    let back = filmcraft_format::decode(&bytes).unwrap();
+    let bytes = openeditor_format::encode(&s.project, true);
+    let back = openeditor_format::decode(&bytes).unwrap();
     assert_eq!(back.project.transcripts[&item].words.len(), 2);
 
     s.execute("transcript.delete", json!({"items": [item.0]})).unwrap();
@@ -244,7 +244,7 @@ fn the_selected_speech_model_and_download_refusals() {
 #[test]
 fn a_damaged_model_is_offered_for_download_again() {
     let m = crate::transcript::find_model("whisper-tiny").unwrap();
-    let root = std::env::temp_dir().join(format!("filmcraft-damaged-model-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("openeditor-damaged-model-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let not_installed = || craft_asr::transcribe::SpeechError::NotInstalled(m.id.into());
     std::fs::create_dir_all(&root).unwrap();
@@ -294,7 +294,7 @@ fn a_damaged_model_is_offered_for_download_again() {
 fn linked_model_files_are_ready_without_a_download() {
     // not whisper-tiny: another test marks that one damaged meanwhile, and the mark is global
     let m = crate::transcript::find_model("whisper-base").unwrap();
-    let root = std::env::temp_dir().join(format!("filmcraft-linked-model-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("openeditor-linked-model-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let elsewhere = root.join("elsewhere");
     let dir = craft_asr::transcribe::models::model_dir(&root, m);
@@ -435,7 +435,7 @@ fn gated_session() -> (Session, ItemId, Arc<std::sync::atomic::AtomicBool>) {
 }
 
 /// Wait (bounded) until the job behind `prog` has finished; fails the test if it doesn't.
-fn wait_finished(prog: &filmcraft_export::Progress) {
+fn wait_finished(prog: &openeditor_export::Progress) {
     for _ in 0..1000 {
         if prog.finished.load(std::sync::atomic::Ordering::Acquire) {
             return;
@@ -445,7 +445,7 @@ fn wait_finished(prog: &filmcraft_export::Progress) {
     panic!("the background job did not finish");
 }
 
-fn progress_of(s: &Session, id: u64) -> Arc<filmcraft_export::Progress> {
+fn progress_of(s: &Session, id: u64) -> Arc<openeditor_export::Progress> {
     s.jobs.iter().find(|j| j.id == id).expect("the job").progress.clone()
 }
 
@@ -741,7 +741,7 @@ fn generate_uses_an_online_proxy_after_the_original_was_missing() {
 
     let slate = s.source(item).unwrap();
     assert!(slate.is_offline_slate());
-    assert_eq!(s.media.offline_status(item).unwrap().reason, filmcraft_render::offline::OfflineReason::Missing);
+    assert_eq!(s.media.offline_status(item).unwrap().reason, openeditor_render::offline::OfflineReason::Missing);
 
     Arc::make_mut(&mut s.project).item_mut(item).unwrap().as_media_mut().unwrap().proxy = Some(MediaRef::File { path: "online-proxy.testproxy".into() });
     s.media.set_use_proxies(true);
@@ -848,15 +848,15 @@ impl crate::Services for MissingOriginalWithProxy {
     }
 }
 
-fn online_proxy_opener(name: &str, _: Arc<[u8]>) -> Option<filmcraft_media::Result<SharedSource>> {
+fn online_proxy_opener(name: &str, _: Arc<[u8]>) -> Option<openeditor_media::Result<SharedSource>> {
     if !name.ends_with(".testproxy") {
         return None;
     }
-    let src = filmcraft_media::generators::GeneratorSource::new(
-        filmcraft_media::Generator::Demo(filmcraft_media::DemoScene::Aurora),
+    let src = openeditor_media::generators::GeneratorSource::new(
+        openeditor_media::Generator::Demo(openeditor_media::DemoScene::Aurora),
         64,
         32,
-        filmcraft_time::FrameRate::FPS_24,
+        openeditor_time::FrameRate::FPS_24,
         Tick::from_seconds_f64(4.0),
     );
     Some(Ok(Arc::new(src)))
@@ -889,7 +889,7 @@ fn generate_keeps_audio_when_only_video_decode_is_unreadable() {
     let src = s.source(item).unwrap();
 
     assert!(src.video_frame(FrameRequest { time: Tick::ZERO, scale: 1.0 }).is_ok());
-    assert_eq!(s.media.offline_status(item).unwrap().reason, filmcraft_render::offline::OfflineReason::Unreadable);
+    assert_eq!(s.media.offline_status(item).unwrap().reason, openeditor_render::offline::OfflineReason::Unreadable);
     let audio = src.audio(0, 4_000, 16_000).unwrap();
     assert!(audio.channels.iter().flatten().any(|sample| *sample != 0.0), "source audio is readable, not the silent slate fallback");
 
@@ -902,15 +902,15 @@ struct UnsupportedVideoWithAudio {
     inner: SharedSource,
 }
 
-fn unsupported_video_opener(name: &str, _: Arc<[u8]>) -> Option<filmcraft_media::Result<SharedSource>> {
+fn unsupported_video_opener(name: &str, _: Arc<[u8]>) -> Option<openeditor_media::Result<SharedSource>> {
     if !name.ends_with(".testav") {
         return None;
     }
-    let inner: SharedSource = Arc::new(filmcraft_media::generators::GeneratorSource::new(
-        filmcraft_media::Generator::Demo(filmcraft_media::DemoScene::Aurora),
+    let inner: SharedSource = Arc::new(openeditor_media::generators::GeneratorSource::new(
+        openeditor_media::Generator::Demo(openeditor_media::DemoScene::Aurora),
         64,
         32,
-        filmcraft_time::FrameRate::FPS_24,
+        openeditor_time::FrameRate::FPS_24,
         Tick::from_seconds_f64(4.0),
     ));
     Some(Ok(Arc::new(UnsupportedVideoWithAudio { inner }) as SharedSource))
@@ -929,15 +929,15 @@ impl crate::Services for TestMediaServices {
 }
 
 impl MediaSource for UnsupportedVideoWithAudio {
-    fn info(&self) -> &filmcraft_media::MediaInfo {
+    fn info(&self) -> &openeditor_media::MediaInfo {
         self.inner.info()
     }
 
-    fn video_frame(&self, _: FrameRequest) -> filmcraft_media::Result<Arc<filmcraft_frame::VideoFrame>> {
-        Err(filmcraft_media::MediaError::Unsupported("test video codec".into()))
+    fn video_frame(&self, _: FrameRequest) -> openeditor_media::Result<Arc<openeditor_frame::VideoFrame>> {
+        Err(openeditor_media::MediaError::Unsupported("test video codec".into()))
     }
 
-    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> filmcraft_media::Result<filmcraft_frame::AudioBuffer> {
+    fn audio(&self, start: i64, frames: usize, sample_rate: u32) -> openeditor_media::Result<openeditor_frame::AudioBuffer> {
         self.inner.audio(start, frames, sample_rate)
     }
 }

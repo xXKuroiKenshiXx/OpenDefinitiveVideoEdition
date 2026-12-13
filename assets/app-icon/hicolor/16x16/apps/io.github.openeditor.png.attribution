@@ -1,0 +1,8 @@
+asset:        io.github.openeditor.png
+title:        Open Definitive Editor app icon, Linux hicolor theme 16 px
+author:       Open Definitive Editor project
+source:       original work (drawn by scripts/icon.py)
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+added:        2026-12-13 by Claude (agent) for the Open Definitive Editor owner
+notes:        Regenerate with python scripts/icon.py.

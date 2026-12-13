@@ -4,7 +4,7 @@
 //! bins opened in place / in a tab / in a window, and the Media Browser (navigation, Favorites,
 //! Edit Columns…, import, drag to the Project panel, Open In Source Monitor).
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write
+//! Set `OPENEDITOR_UI_SNAPSHOT_DIR=<dir>` to also render offscreen with wgpu and write
 //! `project-*.png` / `media-browser-*.png`.
 
 #![allow(dead_code)]
@@ -12,10 +12,10 @@
 use std::sync::mpsc::channel;
 
 use crate::support::{Drive, Launch, builder, current_crumb, demo_footage, demo_session, disclosure_click, driver, f32x4, snapshot_dir, with_snapshots};
-use filmcraft_engine::Session;
-use filmcraft_engine::project_panel::{FREEFORM_POS, FREEFORM_STACK, ViewMode};
-use filmcraft_project::{BinEntry, ItemId};
-use filmcraft_ui_egui::FilmcraftApp;
+use openeditor_engine::Session;
+use openeditor_engine::project_panel::{FREEFORM_POS, FREEFORM_STACK, ViewMode};
+use openeditor_project::{BinEntry, ItemId};
+use openeditor_ui_egui::OpenEditorApp;
 use serde_json::json;
 
 driver!(Driver);
@@ -230,10 +230,10 @@ fn icon_view_hover_scrub_sets_in_and_out() {
 fn hover_scrub_over_a_subclip_lands_on_the_frames_of_its_movie() {
     let (session, bars, subclip) = crate::support::bars_and_subclip((1920, 1080), (0, 100), true);
     let project = &session.project;
-    assert_ne!(project.item_rate(bars), filmcraft_time::FrameRate::default(), "the movie carries a rate of its own");
+    assert_ne!(project.item_rate(bars), openeditor_time::FrameRate::default(), "the movie carries a rate of its own");
     assert_eq!(project.item(subclip).unwrap().duration(), project.item(bars).unwrap().duration(), "the subclip spans the movie");
     for fraction in [0.0, 0.13, 0.5, 0.77, 1.0] {
-        let time = |item| filmcraft_ui_egui::panels::project_views::hover_time(project, item, fraction);
+        let time = |item| openeditor_ui_egui::panels::project_views::hover_time(project, item, fraction);
         assert_eq!(time(subclip), time(bars), "{fraction} across");
     }
 }
@@ -380,7 +380,7 @@ fn metadata_display_dialog_and_view_presets() {
 #[test]
 fn bins_open_in_place_in_a_tab_or_in_a_window() {
     use craft_behavior::dock::PanelPlace;
-    use filmcraft_ui_egui::dock::PanelKind;
+    use openeditor_ui_egui::dock::PanelKind;
 
     let mut d = project_driver();
     let (bin, items) = d.footage();
@@ -472,7 +472,7 @@ fn native_menu_select_all_acts_on_the_focused_project_panel() {
     let item = shown[0];
     d.wait_for(&format!("project.item.{item}"));
     d.click(&format!("project.item.{item}"));
-    assert_eq!(d.app().ui.focused, filmcraft_ui_egui::dock::PanelKind::Project);
+    assert_eq!(d.app().ui.focused, openeditor_ui_egui::dock::PanelKind::Project);
     assert_eq!(selection(&mut d), vec![item]);
     let events = install_menu(&mut d);
     menu_click(&mut d, &events, "edit.selectAll");
@@ -523,7 +523,7 @@ fn a_dragged_bin_nests_in_another_and_back_out() {
     let inner = d.exec("file.newBin", json!({"name": "Inner"}))["bin"].as_u64().unwrap();
     d.frames(3);
     let parent =
-        |d: &mut Driver, b: u64| filmcraft_ui_egui::panels::project::parent_bin(&d.app().session.project.root, filmcraft_project::BinId(b)).map(|p| p.0);
+        |d: &mut Driver, b: u64| openeditor_ui_egui::panels::project::parent_bin(&d.app().session.project.root, openeditor_project::BinId(b)).map(|p| p.0);
     let root = d.app().session.project.root.id.0;
     let drag = |d: &mut Driver, from: [f32; 4], to: (f32, f32)| {
         let start = (from[0] + 80.0, from[1] + from[3] / 2.0);
@@ -576,7 +576,7 @@ fn new_bin_asks_for_its_name() {
     }
     d.ok("ui.type", json!({"text": "Interviews"}));
     d.key("Enter");
-    let name = d.app().session.project.root.find_bin(filmcraft_project::BinId(bin)).unwrap().name.clone();
+    let name = d.app().session.project.root.find_bin(openeditor_project::BinId(bin)).unwrap().name.clone();
     assert_eq!(name, "Interviews");
     // with a name (agents) the bin is named directly and nothing is edited
     let r = d.ok("ui.menu.invoke", json!({"id": "file.newBin", "params": {"name": "B-roll"}}));
@@ -602,7 +602,7 @@ fn new_bin_then_clear_removes_the_bin() {
     assert!(d.app().session.state.project_selection.is_empty(), "New Bin clears leftover item selection");
     d.click("project.button.project.delete");
     d.frames(2);
-    assert!(d.app().session.project.root.find_bin(filmcraft_project::BinId(bin)).is_none(), "Clear removes the new bin");
+    assert!(d.app().session.project.root.find_bin(openeditor_project::BinId(bin)).is_none(), "Clear removes the new bin");
     assert_eq!(d.app().session.project.root.children.len(), bins0);
     assert_eq!(d.app().session.project.items.len(), items0, "clips already in the project stay");
 }
@@ -613,7 +613,7 @@ fn media_dir(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("fc-mb-ui-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("Selects")).unwrap();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 9600], 2, 48_000);
+    let wav = openeditor_media::wav::write_wav16(&[0.0; 9600], 2, 48_000);
     for n in ["a-interview.wav", "b-roll.wav"] {
         std::fs::write(dir.join(n), &wav).unwrap();
     }
@@ -625,12 +625,12 @@ fn media_dir(tag: &str) -> std::path::PathBuf {
 fn scripted_driver(session: Session) -> (Driver, std::sync::Arc<craft::host::ScriptedFiles>) {
     use std::sync::Arc;
     let files = Arc::new(craft::host::ScriptedFiles::held());
-    let mut services = filmcraft_ui_egui::framework::HostServices::headless();
+    let mut services = openeditor_ui_egui::framework::HostServices::headless();
     services.files = files.clone();
     let (tx, rx) = channel();
-    let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+    let app = OpenEditorApp::new(session, &egui::Context::default()).with_control(rx);
     let harness = builder().with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows), services);
+        openeditor_ui_egui::framework::install_headless_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows), services);
         app
     });
     let mut d = Driver { harness, tx };
@@ -664,7 +664,7 @@ fn file_dialog_import_uses_shown_bin_unless_explicit() {
         files.answer_next(Picked::Paths(vec![path])).unwrap();
         d.wait_until("imported item", |d| d.app().session.project.items.len() > before.len());
         let item = *d.app().session.project.items.keys().find(|item| !before.contains(item)).unwrap();
-        let bin = d.app().session.project.root.find_bin(filmcraft_project::BinId(expected)).unwrap();
+        let bin = d.app().session.project.root.find_bin(openeditor_project::BinId(expected)).unwrap();
         assert!(bin.children.contains(&BinEntry::Item(item)), "expected bin {expected}");
     }
     std::fs::remove_dir_all(&dir).unwrap();
@@ -813,7 +813,7 @@ fn media_browser_navigation_import_and_columns() {
     assert!(d.app().session.state.source_item.is_some());
     assert_eq!(d.app().session.project.items.len(), 2);
     // opening a clip in Source shows Source, so the Media Browser is no longer maximized (#3669)
-    assert_ne!(d.app().ui.keys.maximized, Some(filmcraft_ui_egui::dock::PanelKind::MediaBrowser));
+    assert_ne!(d.app().ui.keys.maximized, Some(openeditor_ui_egui::dock::PanelKind::MediaBrowser));
     d.ok("ui.set", json!({"focused": "MediaBrowser"}));
     d.ok("ui.menu.invoke", json!({"id": "window.maximizeFrame"}));
     d.frames(2);
@@ -852,7 +852,7 @@ fn media_browser_column_dragged_past_the_header_is_still_saved() {
     // the last column's edge, dragged until it (and its handle) is past the header's right end
     let size = d.rect("mediaBrowser.header.Size");
     let (ex, ey) = (size[0] + size[2] - 1.0, size[1] + size[3] / 2.0);
-    let before = filmcraft_engine::autosave::Preferences::load(&prefs_path).media_browser.column_widths.get("Size").copied();
+    let before = openeditor_engine::autosave::Preferences::load(&prefs_path).media_browser.column_widths.get("Size").copied();
     let from = egui::pos2(ex, ey);
     let to = egui::pos2(ex + 800.0, ey);
     let button = egui::PointerButton::Primary;
@@ -864,11 +864,11 @@ fn media_browser_column_dragged_past_the_header_is_still_saved() {
     send(&mut d, egui::Event::PointerButton { pos: from, button, pressed: true, modifiers: egui::Modifiers::NONE });
     send(&mut d, egui::Event::PointerMoved(from + egui::vec2(20.0, 0.0)));
     send(&mut d, egui::Event::PointerMoved(to));
-    let during = filmcraft_engine::autosave::Preferences::load(&prefs_path).media_browser.column_widths.get("Size").copied();
+    let during = openeditor_engine::autosave::Preferences::load(&prefs_path).media_browser.column_widths.get("Size").copied();
     assert_eq!(during, before, "the width is saved on release");
     send(&mut d, egui::Event::PointerButton { pos: to, button, pressed: false, modifiers: egui::Modifiers::NONE });
     d.frames(3);
-    let on_disk = filmcraft_engine::autosave::Preferences::load(&prefs_path).media_browser.column_widths.get("Size").copied();
+    let on_disk = openeditor_engine::autosave::Preferences::load(&prefs_path).media_browser.column_widths.get("Size").copied();
     assert!(on_disk.is_some_and(|width| width > before.unwrap_or(size[2])), "the wider column is saved: {before:?} → {on_disk:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -917,7 +917,7 @@ fn media_browser_drag_imports_into_the_project_panel() {
         .into_iter()
         .copied()
         .find_map(|p| match p {
-            filmcraft_ui_egui::dock::PanelKind::Bin(n) => Some(n),
+            openeditor_ui_egui::dock::PanelKind::Bin(n) => Some(n),
             _ => None,
         })
         .expect("bin window");
@@ -932,7 +932,7 @@ fn media_browser_drag_imports_into_the_project_panel() {
     d.frames(6);
     let imported = d.app().session.project.items.values().find(|item| item.name == "a-interview.wav").map(|item| item.id);
     let imported = imported.expect("a drop on a Project bin imports the file");
-    assert_eq!(d.app().session.project.root.parent_of(imported), Some(filmcraft_project::BinId(bin)), "into the bin it shows");
+    assert_eq!(d.app().session.project.root.parent_of(imported), Some(openeditor_project::BinId(bin)), "into the bin it shows");
     assert_eq!(timeline_items(&mut d), clips0 + 1, "nothing more placed on the Timeline");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1015,8 +1015,8 @@ fn background_activation_imports(audio_on_timeline: bool) {
     let mut session = demo_session();
     if audio_on_timeline {
         let inter: Vec<f32> = (0..48_000).flat_map(|i| [(i as f32 * 0.0576).sin() * 0.5; 2]).collect();
-        let bytes: std::sync::Arc<[u8]> = filmcraft_engine::previews::write_wav_f32(&inter, 48_000).into();
-        let item = filmcraft_engine::commands::import_bytes(&mut session, "/tone.wav", bytes, None).unwrap();
+        let bytes: std::sync::Arc<[u8]> = openeditor_engine::previews::write_wav_f32(&inter, 48_000).into();
+        let item = openeditor_engine::commands::import_bytes(&mut session, "/tone.wav", bytes, None).unwrap();
         session.execute("timeline.place", json!({"item": item.0, "audioTrack": "A1", "seconds": 0.0})).unwrap();
     }
     let (mut d, files) = scripted_driver(session);
@@ -1051,7 +1051,7 @@ fn background_activation_imports(audio_on_timeline: bool) {
     files.answer_next(Picked::Paths(vec![dir.join("a-interview.wav")])).unwrap();
     d.wait_until("background import", |d| d.app().session.project.items.len() > before.len());
     let item = *d.app().session.project.items.keys().find(|item| !before.contains(item)).unwrap();
-    assert_eq!(d.app().session.project.root.parent_of(item), Some(filmcraft_project::BinId(bin)));
+    assert_eq!(d.app().session.project.root.parent_of(item), Some(openeditor_project::BinId(bin)));
     assert_eq!(*d.app().session.active_sequence().unwrap(), timeline_before, "import does not place the file on the Timeline");
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -1075,7 +1075,7 @@ fn a_bin_windows_own_import_goes_to_its_bin() {
         .into_iter()
         .copied()
         .find_map(|p| match p {
-            filmcraft_ui_egui::dock::PanelKind::Bin(n) => Some(n),
+            openeditor_ui_egui::dock::PanelKind::Bin(n) => Some(n),
             _ => None,
         })
         .expect("bin window");
@@ -1090,7 +1090,7 @@ fn a_bin_windows_own_import_goes_to_its_bin() {
         files.answer_next(Picked::Paths(vec![path])).unwrap();
         d.wait_until("imported item", |d| d.app().session.project.items.len() > before);
         let item = d.app().session.project.items.values().find(|item| item.name == name).map(|item| item.id).expect("imported");
-        assert_eq!(d.app().session.project.root.parent_of(item), Some(filmcraft_project::BinId(bin)), "{name} lands in the window's bin");
+        assert_eq!(d.app().session.project.root.parent_of(item), Some(openeditor_project::BinId(bin)), "{name} lands in the window's bin");
     };
     // the background menu's Import…
     let requests = files.requests().len();
@@ -1120,8 +1120,8 @@ fn a_bin_windows_own_import_goes_to_its_bin() {
 #[test]
 fn a_bin_windows_image_sequence_import_keeps_its_destination() {
     use craft::host::{Files, PickKind, Picked};
-    use filmcraft_media::MediaKind;
-    use filmcraft_project::BinId;
+    use openeditor_media::MediaKind;
+    use openeditor_project::BinId;
 
     let dir = tempfile::tempdir().unwrap();
     // Original numbered PNGs generated by the fixture.
@@ -1144,7 +1144,7 @@ fn a_bin_windows_image_sequence_import_keeps_its_destination() {
         .panels()
         .into_iter()
         .find_map(|panel| match panel {
-            filmcraft_ui_egui::dock::PanelKind::Bin(n) => Some(*n),
+            openeditor_ui_egui::dock::PanelKind::Bin(n) => Some(*n),
             _ => None,
         })
         .expect("bin window");
@@ -1270,7 +1270,7 @@ fn project_bin_events_reach_their_commands() {
         .into_iter()
         .copied()
         .find_map(|p| match p {
-            filmcraft_ui_egui::dock::PanelKind::Bin(n) => Some(n),
+            openeditor_ui_egui::dock::PanelKind::Bin(n) => Some(n),
             _ => None,
         })
         .expect("bin panel");
@@ -1424,17 +1424,17 @@ fn dragging_clips_onto_new_item_makes_a_matching_sequence() {
     d.ok("ui.menu.invoke", json!({"id": "projectPanel.openBin", "params": {"bin": bin, "how": "inPlace"}}));
     let card = |i: u64| format!("project.item.{i}");
     d.wait_for(&card(items[0]));
-    let sequences = |d: &mut Driver| d.app().session.project.items.values().filter(|i| matches!(i.kind, filmcraft_project::ItemKind::Sequence(_))).count();
+    let sequences = |d: &mut Driver| d.app().session.project.items.values().filter(|i| matches!(i.kind, openeditor_project::ItemKind::Sequence(_))).count();
     let clips = |d: &mut Driver| d.app().session.active_sequence().map(|q| q.video_tracks.iter().map(|t| t.items.len()).sum::<usize>()).unwrap_or(0);
     let drop = json!({"id": "project.button.new-item"});
     // footage that differs from a new sequence's defaults, so matching it shows
-    if let Some(filmcraft_project::ItemKind::Media(m)) = std::sync::Arc::make_mut(&mut d.app().session.project).item_mut(ItemId(items[0])).map(|i| &mut i.kind)
+    if let Some(openeditor_project::ItemKind::Media(m)) = std::sync::Arc::make_mut(&mut d.app().session.project).item_mut(ItemId(items[0])).map(|i| &mut i.kind)
         && let Some(v) = m.info.video.as_mut()
     {
-        (v.width, v.height, v.frame_rate) = (1280, 720, filmcraft_time::FrameRate::FPS_25);
+        (v.width, v.height, v.frame_rate) = (1280, 720, openeditor_time::FrameRate::FPS_25);
     }
-    let def = filmcraft_project::SequenceSettings::default();
-    assert_ne!((def.width, def.height, def.frame_rate), (1280, 720, filmcraft_time::FrameRate::FPS_25));
+    let def = openeditor_project::SequenceSettings::default();
+    assert_ne!((def.width, def.height, def.frame_rate), (1280, 720, openeditor_time::FrameRate::FPS_25));
     let n0 = sequences(&mut d);
 
     // a drop on another footer button, or a Source Monitor drag, makes nothing
@@ -1456,7 +1456,7 @@ fn dragging_clips_onto_new_item_makes_a_matching_sequence() {
     assert!(!d.has("project.newItem.file.newSequence"), "the drop does not open the New Item menu");
     let app = d.app();
     let clip = app.session.project.item(ItemId(items[0])).unwrap().clone();
-    let filmcraft_project::ItemKind::Media(m) = &clip.kind else { panic!("footage is media") };
+    let openeditor_project::ItemKind::Media(m) = &clip.kind else { panic!("footage is media") };
     let v = m.info.video.clone().expect("footage has video");
     let q = app.session.active_sequence().expect("the new sequence is active");
     let seq = app.session.state.active_sequence.unwrap();
@@ -1489,8 +1489,8 @@ fn session_saving_prefs(tag: &str, demo: bool) -> (Session, std::path::PathBuf) 
     (session, dir.join("preferences.json"))
 }
 
-fn saved_prefs(path: &std::path::Path) -> filmcraft_engine::autosave::Preferences {
-    filmcraft_engine::autosave::Preferences::load(path)
+fn saved_prefs(path: &std::path::Path) -> openeditor_engine::autosave::Preferences {
+    openeditor_engine::autosave::Preferences::load(path)
 }
 
 #[test]
@@ -1501,7 +1501,7 @@ fn a_dragged_list_column_width_is_written_to_preferences() {
     d.ok("ui.set", json!({"focused": "Project"}));
     d.ok("ui.menu.invoke", json!({"id": "window.maximizeFrame"}));
     footage_in(&mut d, "list");
-    let width = |p: &filmcraft_engine::autosave::Preferences| p.project_panel.view.columns.iter().find(|c| c.name == "Frame Rate").map(|c| c.width);
+    let width = |p: &openeditor_engine::autosave::Preferences| p.project_panel.view.columns.iter().find(|c| c.name == "Frame Rate").map(|c| c.width);
     let w0 = width(&d.app().session.prefs).unwrap();
     let r = d.rect("project.list.resize.Frame Rate");
     let (cx, cy) = centre(r);
@@ -1601,7 +1601,7 @@ fn zoom_sizes_list_thumbnails_and_the_freeform_canvas() {
     d.ok("ui.drag", json!({"from": {"x": from.0, "y": from.1}, "to": {"x": from.0 + 100.0, "y": from.1}, "steps": 16}));
     d.frames(4);
     let pos = d.app().session.project.item(ItemId(items[0])).unwrap().metadata.get(FREEFORM_POS).cloned().expect("card placed");
-    let (x, y, _) = filmcraft_engine::project_panel::parse_pos(&pos).unwrap();
+    let (x, y, _) = openeditor_engine::project_panel::parse_pos(&pos).unwrap();
     assert!(x > 40.0 && (y - 40.0).abs() < 3.0, "moved to {x},{y}");
 }
 
@@ -1666,7 +1666,7 @@ fn a_zoomed_freeform_canvas_aligns_the_cards_it_shows() {
     d.frames(2);
     for (i, (sx, sy)) in cards.iter().zip(&shown) {
         let pos = d.app().session.project.item(ItemId(*i)).unwrap().metadata.get(FREEFORM_POS).cloned().expect("aligned");
-        let (x, y, _) = filmcraft_engine::project_panel::parse_pos(&pos).unwrap();
+        let (x, y, _) = openeditor_engine::project_panel::parse_pos(&pos).unwrap();
         assert!((x - sx).abs() <= 20.0 && (y - sy).abs() <= 20.0, "item {i}: aligned to {x},{y}, shown at {sx},{sy}");
     }
 }
@@ -1721,7 +1721,7 @@ fn a_reopened_project_shows_its_freeform_cards_after_a_saved_arrangement() {
     d.exec("project.select", json!({"items": []}));
     d.ok("ui.menu.invoke", json!({"id": "window.restoreWorkspace"}));
     d.frames(2);
-    assert!(d.app().ui.dock.contains(&filmcraft_ui_egui::dock::PanelKind::Project), "the restored workspace has the Project panel");
+    assert!(d.app().ui.dock.contains(&openeditor_ui_egui::dock::PanelKind::Project), "the restored workspace has the Project panel");
     d.call("ui.menu.invoke", json!({"id": "projectPanel.up"}));
     d.ok("ui.panel.show", json!({"panel": "Project"}));
     d.frames(2);
@@ -1762,7 +1762,7 @@ fn new_items_land_in_the_bin_the_panel_shows() {
     let mut d = project_driver();
     let (bin, _) = d.footage();
     let root = d.app().session.project.root.id;
-    let parent = |d: &mut Driver, id: u64| d.app().session.project.root.parent_of(filmcraft_project::ItemId(id));
+    let parent = |d: &mut Driver, id: u64| d.app().session.project.root.parent_of(openeditor_project::ItemId(id));
     let newest = |d: &mut Driver| d.app().session.project.items.keys().map(|i| i.0).max().unwrap();
     let in_root = |d: &mut Driver| d.app().session.project.root.children.len();
     // at the root: still the root
@@ -1777,22 +1777,22 @@ fn new_items_land_in_the_bin_the_panel_shows() {
     d.wait_for("project.newItem.file.newBlackVideo");
     d.click("project.newItem.file.newBlackVideo");
     let id = newest(&mut d);
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(bin)), "New Item > Black Video");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(bin)), "New Item > Black Video");
     // File > New
     d.ok("ui.menu.invoke", json!({"id": "file.newAdjustmentLayer"}));
     let id = newest(&mut d);
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(bin)), "File > New > Adjustment Layer");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(bin)), "File > New > Adjustment Layer");
     // the Color Matte dialog
     d.ok("ui.menu.invoke", json!({"id": "file.newColorMatte"}));
     d.click("colorMatte.ok");
     let id = newest(&mut d);
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(bin)), "Color Matte dialog");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(bin)), "Color Matte dialog");
     // the New Sequence dialog
     d.ok("ui.menu.invoke", json!({"id": "file.newSequence"}));
     d.frames(10);
     d.click("sequenceSettings.ok");
     let id = d.app().session.state.active_sequence.unwrap().0;
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(bin)), "New Sequence dialog");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(bin)), "New Sequence dialog");
     assert_eq!(in_root(&mut d), root_children, "nothing new in the root");
 }
 
@@ -1809,7 +1809,7 @@ fn a_bin_opened_in_a_window_leaves_key_focus_where_it_was() {
     assert!(!before.is_null(), "the search field has key focus");
     d.ok("ui.menu.invoke", json!({"id": "projectPanel.openBin", "params": {"bin": footage, "how": "newWindow"}}));
     d.frames(3);
-    let panel = d.app().ui.dock.panels().into_iter().copied().find(|p| matches!(p, filmcraft_ui_egui::dock::PanelKind::Bin(_))).expect("floating bin panel");
+    let panel = d.app().ui.dock.panels().into_iter().copied().find(|p| matches!(p, openeditor_ui_egui::dock::PanelKind::Bin(_))).expect("floating bin panel");
     assert!(matches!(d.app().ui.dock.place(&panel), Some(craft_behavior::dock::PanelPlace::Floating { .. })));
     let after = d.ok("ui.inspect", json!({}))["keyboardFocus"]["widgetId"].clone();
     assert_eq!(after, before, "opening the window moves no key focus");
@@ -1823,27 +1823,27 @@ fn new_items_land_in_the_bin_of_the_panel_they_were_made_in() {
     let (footage, _) = d.footage();
     let other = d.exec("file.newBin", json!({"name": "Other"}))["bin"].as_u64().unwrap();
     let root = d.app().session.project.root.id;
-    let parent = |d: &mut Driver, id: u64| d.app().session.project.root.parent_of(filmcraft_project::ItemId(id));
+    let parent = |d: &mut Driver, id: u64| d.app().session.project.root.parent_of(openeditor_project::ItemId(id));
     let newest = |d: &mut Driver| d.app().session.project.items.keys().map(|i| i.0).max().unwrap();
     d.ok("ui.menu.invoke", json!({"id": "projectPanel.openBin", "params": {"bin": footage, "how": "newWindow"}}));
     d.ok("ui.menu.invoke", json!({"id": "projectPanel.openBin", "params": {"bin": other, "how": "inPlace"}}));
     d.frames(3);
-    let panel = d.app().ui.dock.panels().into_iter().copied().find(|p| matches!(p, filmcraft_ui_egui::dock::PanelKind::Bin(_))).expect("floating bin panel");
+    let panel = d.app().ui.dock.panels().into_iter().copied().find(|p| matches!(p, openeditor_ui_egui::dock::PanelKind::Bin(_))).expect("floating bin panel");
     assert!(matches!(d.app().ui.dock.place(&panel), Some(craft_behavior::dock::PanelPlace::Floating { .. })));
-    let filmcraft_ui_egui::dock::PanelKind::Bin(number) = panel else { unreachable!() };
+    let openeditor_ui_egui::dock::PanelKind::Bin(number) = panel else { unreachable!() };
     let prefix = format!("projectBin.{number}");
     // the floating panel's New Item menu: a generator, then the Color Matte dialog
     d.click(&format!("{prefix}.button.new-item"));
     d.wait_for(&format!("{prefix}.newItem.file.newBlackVideo"));
     d.click(&format!("{prefix}.newItem.file.newBlackVideo"));
     let id = newest(&mut d);
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(footage)), "floating panel > New Item > Black Video");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(footage)), "floating panel > New Item > Black Video");
     d.click(&format!("{prefix}.button.new-item"));
     d.wait_for(&format!("{prefix}.newItem.file.newColorMatte"));
     d.click(&format!("{prefix}.newItem.file.newColorMatte"));
     d.click("colorMatte.ok");
     let id = newest(&mut d);
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(footage)), "floating panel > New Item > Color Matte");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(footage)), "floating panel > New Item > Color Matte");
     // the New Sequence dialog keeps the bin of the panel it was opened from
     d.click(&format!("{prefix}.button.new-item"));
     d.wait_for(&format!("{prefix}.newItem.file.newSequence"));
@@ -1851,14 +1851,14 @@ fn new_items_land_in_the_bin_of_the_panel_they_were_made_in() {
     d.frames(10);
     d.click("sequenceSettings.ok");
     let id = d.app().session.state.active_sequence.unwrap().0;
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(footage)), "floating panel > New Item > Sequence");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(footage)), "floating panel > New Item > Sequence");
     // an explicit null is the root even though the main panel shows a bin
     d.ok("ui.menu.invoke", json!({"id": "file.newBarsAndTone", "params": {"bin": null}}));
     let id = newest(&mut d);
     assert_eq!(parent(&mut d, id), Some(root), "explicit null bin");
     d.ok("ui.menu.invoke", json!({"id": "file.newBarsAndTone"}));
     let id = newest(&mut d);
-    assert_eq!(parent(&mut d, id), Some(filmcraft_project::BinId(other)), "no bin: the shown one");
+    assert_eq!(parent(&mut d, id), Some(openeditor_project::BinId(other)), "no bin: the shown one");
 }
 
 /// A bin window belongs to its project: opening another project, even one numbering a bin the same (the demo opened
@@ -1869,10 +1869,10 @@ fn a_bin_window_closes_when_its_project_is_replaced() {
     let (footage, _) = d.footage();
     d.ok("ui.menu.invoke", json!({"id": "projectPanel.openBin", "params": {"bin": footage, "how": "newWindow"}}));
     d.frames(3);
-    let bin_panels = |d: &mut Driver| d.app().ui.dock.panels().into_iter().filter(|p| matches!(p, filmcraft_ui_egui::dock::PanelKind::Bin(_))).count();
+    let bin_panels = |d: &mut Driver| d.app().ui.dock.panels().into_iter().filter(|p| matches!(p, openeditor_ui_egui::dock::PanelKind::Bin(_))).count();
     assert_eq!(bin_panels(&mut d), 1, "the premise: a bin window");
     d.exec("file.openDemoProject", json!({}));
-    assert!(d.app().session.project.root.find_bin(filmcraft_project::BinId(footage)).is_some(), "the premise: the new project numbers a bin the same");
+    assert!(d.app().session.project.root.find_bin(openeditor_project::BinId(footage)).is_some(), "the premise: the new project numbers a bin the same");
     d.frames(3);
     assert_eq!(bin_panels(&mut d), 0, "the window of the replaced project's bin closed");
 }
@@ -1918,7 +1918,7 @@ fn a_project_opened_over_another_shows_from_its_top() {
         d.exec("file.openDemoProject", json!({"force": true}));
         d.frames(2);
         let root = d.app().session.project.root.id;
-        assert!(d.app().session.project.root.find_bin(filmcraft_engine::project::BinId(bin)).is_some(), "the project has a bin with that number");
+        assert!(d.app().session.project.root.find_bin(openeditor_engine::project::BinId(bin)).is_some(), "the project has a bin with that number");
         assert_eq!(d.app().import_bin(), root, "{how}");
         assert_eq!(d.app().ui.project_panel.selected_bin, None, "{how}: Delete has no bin to delete");
     }

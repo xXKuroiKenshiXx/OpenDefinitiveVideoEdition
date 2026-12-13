@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::OpenEditorApp;
 
 #[cfg(not(target_arch = "wasm32"))]
 use craft::ui::dialog::DialogHost;
@@ -48,7 +48,7 @@ pub(crate) fn check_status(v: &Value) -> Result<crate::control_holds::Apply, Str
     #[cfg(not(target_arch = "wasm32"))]
     {
         if v.is_null() {
-            return Ok(Box::new(|app: &mut crate::FilmcraftApp| {
+            return Ok(Box::new(|app: &mut crate::OpenEditorApp| {
                 app.updates_rt.status_override = None;
                 app.updates_rt.manual_window_open = false;
             }));
@@ -59,11 +59,11 @@ pub(crate) fn check_status(v: &Value) -> Result<crate::control_holds::Apply, Str
             let release = craft::update::Release {
                 tag: text(available, "tag").unwrap_or_else(|| format!("v{version}")),
                 version: craft::update::parse_version(&version),
-                name: text(available, "name").unwrap_or_else(|| format!("Open Editor {version}")),
+                name: text(available, "name").unwrap_or_else(|| format!("Open Definitive Editor {version}")),
                 html_url: text(available, "url").unwrap_or_default(),
                 ..Default::default()
             };
-            return Ok(Box::new(move |app: &mut crate::FilmcraftApp| app.updates_rt.updater.offer(release)));
+            return Ok(Box::new(move |app: &mut crate::OpenEditorApp| app.updates_rt.updater.offer(release)));
         }
         let detail = text(v, "detail").unwrap_or_default();
         let status = match text(v, "status").ok_or("`updater` needs `status` or `available`")?.as_str() {
@@ -78,7 +78,7 @@ pub(crate) fn check_status(v: &Value) -> Result<crate::control_holds::Apply, Str
             "installFailed" => Status::InstallFailed(detail),
             other => return Err(format!("unknown updater status `{other}`")),
         };
-        Ok(Box::new(move |app: &mut crate::FilmcraftApp| app.updates_rt.status_override = Some(status)))
+        Ok(Box::new(move |app: &mut crate::OpenEditorApp| app.updates_rt.status_override = Some(status)))
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -119,7 +119,7 @@ fn translate(text: &str, args: &[(&str, &str)]) -> String {
 }
 
 /// The check dialog's words in the interface language. Two of them have their wording in the catalogs
-/// under FilmCraft's own keys: the menu item with its ellipsis (the dialog's title has none) and the
+/// under Open Definitive Editor's own keys: the menu item with its ellipsis (the dialog's title has none) and the
 /// result message that names `{version}` and the app. They are bridged here to the dialog's
 /// `{app} {running}` placeholders; a language without those rows keeps the English.
 #[cfg(not(target_arch = "wasm32"))]
@@ -130,25 +130,25 @@ fn update_words() -> UpdateWords {
     }
     UpdateWords::english().localized_in(&Words::new(|word| match word.english {
         "Check for Updates" => own("Check for Updates…").map(|text| text.trim_end_matches('…').to_owned()),
-        "{app} {running} is the newest version." => own("Open Editor {version} is currently the newest version available.")
-            .map(|text| text.replace("Open Editor", "{app}").replace("{version}", "{running}")),
+        "{app} {running} is the newest version." => own("Open Definitive Editor {version} is currently the newest version available.")
+            .map(|text| text.replace("Open Definitive Editor", "{app}").replace("{version}", "{running}")),
         english => Some(crate::i18n::t(english).to_owned()),
     }))
 }
 
 /// The English texts of the update dialogs, for the catalog scan (`i18n/tests.rs`): the check
 /// dialog's words, and the updater's own messages that `translate` handles. The update prompt's
-/// own words are drawn by craft-ui from the host's catalogs, which FilmCraft does not use.
+/// own words are drawn by craft-ui from the host's catalogs, which Open Definitive Editor does not use.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn update_texts() -> Vec<&'static str> {
     use craft::i18n::WordSet;
-    // The two bridged words are looked up under FilmCraft's own catalog keys (`update_words`).
+    // The two bridged words are looked up under Open Definitive Editor's own catalog keys (`update_words`).
     let mut out: Vec<&'static str> = UpdateWords::WORDS
         .iter()
         .map(|word| match word.english {
             "Check for Updates" => "Check for Updates…",
-            "{app} {running} is the newest version." => "Open Editor {version} is currently the newest version available.",
+            "{app} {running} is the newest version." => "Open Definitive Editor {version} is currently the newest version available.",
             english => english,
         })
         .collect();
@@ -156,7 +156,7 @@ pub(crate) fn update_texts() -> Vec<&'static str> {
     out
 }
 
-impl FilmcraftApp {
+impl OpenEditorApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -172,7 +172,7 @@ impl FilmcraftApp {
     }
 }
 
-pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
+pub(crate) fn check(app: &mut OpenEditorApp) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if app.updates_rt.disabled {
@@ -192,7 +192,7 @@ pub(crate) fn check(app: &mut FilmcraftApp) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn tick(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut OpenEditorApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let rt = &mut app.updates_rt;
@@ -211,7 +211,7 @@ pub(crate) fn tick(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let _ = (app, ctx);
 }
 
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut OpenEditorApp, ui: &mut egui::Ui) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if app.updates_rt.disabled {
@@ -267,7 +267,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
         use craft::ui::sections::{DialogRole, FooterButton};
 
         let mut still_open = true;
-        let shown = Prompt::new(tl!("Open Editor Updates"), tl!("Update check is not supported in the web browser."))
+        let shown = Prompt::new(tl!("Open Definitive Editor Updates"), tl!("Update check is not supported in the web browser."))
             .automation_key("updates.unsupported")
             .opened(Bind::bound(&mut still_open))
             .answers([FooterButton::new(tl!("OK"), DialogRole::Accept)])
@@ -319,7 +319,7 @@ fn sync_check_dialog(rt: &mut Runtime) {
 
 /// Starts an update that waits for the app to exit. Called from `on_exit`; dropping the updater
 /// does the same, and later calls do nothing.
-pub(crate) fn exiting(app: &mut FilmcraftApp) {
+pub(crate) fn exiting(app: &mut OpenEditorApp) {
     #[cfg(not(target_arch = "wasm32"))]
     app.updates_rt.updater.start_pending_update();
     #[cfg(target_arch = "wasm32")]
@@ -378,7 +378,7 @@ mod tests {
         }
         crate::i18n::set_lang(&egui::Context::default(), crate::i18n::code_lang("fr").unwrap());
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &ctx);
+        let mut app = OpenEditorApp::new(openeditor_engine::Session::default(), &ctx);
         let mut dialog = UpdateCheckDialog::new("1.2.3").words(update_words());
         dialog.set_status(Status::UpToDate);
         app.updates_rt.dialogs.open(dialog);
@@ -421,7 +421,7 @@ mod tests {
     fn update_notes_link_reaches_the_desktop_host() {
         use craft::ui::runtime::open::OpenRequest;
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &ctx);
+        let mut app = OpenEditorApp::new(openeditor_engine::Session::default(), &ctx);
         let url = "https://github.com/storytold/filmcraft/releases/tag/v99.0.0";
         offer_and_wait(
             &mut app.updates_rt.updater,
@@ -429,7 +429,7 @@ mod tests {
         );
         crate::framework::install_headless(&ctx);
         ctx.global_style_mut(|style| style.animation_time = 0.0);
-        let frame = |app: &mut FilmcraftApp, events| {
+        let frame = |app: &mut OpenEditorApp, events| {
             crate::framework::before_input(&ctx, app);
             let mut output = ctx.run_ui(
                 egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 700.0))), events, ..Default::default() },
@@ -497,9 +497,9 @@ mod nightly_tests {
     /// manual check says so instead of offering a release from another channel.
     #[test]
     fn a_nightly_app_never_asks_the_stable_updater() {
-        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut app = crate::OpenEditorApp::new(openeditor_engine::Session::default(), &egui::Context::default());
         app.set_startup_update_check(true);
         app.disable_updates();
-        assert!(super::check(&mut app).unwrap_err().contains("ArtCraft Launcher"));
+        assert!(super::check(&mut app).unwrap_err().contains("not available in this build"));
     }
 }

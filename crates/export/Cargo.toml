@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-export"
+name = "openeditor-export"
 description = "Export pipeline: parallel render → encode → mux, presets, progress/cancel"
 version.workspace = true
 edition.workspace = true
@@ -18,18 +18,18 @@ craft-tga = { workspace = true }
 craft-tiff = { workspace = true, features = ["plain-rgba16"] }
 craft-dpx = { workspace = true }
 craft-video = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-media = { workspace = true }
+openeditor-time = { workspace = true }
+openeditor-frame = { workspace = true }
+openeditor-color = { workspace = true }
+openeditor-media = { workspace = true }
 craft-media = { workspace = true, features = ["mxf", "matroska"] }
-filmcraft-codecs = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-isobmff = { workspace = true }
+openeditor-codecs = { workspace = true }
+openeditor-project = { workspace = true }
+openeditor-render = { workspace = true }
+openeditor-audio-dsp = { workspace = true }
+openeditor-geom = { workspace = true }
+openeditor-text = { workspace = true }
+openeditor-isobmff = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -40,4 +40,4 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
-filmcraft-testkit = { workspace = true }
+openeditor-testkit = { workspace = true }

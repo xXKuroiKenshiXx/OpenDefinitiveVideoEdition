@@ -6,7 +6,7 @@
 # string table or product UI was consulted or copied; add entries the same way. Commands use the
 # base verb ("Simpan Sebagai…", "Tambah Penanda"), messages address the user as "Anda", and menu
 # labels keep the title case of the English source. Product, format and technology names
-# (Open Editor, ArtCraft, ProRes, LUFS, EDL, AAF…) keep their spelling, and common loanwords
+# (Open Definitive Editor, ArtCraft, ProRes, LUFS, EDL, AAF…) keep their spelling, and common loanwords
 # of the trade (render, preset, mixer, gain, ripple, roll, slip, slide, snap, scrub, offline) stay
 # as they are. Decimal fractions in descriptions use a comma (29,97 fps). This catalog has the same
 # entries as `es.tsv` plus the native macOS Settings menu; strings added later show in English until
@@ -22,7 +22,7 @@
 # thumbnail = gambar mini, voice-over = sulih suara, default = bawaan, preferences (also the native
 # macOS Settings menu) = Preferensi, settings = pengaturan.
 
-	About Open Editor	Tentang Open Editor
+	About Open Definitive Editor	Tentang Open Definitive Editor
 	Add Audio Submix Track	Tambah Trek Submix Audio
 	Add Caption at Playhead	Tambah Takarir di Kepala Putar
 	Add Chapter Marker…	Tambah Penanda Bab…
@@ -145,9 +145,9 @@
 	File	Berkas
 	File…	Berkas…
 	Fill frame	Isi bingkai
-	Open Editor Help…	Bantuan Open Editor…
-	Open Editor on GitHub	Open Editor di GitHub
-	Open Editor on getartcraft.com	Open Editor di getartcraft.com
+	Open Definitive Editor Help…	Bantuan Open Definitive Editor…
+	Open Definitive Editor on GitHub	Open Definitive Editor di GitHub
+	Open Definitive Editor on getartcraft.com	Open Definitive Editor di getartcraft.com
 	Find Next	Cari Berikutnya
 	Find…	Cari…
 	Fit	Pas
@@ -319,7 +319,7 @@
 	Select Previous Graphic	Pilih Grafis Sebelumnya
 	Select Previous Layer	Pilih Lapisan Sebelumnya
 	Selection Follows Playhead	Pilihan Mengikuti Kepala Putar
-	Selection as Open Editor Project…	Pilihan sebagai Proyek Open Editor…
+	Selection as Open Definitive Editor Project…	Pilihan sebagai Proyek Open Definitive Editor…
 	Selection…	Pilihan…
 	Send Backward	Kirim Mundur
 	Send to Back	Kirim ke Belakang
@@ -450,8 +450,8 @@
 	No background jobs.	Tidak ada tugas latar belakang.
 	Recover Unsaved Changes	Pulihkan Perubahan yang Belum Disimpan
 	Untitled	Tanpa Judul
-	Open Editor was closed while “{name}” had unsaved changes.	Open Editor ditutup saat “{name}” masih memiliki perubahan yang belum disimpan.
-	Open Editor quit unexpectedly while “{name}” had unsaved changes.	Open Editor keluar secara tak terduga saat “{name}” masih memiliki perubahan yang belum disimpan.
+	Open Definitive Editor was closed while “{name}” had unsaved changes.	Open Definitive Editor ditutup saat “{name}” masih memiliki perubahan yang belum disimpan.
+	Open Definitive Editor quit unexpectedly while “{name}” had unsaved changes.	Open Definitive Editor keluar secara tak terduga saat “{name}” masih memiliki perubahan yang belum disimpan.
 	Recover unsaved changes from {when}?	Pulihkan perubahan yang belum disimpan dari {when}?
 	The project had not been saved yet.	Proyek ini belum pernah disimpan.
 	{n} sessions have unsaved changes:	{n} sesi memiliki perubahan yang belum disimpan:
@@ -986,7 +986,7 @@
 	Font family	Keluarga font
 	Label Colors	Warna Label
 	Decoded frames held for the monitors and thumbnails: {used} of {budget}.	Bingkai terdekode yang disimpan untuk monitor dan gambar mini: {used} dari {budget}.
-	Open Editor keeps the rest of the RAM free for other applications.	Open Editor membiarkan sisa RAM bebas untuk aplikasi lain.
+	Open Definitive Editor keeps the rest of the RAM free for other applications.	Open Definitive Editor membiarkan sisa RAM bebas untuk aplikasi lain.
 	not available in this session	tidak tersedia di sesi ini
 	Currently: {loc} — {files} file(s), {size}	Saat ini: {loc} — {files} berkas, {size}
 	 ({ch} output channels)	 ({ch} kanal output)
@@ -1097,7 +1097,7 @@
 	Video Frame	Bingkai Video
 	Pin To	Sematkan ke
 	Pinned Edges	Tepi Tersemat
-	Open Editor Graphics Template	Templat Grafis Open Editor
+	Open Definitive Editor Graphics Template	Templat Grafis Open Definitive Editor
 	{n} Font	Font {n}
 	{n} Size	Ukuran {n}
 	{n} Color	Warna {n}
@@ -1107,7 +1107,7 @@
 	Export As Motion Graphics Template	Ekspor sebagai Templat Grafis Gerak
 	Category:	Kategori:
 	Editable properties:	Properti yang dapat diedit:
-	Saved as an Open Editor graphics template (.fcgt) in your templates folder.	Disimpan sebagai templat grafis Open Editor (.fcgt) di folder templat Anda.
+	Saved as an Open Definitive Editor graphics template (.fcgt) in your templates folder.	Disimpan sebagai templat grafis Open Definitive Editor (.fcgt) di folder templat Anda.
 	Exported graphics template to {path}	Templat grafis diekspor ke {path}
 	Replace Fonts in Projects	Ganti Font di Proyek
 	Fonts used in the project:	Font yang dipakai di proyek:
@@ -1478,7 +1478,7 @@
 	Center of Sphere	Pusat Bola
 	Cents	Sen
 	Change to Color	Ubah ke Warna
-	Changes are copied in the background a moment after each edit. If Open Editor quits unexpectedly, they are offered the next time it starts.	Perubahan disalin di latar belakang sesaat setelah setiap edit. Jika Open Editor keluar secara tak terduga, perubahan itu ditawarkan saat Open Editor dimulai berikutnya.
+	Changes are copied in the background a moment after each edit. If Open Definitive Editor quits unexpectedly, they are offered the next time it starts.	Perubahan disalin di latar belakang sesaat setelah setiap edit. Jika Open Definitive Editor keluar secara tak terduga, perubahan itu ditawarkan saat Open Definitive Editor dimulai berikutnya.
 	Channel	Kanal
 	Channel Blur	Buram Kanal
 	Channel Mix	Campuran Kanal
@@ -1851,7 +1851,7 @@
 	Hard Limiter	Limiter Keras
 	Hard Mix	Campuran Keras
 	Hardware decoding	Dekode perangkat keras
-	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and Open Editor's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	Dekode perangkat keras: Otomatis menggunakan dekoder video sistem (VideoToolbox di macOS, Media Foundation di Windows, VA-API atau NVDEC untuk H.264 dan HEVC di Linux) untuk stream yang didukungnya, dan dekoder Open Editor sendiri untuk yang lainnya atau jika perangkat keras gagal. Media yang sudah terbuka tetap memakai dekodernya sampai dibuka ulang.
+	Hardware decoding: Auto uses the system's video decoder (VideoToolbox on macOS, Media Foundation on Windows, VA-API or NVDEC for H.264 and HEVC on Linux) for the streams it supports, and Open Definitive Editor's own decoder for everything else or if the hardware fails. Media that is already open keeps its decoder until it is reopened.	Dekode perangkat keras: Otomatis menggunakan dekoder video sistem (VideoToolbox di macOS, Media Foundation di Windows, VA-API atau NVDEC untuk H.264 dan HEVC di Linux) untuk stream yang didukungnya, dan dekoder Open Definitive Editor sendiri untuk yang lainnya atau jika perangkat keras gagal. Media yang sudah terbuka tetap memakai dekodernya sampai dibuka ulang.
 	Head Size	Ukuran Kepala
 	Heart	Hati
 	Height	Tinggi
@@ -2126,7 +2126,7 @@
 	Night	Malam
 	No Motion	Tanpa Gerak
 	No Scroll	Tanpa Gulir
-	No plugins are installed. Changes will take effect the next time you start Open Editor.	Tidak ada plugin yang terpasang. Perubahan akan berlaku saat Anda memulai Open Editor berikutnya.
+	No plugins are installed. Changes will take effect the next time you start Open Definitive Editor.	Tidak ada plugin yang terpasang. Perubahan akan berlaku saat Anda memulai Open Definitive Editor berikutnya.
 	Noise	Derau
 	Noise & Grain	Derau & Butiran
 	Noise (Legacy)	Derau (Lama)
@@ -2557,7 +2557,7 @@
 	Template Properties	Properti Templat
 	Text Animator	Animator Teks
 	Text Color	Warna Teks
-	The media cache holds render previews of unsaved projects and other files Open Editor can recreate. Deleting them is always safe; Open Editor rebuilds them as needed.	Cache media menyimpan pratinjau render dari proyek yang belum disimpan dan berkas lain yang dapat dibuat ulang oleh Open Editor. Menghapusnya selalu aman; Open Editor membangunnya kembali bila diperlukan.
+	The media cache holds render previews of unsaved projects and other files Open Definitive Editor can recreate. Deleting them is always safe; Open Definitive Editor rebuilds them as needed.	Cache media menyimpan pratinjau render dari proyek yang belum disimpan dan berkas lain yang dapat dibuat ulang oleh Open Definitive Editor. Menghapusnya selalu aman; Open Definitive Editor membangunnya kembali bila diperlukan.
 	Thickness	Ketebalan
 	Tile Gradient	Gradien Ubin
 	Tilt	Miringkan
@@ -2767,7 +2767,7 @@
 	System Compatibility Report	Laporan Kompatibilitas Sistem
 	no GPU adapter: the CPU compositor is used	tidak ada adaptor GPU: kompositor CPU digunakan
 	Avid Log Exchange	Avid Log Exchange
-	Open Editor Project	Proyek Open Editor
+	Open Definitive Editor Project	Proyek Open Definitive Editor
 	{name} Selection.fcproj	{name} Pilihan.fcproj
 	{name} (Simplified)	{name} (Disederhanakan)
 	Find in:	Cari di:
@@ -2907,7 +2907,7 @@
 	Start Queue	Mulai Antrean
 	Stop	Berhenti
 	Clear Finished	Hapus yang Selesai
-	Not supported by Open Editor's encoders yet	Belum didukung oleh enkoder Open Editor
+	Not supported by Open Definitive Editor's encoders yet	Belum didukung oleh enkoder Open Definitive Editor
 	Sequence name	Nama sekuens
 	Folder	Folder
 	Preset	Preset
@@ -2997,7 +2997,7 @@
 	Drag a clip to slide it between its neighbours.	Seret klip untuk menggesernya di antara klip tetangganya.
 	Drag to scroll the timeline.	Seret untuk menggulir linimasa.
 	Click to zoom in; Opt-click to zoom out.	Klik untuk memperbesar; Opt-klik untuk memperkecil.
-	Open Editor hit an error	Open Editor mengalami galat
+	Open Definitive Editor hit an error	Open Definitive Editor mengalami galat
 	Details: {path}	Detail: {path}
 	Opened {url}	Membuka {url}
 	(empty)	(kosong)
@@ -3250,7 +3250,7 @@
 	QuickTime, ProRes 4444 (4:4:4) with alpha channel, 24-bit 48 kHz PCM	QuickTime, ProRes 4444 (4:4:4) dengan kanal alfa, PCM 24-bit 48 kHz
 	QuickTime, ProRes 4444 XQ (4:4:4), 24-bit 48 kHz PCM	QuickTime, ProRes 4444 XQ (4:4:4), PCM 24-bit 48 kHz
 	QuickTime, ProRes 422, 24-bit 48 kHz PCM	QuickTime, ProRes 422, PCM 24-bit 48 kHz
-	Quit Open Editor	Keluar dari Open Editor
+	Quit Open Definitive Editor	Keluar dari Open Definitive Editor
 	Rate Stretch Tool	Alat Regang Laju
 	Razor Tool	Alat Silet
 	Rectangle Tool	Alat Persegi Panjang
@@ -3551,8 +3551,8 @@
 	Composite in Linear Color	Komposit dalam Warna Linier
 	Auto Tone Map Media (HDR and log into SDR)	Pemetaan Nada Otomatis Media (HDR dan log ke SDR)
 	Configure…	Konfigurasi…
-	Not supported in Open Editor yet	Belum didukung di Open Editor
-	Open Editor always composites in linear light	Open Editor selalu mengomposit dalam cahaya linier
+	Not supported in Open Definitive Editor yet	Belum didukung di Open Definitive Editor
+	Open Definitive Editor always composites in linear light	Open Definitive Editor selalu mengomposit dalam cahaya linier
 	Loop marked range	Ulangi rentang yang ditandai
 	Play Source	Putar Sumber
 	Source Play/Stop	Putar/Berhenti Sumber
@@ -3622,7 +3622,7 @@
 	Audio Names	Nama Audio
 
 # Control server: the status-bar notice when --control cannot serve.
-	The control server is disabled: FILMCRAFT_CONTROL_TOKEN must contain 64 random hex characters (see docs/control-protocol.md)	Server kontrol dinonaktifkan: FILMCRAFT_CONTROL_TOKEN harus berisi 64 karakter heksadesimal acak (lihat docs/control-protocol.md)
+	The control server is disabled: OPENEDITOR_CONTROL_TOKEN must contain 64 random hex characters (see docs/control-protocol.md)	Server kontrol dinonaktifkan: OPENEDITOR_CONTROL_TOKEN harus berisi 64 karakter heksadesimal acak (lihat docs/control-protocol.md)
 
 # Markers: the Edit Marker dialog (#2416).
 	Edit Marker…	Edit Penanda…

@@ -19,11 +19,11 @@
 
 use std::sync::Arc;
 
-use filmcraft_frame::VideoFrame;
-use filmcraft_geom::Affine;
-use filmcraft_media::{FrameRequest, SharedSource};
-use filmcraft_project::{ItemId, ItemKind, Project, Sequence, TrackItem};
-use filmcraft_time::Tick;
+use openeditor_frame::VideoFrame;
+use openeditor_geom::Affine;
+use openeditor_media::{FrameRequest, SharedSource};
+use openeditor_project::{ItemId, ItemKind, Project, Sequence, TrackItem};
+use openeditor_time::Tick;
 
 use crate::gpufx::FxOp;
 use crate::{Blend, RenderOptions, SourceProvider, motion_matrix, output_size};
@@ -47,7 +47,7 @@ pub struct PlanLayer {
     /// Colour management of a Y'CbCr frame that needs more than the default decode (HDR, BT.2020,
     /// P3 media on a Rec. 709 sequence; [`crate::colorman::gpu_input`]): run on the GPU as on the
     /// CPU. None: the default decode.
-    pub input: Option<Arc<filmcraft_color::InputTransform>>,
+    pub input: Option<Arc<openeditor_color::InputTransform>>,
 }
 
 /// The GPU effect stage of a layer: the frame is decoded into a working image of `size` (the
@@ -60,7 +60,7 @@ pub struct LayerFx {
     pub decimation: u32,
     /// The container's display rotation, left to this stage (see [`MediaSource::video_frame_unturned`]).
     ///
-    /// [`MediaSource::video_frame_unturned`]: filmcraft_media::MediaSource::video_frame_unturned
+    /// [`MediaSource::video_frame_unturned`]: openeditor_media::MediaSource::video_frame_unturned
     pub turns: u8,
     pub ops: Vec<FxOp>,
 }
@@ -96,7 +96,7 @@ pub enum PlanStep {
     /// Inputs are isolated clip canvases; the transition result composites over lower tracks.
     Transition {
         inputs: [Vec<PlanLayer>; 2],
-        effect: filmcraft_project::EffectInstance,
+        effect: openeditor_project::EffectInstance,
         progress: f32,
         scale: f32,
         blend: Blend,
@@ -166,7 +166,7 @@ impl PlanStack {
         self.layers = self.layers.saturating_add(1);
     }
 
-    fn push_transition(&mut self, inputs: [Vec<PlanLayer>; 2], effect: filmcraft_project::EffectInstance, progress: f32, scale: f32, blend: Blend) {
+    fn push_transition(&mut self, inputs: [Vec<PlanLayer>; 2], effect: openeditor_project::EffectInstance, progress: f32, scale: f32, blend: Blend) {
         let added: usize = inputs.iter().map(Vec::len).sum();
         if self.exhausted || self.layer_count().saturating_add(added) > MAX_PLAN_LAYERS {
             self.exhausted = true;
@@ -258,7 +258,7 @@ pub fn gpu_transition(id: &str) -> bool {
 /// The standard effects of a media clip if the GPU can draw it (any blend mode, no opacity masks,
 /// every enabled standard effect unmasked and with a GPU implementation; empty without effects or
 /// with effects off). None: the clip is rendered on the CPU.
-fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) -> Option<Vec<&'a filmcraft_project::EffectInstance>> {
+fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) -> Option<Vec<&'a openeditor_project::EffectInstance>> {
     let is_media = project.item(item.item).is_some_and(|p| matches!(p.kind, ItemKind::Media(_) | ItemKind::Subclip { .. }));
     if !is_media || item.has_opacity_masks() {
         return None;
@@ -267,11 +267,11 @@ fn gpu_chain<'a>(project: &Project, item: &'a TrackItem, opts: RenderOptions) ->
         return Some(Vec::new());
     }
     let mut chain = Vec::new();
-    for e in item.effects.iter().filter(|e| e.def().is_some_and(|d| !d.intrinsic) && !filmcraft_project::graphic::is_layer(e)) {
+    for e in item.effects.iter().filter(|e| e.def().is_some_and(|d| !d.intrinsic) && !openeditor_project::graphic::is_layer(e)) {
         if !e.enabled {
             continue;
         }
-        let masked = e.masks.iter().any(|m| m.mode != filmcraft_project::MaskMode::None);
+        let masked = e.masks.iter().any(|m| m.mode != openeditor_project::MaskMode::None);
         if masked || !crate::gpufx::GPU_EFFECTS.contains(&e.effect.as_str()) {
             return None;
         }
@@ -361,7 +361,7 @@ fn adjustment_ops(project: &Project, seq: &Sequence, it: &TrackItem, t: Tick, sc
         .iter()
         .filter(|e| e.enabled && e.def().is_some_and(|d| !d.intrinsic))
         .map(|e| {
-            let gpu = e.masks.iter().all(|m| m.mode == filmcraft_project::MaskMode::None) && crate::gpufx::GPU_EFFECTS.contains(&e.effect.as_str());
+            let gpu = e.masks.iter().all(|m| m.mode == openeditor_project::MaskMode::None) && crate::gpufx::GPU_EFFECTS.contains(&e.effect.as_str());
             if gpu { FxOp::eval(e, &cx, w, h).filter(FxOp::gpu_ok) } else { None }
         })
         .collect()
@@ -605,9 +605,9 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
         let time = crate::video_source_time(item, t, src.info().frame_rate());
         // The GPU turns the frame as decoded, the container's display rotation folded into the
         // layer's matrix or its effect stage: turning a 4K frame on the CPU is too slow to play (#3467).
-        let resident = caps.resident_nv12 && !filmcraft_media::cancel::draft();
+        let resident = caps.resident_nv12 && !openeditor_media::cancel::draft();
         let request = FrameRequest { time, scale: want };
-        let Ok((frame, turns)) = filmcraft_frame::with_resident_nv12(resident, || src.video_frame_unturned(request)) else { return false };
+        let Ok((frame, turns)) = openeditor_frame::with_resident_nv12(resident, || src.video_frame_unturned(request)) else { return false };
         let frame = recoverable(frame, &src, request, turns);
         let upright = |f: &VideoFrame| if turns % 2 == 1 { (f.height, f.width) } else { (f.width, f.height) };
         let cs = crate::colorman::source_space(project, item.item, &frame);
@@ -654,7 +654,7 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
             // drawn instead of the full picture (a quarter at 1/2, a sixteenth at 1/4 of the
             // upload and sampling). The mean is taken over Y'CbCr codes, not linear light as
             // the shader's supersampling does, so this stays limited to the opt-in draft mode.
-            let n = if filmcraft_media::cancel::draft() { crate::decimation(upright(&frame).0 as f32, size.0 as f32 * want) } else { 1 };
+            let n = if openeditor_media::cancel::draft() { crate::decimation(upright(&frame).0 as f32, size.0 as f32 * want) } else { 1 };
             let frame = match frame.box_decimated(n) {
                 Some(small) => Arc::new(small),
                 None => frame,
@@ -669,7 +669,7 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
         }
     }
     // CPU-rendered layer (standard effects): drawn by the GPU as a pre-rendered canvas image.
-    let tc = filmcraft_time::format_time(t, seq.settings.frame_rate, seq.settings.drop_frame, filmcraft_time::TimeDisplay::Timecode, 48_000);
+    let tc = openeditor_time::format_time(t, seq.settings.frame_rate, seq.settings.drop_frame, openeditor_time::TimeDisplay::Timecode, 48_000);
     if let Some((img, op2, _)) = crate::item_layer(project, seq, item, t, opts, sources, &tc) {
         out.push(PlanLayer::new(cpu_frame(img), Affine::IDENTITY, op2 * extra_opacity, bl));
         true
@@ -683,13 +683,13 @@ fn push_item(sc: Scene, item: &TrackItem, extra_opacity: f32, blend: Option<Blen
 /// it up, the picture is decoded again on the CPU, as `src` returns it for `request`, instead of
 /// turning transparent.
 pub(crate) fn recoverable(frame: Arc<VideoFrame>, src: &SharedSource, request: FrameRequest, turns: u8) -> Arc<VideoFrame> {
-    if !matches!(frame.data, filmcraft_frame::PixelData::Nv12(_)) {
+    if !matches!(frame.data, openeditor_frame::PixelData::Nv12(_)) {
         return frame;
     }
     let src = src.clone();
     Arc::new(VideoFrame::clone(&frame).with_cpu_recovery(move |cause| {
         log::warn!("Downloading the NVDEC picture failed, decoding it again on the CPU: {cause}");
-        let (cpu, cpu_turns) = filmcraft_frame::with_resident_nv12(false, || src.video_frame_unturned(request)).map_err(|e| e.to_string())?;
+        let (cpu, cpu_turns) = openeditor_frame::with_resident_nv12(false, || src.video_frame_unturned(request)).map_err(|e| e.to_string())?;
         // The device picture is as decoded, `turns` still to apply; a source may hand the CPU picture over already upright (4:2:0 planes turn back exactly)
         let back = match (cpu_turns, turns) {
             (have, want) if have == want => 0,
@@ -725,7 +725,7 @@ pub fn effect_image(frame: &VideoFrame, fx: &LayerFx) -> crate::Image {
 }
 
 /// [`effect_image`] of a colour-managed layer ([`PlanLayer::input`]).
-pub fn effect_image_with(frame: &VideoFrame, fx: &LayerFx, input: Option<&filmcraft_color::InputTransform>) -> crate::Image {
+pub fn effect_image_with(frame: &VideoFrame, fx: &LayerFx, input: Option<&openeditor_color::InputTransform>) -> crate::Image {
     let mut img = turned(linear_image(frame, fx.decimation.max(1) as usize, input), fx.turns);
     for op in &fx.ops {
         op.apply(&mut img);
@@ -770,7 +770,7 @@ pub fn execute_cpu(plan: &FramePlan) -> crate::Image {
 
 /// A layer's frame (box-decimated by `n`) as a linear working image: the default decode, or
 /// `input`'s table and pixel stage as `colorman::decode` runs them.
-fn linear_image(frame: &VideoFrame, n: usize, input: Option<&filmcraft_color::InputTransform>) -> crate::Image {
+fn linear_image(frame: &VideoFrame, n: usize, input: Option<&openeditor_color::InputTransform>) -> crate::Image {
     let (w, h, px) = frame.to_linear_f32_decimated_with(n, input.map(|t| &t.table));
     let mut img = crate::Image { w, h, px };
     if let Some(t) = input.filter(|t| t.has_pixel_stage()) {
@@ -834,7 +834,7 @@ mod tests {
             // the effect stage's turn of a working image too
             let img = turned(crate::Image { w: 3, h: 2, px: (0..24).map(|i| i as f32).collect() }, q);
             let frame24 = VideoFrame::rgba_f32(3, 2, (0..24).map(|i| i as f32).collect()).rotated(q);
-            let filmcraft_frame::PixelData::RgbaF32(px) = &frame24.data else { panic!("rgba f32") };
+            let openeditor_frame::PixelData::RgbaF32(px) = &frame24.data else { panic!("rgba f32") };
             assert_eq!((img.w as u32, img.h as u32, &img.px[..]), (frame24.width, frame24.height, &px[..]), "q = {q}");
         }
     }
@@ -844,7 +844,7 @@ mod tests {
         let frame = Arc::new(VideoFrame::rgba_f32(1, 1, vec![0.25, 0.0, 0.0, 0.5]));
         let steps = vec![PlanStep::Transition {
             inputs: [vec![PlanLayer::new(frame, Affine::IDENTITY, 1.0, Blend::Normal)], vec![]],
-            effect: filmcraft_project::find_effect("push").unwrap().instance(),
+            effect: openeditor_project::find_effect("push").unwrap().instance(),
             progress: 0.0,
             scale: 1.0,
             blend: Blend::Normal,

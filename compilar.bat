@@ -1,5 +1,5 @@
 @echo off
-rem Builds Open Editor and opens it. Double-click, or run "compilar.bat nolaunch" to only build.
+rem Builds Open Definitive Editor and opens it. Double-click, or run "compilar.bat nolaunch" to only build.
 setlocal
 cd /d "%~dp0"
 
@@ -12,13 +12,13 @@ if errorlevel 1 (
 
 tasklist /fi "imagename eq openeditor.exe" 2>nul | find /i "openeditor.exe" >nul
 if not errorlevel 1 (
-  echo Open Editor esta abierto. Cerralo y volve a ejecutar este archivo.
+  echo Open Definitive Editor esta abierto. Cerralo y volve a ejecutar este archivo.
   pause
   exit /b 1
 )
 
-echo Compilando Open Editor. La primera vez tarda bastante; despues es mas rapido.
-cargo build --release -p filmcraft
+echo Compilando Open Definitive Editor. La primera vez tarda bastante; despues es mas rapido.
+cargo build --profile local -p openeditor
 if errorlevel 1 (
   echo.
   echo La compilacion fallo. Copia el primer mensaje que diga "error" y pasaselo al asistente.
@@ -26,6 +26,6 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Listo: target\release\openeditor.exe
+echo Listo: target\local\openeditor.exe
 if /i "%~1"=="nolaunch" exit /b 0
-start "" "target\release\openeditor.exe"
+start "" "target\local\openeditor.exe"

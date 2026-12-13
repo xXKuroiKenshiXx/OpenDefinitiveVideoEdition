@@ -1,16 +1,16 @@
 //! Color Grading Presets (Effects panel ▸ Color Grading Presets): built-in Color Grading looks, and their
 //! thumbnails rendered by our own Color Grading on a generated preview picture.
 //!
-//! The presets are original work: parameter values chosen by FilmCraft contributors, named
+//! The presets are original work: parameter values chosen by Open Definitive Editor contributors, named
 //! descriptively (no third-party look names, LUTs or preview images). The preview picture
 //! ([`preview_image`]) is procedural: a dusk sky with a sun, mountain ridges, a lake with its
 //! reflection, a grey ramp down the left edge and six colour chips along the bottom, so a
 //! thumbnail shows what a look does to sky, shadows, saturated colours and neutrals.
 
-use filmcraft_color::srgb_to_linear;
-use filmcraft_geom::Vec2;
-use filmcraft_project::{EffectInstance, ParamValue, find_effect};
-use filmcraft_time::Tick;
+use openeditor_color::srgb_to_linear;
+use openeditor_geom::Vec2;
+use openeditor_project::{EffectInstance, ParamValue, find_effect};
+use openeditor_time::Tick;
 
 use crate::Image;
 use crate::effects::{FxCtx, apply};
@@ -231,7 +231,7 @@ pub fn thumbnail(preset: &LumetriPreset, w: usize, h: usize) -> Image {
         project: None,
         env: None,
         frame_rate: 24.0,
-        working: filmcraft_color::WorkingSpace::Rec709,
+        working: openeditor_color::WorkingSpace::Rec709,
         seq_size: None,
     };
     apply(&mut img, &preset.instance(), &cx);

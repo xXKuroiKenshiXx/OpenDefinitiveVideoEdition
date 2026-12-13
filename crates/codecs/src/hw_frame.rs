@@ -4,8 +4,8 @@
 //! size and colour as the software decoder reports them (read from the bitstream the same way),
 //! random-access samples, and in-band changes of the stream's parameters.
 
-use filmcraft_color::{ColorAssumed, ColorInfo, Primaries, Transfer};
-use filmcraft_isobmff::{CodecConfig, SampleEntry};
+use openeditor_color::{ColorAssumed, ColorInfo, Primaries, Transfer};
+use openeditor_isobmff::{CodecConfig, SampleEntry};
 
 use crate::video::primaries_from_code;
 use crate::{CodecError, Result};
@@ -97,8 +97,8 @@ fn av1_format(seq: &[u8]) -> Option<(u8, u32, u32, craft_video::av1::decode::Col
 }
 
 /// The colour `vpcC` describes before the first key frame (and which values it leaves to the
-/// defaults): `None` when it signals nothing FilmCraft knows, so no made-up hint is sent.
-fn vp9_entry_color(size: (u32, u32), c: &filmcraft_isobmff::VpcConfig) -> (Option<ColorInfo>, ColorAssumed) {
+/// defaults): `None` when it signals nothing Open Definitive Editor knows, so no made-up hint is sent.
+fn vp9_entry_color(size: (u32, u32), c: &openeditor_isobmff::VpcConfig) -> (Option<ColorInfo>, ColorAssumed) {
     let codes = crate::stream_color::ColorCodes {
         primaries: c.colour_primaries,
         transfer: c.transfer_characteristics,
@@ -113,8 +113,8 @@ fn vp9_entry_color(size: (u32, u32), c: &filmcraft_isobmff::VpcConfig) -> (Optio
 /// VP9 colour as our decoder reports it: `color_space` and range from the bitstream, transfer and
 /// primaries from the container when it says. (Shared with `Vp9Decoder`.)
 pub(crate) fn vp9_color(width: u32, height: u32, color_space: u8, full_range: bool, transfer: Option<Transfer>, primaries: Option<Primaries>) -> ColorInfo {
-    use filmcraft_color::{Matrix, Range};
-    let mut color = ColorInfo { matrix: filmcraft_frame::default_matrix(width, height), ..ColorInfo::REC709 };
+    use openeditor_color::{Matrix, Range};
+    let mut color = ColorInfo { matrix: openeditor_frame::default_matrix(width, height), ..ColorInfo::REC709 };
     // color_space (7.2.2): 1 BT.601, 2 BT.709, 3 SMPTE-170, 4 SMPTE-240, 5 BT.2020, 7 sRGB.
     match color_space {
         1 | 3 => color.matrix = Matrix::Bt601,
@@ -140,7 +140,7 @@ pub(crate) fn vp9_color(width: u32, height: u32, color_space: u8, full_range: bo
 /// AV1 colour as our decoder reports it. (Shared with `Av1Decoder`.)
 pub(crate) fn av1_color(width: u32, height: u32, matrix_coefficients: u8, transfer: u8, primaries: u8, full_range: bool) -> ColorInfo {
     let mut color = ColorInfo::REC709;
-    color.matrix = crate::stream_color::matrix_from_code(matrix_coefficients).unwrap_or_else(|| filmcraft_frame::default_matrix(width, height));
+    color.matrix = crate::stream_color::matrix_from_code(matrix_coefficients).unwrap_or_else(|| openeditor_frame::default_matrix(width, height));
     if let Some(t) = Transfer::from_code(transfer) {
         color.transfer = t;
     }
@@ -152,7 +152,7 @@ pub(crate) fn av1_color(width: u32, height: u32, matrix_coefficients: u8, transf
         _ => Primaries::Bt709,
     };
     if full_range {
-        color.range = filmcraft_color::Range::Full;
+        color.range = openeditor_color::Range::Full;
     }
     color
 }
@@ -190,7 +190,7 @@ impl FrameStreamInfo {
         }
     }
 
-    fn from_av1(c: &filmcraft_isobmff::Av1Config, entry_size: (u32, u32)) -> Result<Self> {
+    fn from_av1(c: &openeditor_isobmff::Av1Config, entry_size: (u32, u32)) -> Result<Self> {
         let seq = sequence_header(&c.config_obus).ok_or_else(|| CodecError::Decode("av1C has no sequence header".into()))?;
         let h = craft_video::av1::decode::SequenceHeader::parse(seq).map_err(|e| CodecError::Decode(e.to_string()))?;
         let size = (h.max_frame_width, h.max_frame_height);
@@ -305,7 +305,7 @@ mod tests {
     const IN_BAND: [u8; 14] = [0x0a, 0x0c, 0x02, 0x00, 0x00, 0x2d, 0x6a, 0x67, 0xfd, 0x9e, 0x35, 0x7c, 0xe0, 0x20];
 
     fn info() -> FrameStreamInfo {
-        let c = filmcraft_isobmff::Av1Config {
+        let c = openeditor_isobmff::Av1Config {
             seq_profile: 0,
             seq_level_idx_0: 0,
             seq_tier_0: false,
@@ -321,13 +321,13 @@ mod tests {
         FrameStreamInfo::from_av1(&c, (0, 0)).unwrap()
     }
 
-    fn vp9_entry(c: filmcraft_isobmff::VpcConfig) -> filmcraft_isobmff::SampleEntry {
-        filmcraft_isobmff::SampleEntry::video(filmcraft_isobmff::FourCc(*b"vp09"), CodecConfig::Vp9(c), 640, 360)
+    fn vp9_entry(c: openeditor_isobmff::VpcConfig) -> openeditor_isobmff::SampleEntry {
+        openeditor_isobmff::SampleEntry::video(openeditor_isobmff::FourCc(*b"vp09"), CodecConfig::Vp9(c), 640, 360)
     }
 
     #[test]
     fn vp9_colour_comes_from_vpc_c_before_the_first_key_frame() {
-        let full = filmcraft_isobmff::VpcConfig {
+        let full = openeditor_isobmff::VpcConfig {
             profile: 0,
             bit_depth: 8,
             chroma_subsampling: 1,
@@ -341,20 +341,20 @@ mod tests {
         assert_eq!(
             i.color,
             Some(ColorInfo {
-                matrix: filmcraft_color::Matrix::Bt2020Ncl,
+                matrix: openeditor_color::Matrix::Bt2020Ncl,
                 transfer: Transfer::Pq,
                 primaries: Primaries::Bt2020,
-                range: filmcraft_color::Range::Full
+                range: openeditor_color::Range::Full
             })
         );
         assert_eq!(i.color_assumed, ColorAssumed::default());
         // only the transfer: the matrix and primaries stay defaults and are marked assumed
-        let partial = filmcraft_isobmff::VpcConfig { transfer_characteristics: 16, ..Default::default() };
+        let partial = openeditor_isobmff::VpcConfig { transfer_characteristics: 16, ..Default::default() };
         let i = FrameStreamInfo::from_entry(&vp9_entry(partial)).unwrap().unwrap();
         assert_eq!(i.color.map(|c| c.transfer), Some(Transfer::Pq));
         assert!(i.color_assumed.matrix && i.color_assumed.primaries);
         // nothing signalled: no colour at all, rather than a made-up BT.709 one
-        let i = FrameStreamInfo::from_entry(&vp9_entry(filmcraft_isobmff::VpcConfig::default())).unwrap().unwrap();
+        let i = FrameStreamInfo::from_entry(&vp9_entry(openeditor_isobmff::VpcConfig::default())).unwrap().unwrap();
         assert_eq!(i.color, None);
     }
 

@@ -1,4 +1,4 @@
-//! What the OS asks of the app from outside: files opened while FilmCraft runs (macOS: a Finder
+//! What the OS asks of the app from outside: files opened while Open Definitive Editor runs (macOS: a Finder
 //! double-click, Open With, a drop on the Dock icon) and the Dock's Quit.
 
 use std::path::{Path, PathBuf};
@@ -10,11 +10,11 @@ use std::sync::mpsc::channel;
 use crate::support::{Drive, builder, demo_session, driver, start};
 use craft::host::{Picked, ScriptedFiles, Wake};
 use craft::platform::open::{FileIntake, IntakeSender};
-use filmcraft_engine::Session;
-use filmcraft_engine::project::BinEntry;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::panels::project::ProjectKey;
-use filmcraft_ui_egui::state::Mode;
+use openeditor_engine::Session;
+use openeditor_engine::project::BinEntry;
+use openeditor_ui_egui::OpenEditorApp;
+use openeditor_ui_egui::panels::project::ProjectKey;
+use openeditor_ui_egui::state::Mode;
 use serde_json::json;
 
 driver! {
@@ -23,18 +23,18 @@ driver! {
 
 impl Driver {
     fn new(session: Session) -> Self {
-        Self::with(session, FilmcraftApp::with_control)
+        Self::with(session, OpenEditorApp::with_control)
     }
 
-    fn with(session: Session, control: fn(FilmcraftApp, std::sync::mpsc::Receiver<filmcraft_ui_egui::control::ControlRequest>) -> FilmcraftApp) -> Self {
+    fn with(session: Session, control: fn(OpenEditorApp, std::sync::mpsc::Receiver<openeditor_ui_egui::control::ControlRequest>) -> OpenEditorApp) -> Self {
         let (intake, os) = FileIntake::new(Wake::new(|| {}));
         let (tx, rx) = channel();
-        let app = control(FilmcraftApp::new(session, &egui::Context::default()), rx).with_os_requests(Rc::new(intake));
+        let app = control(OpenEditorApp::new(session, &egui::Context::default()), rx).with_os_requests(Rc::new(intake));
         let files = Arc::new(ScriptedFiles::held());
-        let mut services = filmcraft_ui_egui::framework::HostServices::headless();
+        let mut services = openeditor_ui_egui::framework::HostServices::headless();
         services.files = files.clone();
         let harness = builder().build_eframe(move |cc| {
-            filmcraft_ui_egui::framework::install_headless_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows), services);
+            openeditor_ui_egui::framework::install_headless_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows), services);
             app
         });
         start(Self { harness, tx, os, files })
@@ -92,7 +92,7 @@ fn files() -> (tempfile::TempDir, PathBuf, PathBuf, PathBuf) {
     let (cut, broken, wav) = (dir.path().join("Harbour Cut.fcproj"), dir.path().join("Broken.fcproj"), dir.path().join("Room Tone.wav"));
     demo_session().execute("file.saveAs", json!({"path": cut.to_string_lossy()})).unwrap();
     std::fs::write(&broken, b"not a project").unwrap();
-    std::fs::write(&wav, filmcraft_media::wav::write_wav16(&[0.0; 4800], 1, 48_000)).unwrap();
+    std::fs::write(&wav, openeditor_media::wav::write_wav16(&[0.0; 4800], 1, 48_000)).unwrap();
     (dir, cut, broken, wav)
 }
 
@@ -350,7 +350,7 @@ fn files_from_the_os_wait_for_quit_in_a_frame_laid_out_twice() {
 #[test]
 fn a_control_only_window_ignores_files_from_the_os_but_quits() {
     let (_dir, cut, _, _) = files();
-    let mut d = Driver::with(demo_session(), FilmcraftApp::with_control_input_only);
+    let mut d = Driver::with(demo_session(), OpenEditorApp::with_control_input_only);
     d.os_open(&[&cut]);
     assert!(!d.sent(&egui::ViewportCommand::Focus));
     assert_eq!(d.path(), None);

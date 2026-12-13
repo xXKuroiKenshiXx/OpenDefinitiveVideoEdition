@@ -1,9 +1,9 @@
 # Qué traer de OpenPremier
 
 Fuente: <https://github.com/xXKuroiKenshiXx/OpenPremier> (v0.10.1, GPL-3.0). Lista sacada de su README; el estado
-en FilmCraft marcado como "por comprobar" no se ha verificado.
+en Open Definitive Editor marcado como "por comprobar" no se ha verificado.
 
-| Concepto | En FilmCraft | Referencia en OpenPremier |
+| Concepto | En Open Definitive Editor | Referencia en OpenPremier |
 | --- | --- | --- |
 | Subtítulos animados (26 estilos, palabra resaltada) | Sin resaltado | `op-core/src/captions.rs`, `docs/caption-editing.md` |
 | Silencios, muletillas, repeticiones y tomas; lotes | Solo por transcripción | `op-silence`, `docs/silence.md`, `docs/openjumpcuts.md` |

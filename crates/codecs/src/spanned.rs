@@ -10,9 +10,9 @@
 
 use std::sync::Arc;
 
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_media::{FrameRequest, MediaError, MediaInfo, MediaSource, SharedSource};
-use filmcraft_time::Tick;
+use openeditor_frame::{AudioBuffer, VideoFrame};
+use openeditor_media::{FrameRequest, MediaError, MediaInfo, MediaSource, SharedSource};
+use openeditor_time::Tick;
 
 /// Same-format sources concatenated in `parts` order into one clip.
 pub struct SpannedSource {
@@ -119,9 +119,9 @@ impl MediaSource for SpannedSource {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_frame::PixelData;
-    use filmcraft_media::{AudioStreamInfo, MediaKind, VideoStreamInfo};
-    use filmcraft_time::FrameRate;
+    use openeditor_frame::PixelData;
+    use openeditor_media::{AudioStreamInfo, MediaKind, VideoStreamInfo};
+    use openeditor_time::FrameRate;
 
     /// A synthetic source: `dur` seconds at 24 fps; every pixel's red is `v` (the part's
     /// id) and the first pixel's alpha is the local frame index (to check the time map).
@@ -145,7 +145,7 @@ mod tests {
                         par: (1, 1),
                         codec: "test".into(),
                         pixel_format: "RGBA 8-bit".into(),
-                        color: filmcraft_color::ColorInfo::SRGB_FULL,
+                        color: openeditor_color::ColorInfo::SRGB_FULL,
                         has_alpha: false,
                         bitrate: None,
                         hdr: None,

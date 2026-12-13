@@ -5,7 +5,7 @@
 //! Insta360 cameras write a long recording as a chain of such parts, each a complete
 //! file on its own; the trailer of every part names the recording's first part. When
 //! the pool opens any part, [`open_spanned`] looks for its siblings in the same folder
-//! and joins them with [`filmcraft_codecs::SpannedSource`], so the timeline sees one
+//! and joins them with [`openeditor_codecs::SpannedSource`], so the timeline sees one
 //! clip with the whole duration — importing any part imports the whole recording, as
 //! the camera's own apps do. A part whose siblings are missing (or damaged) opens
 //! standalone rather than failing: never less playable than before the join existed.
@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use filmcraft_media::{MediaError, SharedSource};
+use openeditor_media::{MediaError, SharedSource};
 
 use crate::Services;
 
@@ -30,14 +30,14 @@ const MAX_PARTS: usize = 1000;
 /// names a first part, and at least two matching siblings exist next to it.
 pub fn spanned_parts(path: &str, services: &dyn Services) -> Option<Vec<String>> {
     let (dir, name) = split_path(path)?;
-    let (prefix, _) = filmcraft_codecs::insta360::recording_part(name)?;
+    let (prefix, _) = openeditor_codecs::insta360::recording_part(name)?;
     // the trailer marks spanned recordings by naming the recording's first part
     // (an LRV proxy part's trailer names the recording's first MAIN part, so the
     // two chains match by recording, not by name prefix)
     let meta = trailer_meta(path, services)?;
     let first = meta.first_part.as_deref()?;
-    let (first_prefix, first_seg) = filmcraft_codecs::insta360::recording_part(first.rsplit(['/', '\\']).next()?)?;
-    if filmcraft_codecs::insta360::recording_key(&first_prefix) != filmcraft_codecs::insta360::recording_key(&prefix) {
+    let (first_prefix, first_seg) = openeditor_codecs::insta360::recording_part(first.rsplit(['/', '\\']).next()?)?;
+    if openeditor_codecs::insta360::recording_key(&first_prefix) != openeditor_codecs::insta360::recording_key(&prefix) {
         return None; // trailer points at a different recording: treat this file standalone
     }
     // A chain is one file's own extension throughout: the camera writes every
@@ -50,7 +50,7 @@ pub fn spanned_parts(path: &str, services: &dyn Services) -> Option<Vec<String>>
     let mut found: Vec<(u32, String)> = names
         .iter()
         .filter_map(|n| {
-            let (p, seg) = filmcraft_codecs::insta360::recording_part(n)?;
+            let (p, seg) = openeditor_codecs::insta360::recording_part(n)?;
             let same_ext = n.rsplit_once('.').is_some_and(|(_, e)| e.eq_ignore_ascii_case(&ext));
             (p == prefix && same_ext).then(|| (seg, join_path(dir, n)))
         })
@@ -71,8 +71,8 @@ pub fn spanned_parts(path: &str, services: &dyn Services) -> Option<Vec<String>>
         let ok = trailer_meta(p, services)
             .and_then(|m| m.first_part)
             .and_then(|f| {
-                let (fp, _) = filmcraft_codecs::insta360::recording_part(f.rsplit(['/', '\\']).next()?)?;
-                Some(filmcraft_codecs::insta360::recording_key(&fp) == filmcraft_codecs::insta360::recording_key(&prefix))
+                let (fp, _) = openeditor_codecs::insta360::recording_part(f.rsplit(['/', '\\']).next()?)?;
+                Some(openeditor_codecs::insta360::recording_key(&fp) == openeditor_codecs::insta360::recording_key(&prefix))
             })
             .unwrap_or(false);
         if !ok {
@@ -100,7 +100,7 @@ pub fn open_spanned(path: &str, services: &dyn Services, open: impl Fn(&str) -> 
         }
     }
     let (_, name) = split_path(path)?;
-    match filmcraft_codecs::SpannedSource::new(name, opened) {
+    match openeditor_codecs::SpannedSource::new(name, opened) {
         Ok(s) => Some(Arc::new(s) as SharedSource),
         Err(e) => {
             log::debug!("spanned clip {path}: parts refused to join ({e})");
@@ -120,18 +120,18 @@ pub fn open_spanned(path: &str, services: &dyn Services, open: impl Fn(&str) -> 
 pub fn camera_proxy(path: &str, services: &dyn Services) -> Option<String> {
     let (dir, name) = split_path(path)?;
     // a DJI Osmo 360 recording's proxy is the `.LRF` of the same name beside it
-    if filmcraft_codecs::osv::is_osv_name(name) {
+    if openeditor_codecs::osv::is_osv_name(name) {
         let names = services.list_dir(dir)?.ok()?;
-        return filmcraft_codecs::osv::lrf_candidates(name).into_iter().find(|c| names.iter().any(|n| n == c)).map(|c| join_path(dir, &c));
+        return openeditor_codecs::osv::lrf_candidates(name).into_iter().find(|c| names.iter().any(|n| n == c)).map(|c| join_path(dir, &c));
     }
-    let (prefix, seg) = filmcraft_codecs::insta360::recording_part(name)?;
+    let (prefix, seg) = openeditor_codecs::insta360::recording_part(name)?;
     // only main files have a proxy; the LRV chain is the proxy itself. The
     // recording's own extension is not restricted to .insv: renamed or
     // re-wrapped recordings keep the camera's name and trailer.
     if !prefix.get(..4).is_some_and(|f| f.eq_ignore_ascii_case("VID_")) {
         return None;
     }
-    let key = filmcraft_codecs::insta360::recording_key(&prefix)?;
+    let key = openeditor_codecs::insta360::recording_key(&prefix)?;
     let ext = name.rsplit_once('.')?.1.to_ascii_lowercase();
     let names = services.list_dir(dir)?.ok()?;
     // The segment numbers each chain holds. Counting files was not enough: an
@@ -143,8 +143,8 @@ pub fn camera_proxy(path: &str, services: &dyn Services) -> Option<String> {
     let mut proxy_segs = std::collections::BTreeSet::new();
     let mut twin = None;
     for n in &names {
-        let Some((p, s)) = filmcraft_codecs::insta360::recording_part(n) else { continue };
-        if filmcraft_codecs::insta360::recording_key(&p) != Some(key) {
+        let Some((p, s)) = openeditor_codecs::insta360::recording_part(n) else { continue };
+        if openeditor_codecs::insta360::recording_key(&p) != Some(key) {
             continue;
         }
         if p.eq_ignore_ascii_case(&prefix) {
@@ -163,7 +163,7 @@ pub fn camera_proxy(path: &str, services: &dyn Services) -> Option<String> {
 }
 
 /// The INSV trailer of `path`, read through the host's range access (never whole-file).
-pub(crate) fn trailer_meta(path: &str, services: &dyn Services) -> Option<filmcraft_insta360::Meta> {
+pub(crate) fn trailer_meta(path: &str, services: &dyn Services) -> Option<openeditor_insta360::Meta> {
     let len = services.file_size(path).ok()?;
     if len < 72 {
         return None;
@@ -173,7 +173,7 @@ pub(crate) fn trailer_meta(path: &str, services: &dyn Services) -> Option<filmcr
         len: u64,
         s: &'a dyn Services,
     }
-    impl filmcraft_insta360::ByteSource for Svc<'_> {
+    impl openeditor_insta360::ByteSource for Svc<'_> {
         fn len(&self) -> u64 {
             self.len
         }
@@ -186,7 +186,7 @@ pub(crate) fn trailer_meta(path: &str, services: &dyn Services) -> Option<filmcr
             Ok(())
         }
     }
-    filmcraft_insta360::parse(&Svc { path, len, s: services }).ok().flatten()
+    openeditor_insta360::parse(&Svc { path, len, s: services }).ok().flatten()
 }
 
 /// `(parent, file)` of a path, or None when it has no directory part.
@@ -202,7 +202,7 @@ fn split_path(path: &str) -> Option<(&str, &str)> {
 /// because another part's bytes were still on their way (see
 /// `crate::media_pool`'s resolve).
 pub(crate) fn has_part_name(path: &str) -> bool {
-    path.rsplit(['/', '\\']).next().is_some_and(|n| filmcraft_codecs::insta360::recording_part(n).is_some())
+    path.rsplit(['/', '\\']).next().is_some_and(|n| openeditor_codecs::insta360::recording_part(n).is_some())
 }
 
 fn join_path(dir: &str, name: &str) -> String {
@@ -273,7 +273,7 @@ mod tests {
     fn card() -> Card {
         let c = Card::new();
         for (i, seg) in [54u32, 55, 56].iter().enumerate() {
-            let bytes = filmcraft_codecs::insta360::synthetic_insv(Some(&first_part()), 2, i % 2 == 1).expect("build");
+            let bytes = openeditor_codecs::insta360::synthetic_insv(Some(&first_part()), 2, i % 2 == 1).expect("build");
             c.add(&part_path(*seg), bytes);
         }
         c
@@ -300,7 +300,7 @@ mod tests {
     fn an_lrv_chain_of_equal_count_but_different_parts_is_not_a_proxy() {
         let c = card();
         for (i, seg) in [54u32, 56, 57].iter().enumerate() {
-            c.add(&lrv_path(*seg), filmcraft_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, i % 2 == 1).expect("build lrv"));
+            c.add(&lrv_path(*seg), openeditor_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, i % 2 == 1).expect("build lrv"));
         }
         for seg in [54u32, 55, 56] {
             assert_eq!(camera_proxy(&part_path(seg), &c), None, "main part {seg}: the chain misses or adds a part");
@@ -308,7 +308,7 @@ mod tests {
         // a lone extra LRV part is refused the same way: exact coverage only
         // (a complete matching chain still pairs - every_main_part_finds_its_lrv_twin)
         let c2 = card_with_lrvs();
-        c2.add(&lrv_path(57), filmcraft_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, false).expect("build lrv"));
+        c2.add(&lrv_path(57), openeditor_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, false).expect("build lrv"));
         assert_eq!(camera_proxy(&part_path(55), &c2), None, "a chain with a part the recording never had");
     }
 
@@ -324,7 +324,7 @@ mod tests {
     impl Services for SiblingFetching {
         fn read_file(&self, path: &str) -> std::io::Result<Vec<u8>> {
             if self.fetching.load(std::sync::atomic::Ordering::Relaxed) && !(path.contains("00_054") || path.contains("01_054")) {
-                return Err(filmcraft_media::pending::would_block());
+                return Err(openeditor_media::pending::would_block());
             }
             self.card.read_file(path)
         }
@@ -334,13 +334,13 @@ mod tests {
         fn file_size(&self, path: &str) -> std::io::Result<u64> {
             self.card.file_size(path)
         }
-        fn reader(&self, path: &str) -> Option<std::io::Result<filmcraft_media::SharedReader>> {
+        fn reader(&self, path: &str) -> Option<std::io::Result<openeditor_media::SharedReader>> {
             if self.fetching.load(std::sync::atomic::Ordering::Relaxed) && !(path.contains("00_054") || path.contains("01_054")) {
-                filmcraft_media::pending::mark();
-                return Some(Err(filmcraft_media::pending::would_block()));
+                openeditor_media::pending::mark();
+                return Some(Err(openeditor_media::pending::would_block()));
             }
             match self.card.read_file(path) {
-                Ok(b) => Some(Ok(Arc::new(filmcraft_media::reader::MemReader(b.into())))),
+                Ok(b) => Some(Ok(Arc::new(openeditor_media::reader::MemReader(b.into())))),
                 Err(e) => Some(Err(e)),
             }
         }
@@ -359,12 +359,12 @@ mod tests {
         let card = card();
         let pool = crate::media_pool::MediaPool::default();
         let info = pool.open_file(&part_path(54), &card).expect("part 54 opens").info().clone();
-        let mut p = filmcraft_project::Project::new("spanned pending");
+        let mut p = openeditor_project::Project::new("spanned pending");
         let item = p.add_item(
             "VID_20261010_205908_00_054.insv",
-            filmcraft_project::Label::Lavender,
-            filmcraft_project::ItemKind::Media(Box::new(filmcraft_project::MediaClip {
-                media: filmcraft_project::MediaRef::File { path: part_path(54) },
+            openeditor_project::Label::Lavender,
+            openeditor_project::ItemKind::Media(Box::new(openeditor_project::MediaClip {
+                media: openeditor_project::MediaRef::File { path: part_path(54) },
                 info,
                 interpret: Default::default(),
                 mark_in: None,
@@ -380,31 +380,31 @@ mod tests {
         );
         let host = SiblingFetching { card, fetching: std::sync::atomic::AtomicBool::new(true) };
         let alone = pool.full_res_source(&p, item, &host).expect("the readable part plays");
-        assert_eq!(alone.info().duration, filmcraft_time::FrameRate::FPS_25.tick_of(2), "one part while its siblings fetch");
+        assert_eq!(alone.info().duration, openeditor_time::FrameRate::FPS_25.tick_of(2), "one part while its siblings fetch");
         assert!(!alone.info().container.contains("(spanned)"));
-        assert!(filmcraft_media::pending::take(), "the declined join reported why");
+        assert!(openeditor_media::pending::take(), "the declined join reported why");
         host.fetching.store(false, Ordering::Relaxed);
         let joined = pool.full_res_source(&p, item, &host).expect("resolved again");
         assert!(joined.info().container.ends_with("(spanned)"), "the parts joined once they were all readable");
-        assert_eq!(joined.info().duration, filmcraft_time::FrameRate::FPS_25.tick_of(6), "3 parts x 2 frames");
+        assert_eq!(joined.info().duration, openeditor_time::FrameRate::FPS_25.tick_of(6), "3 parts x 2 frames");
     }
 
     /// The pool's media_key / proxy machinery needs a real Project around one
     /// part, imported with `info` (the opened source's).
-    fn proj_with(path: &str, proxy: Option<String>, info: filmcraft_media::MediaInfo) -> (filmcraft_project::Project, filmcraft_project::ItemId) {
-        let mut p = filmcraft_project::Project::new("spanned pool");
+    fn proj_with(path: &str, proxy: Option<String>, info: openeditor_media::MediaInfo) -> (openeditor_project::Project, openeditor_project::ItemId) {
+        let mut p = openeditor_project::Project::new("spanned pool");
         let item = p.add_item(
             path.rsplit(['/', '\\']).next().unwrap_or(path),
-            filmcraft_project::Label::Lavender,
-            filmcraft_project::ItemKind::Media(Box::new(filmcraft_project::MediaClip {
-                media: filmcraft_project::MediaRef::File { path: path.to_string() },
+            openeditor_project::Label::Lavender,
+            openeditor_project::ItemKind::Media(Box::new(openeditor_project::MediaClip {
+                media: openeditor_project::MediaRef::File { path: path.to_string() },
                 info,
                 interpret: Default::default(),
                 mark_in: None,
                 mark_out: None,
                 markers: vec![],
                 offline: false,
-                proxy: proxy.map(|path| filmcraft_project::MediaRef::File { path }),
+                proxy: proxy.map(|path| openeditor_project::MediaRef::File { path }),
                 identity: None,
                 last_read: None,
                 proxy_made_from: None,
@@ -430,8 +430,8 @@ mod tests {
         let s1 = pool.source_for(&p, item, &host).expect("the readable proxy part");
         // the mean luma of the picture's left eighth says which part's flip
         // pattern is showing (see joining_sums_the_parts_and_maps_frames)
-        let mean_left = |src: &dyn filmcraft_media::MediaSource, frame: i64| -> u32 {
-            let f = src.video_frame(filmcraft_media::FrameRequest::full(filmcraft_time::FrameRate::FPS_25.tick_of(frame))).expect("frame");
+        let mean_left = |src: &dyn openeditor_media::MediaSource, frame: i64| -> u32 {
+            let f = src.video_frame(openeditor_media::FrameRequest::full(openeditor_time::FrameRate::FPS_25.tick_of(frame))).expect("frame");
             let l = f.luma8();
             let w = f.width as usize;
             (0..f.height as usize).map(|r| u64::from(l[r * w + w / 8])).sum::<u64>() as u32 / f.height
@@ -439,7 +439,7 @@ mod tests {
         // while LRV 055/056 fetch, the chain is the lone part: time 3 shows no new
         // content, only part 054's frames clamped back
         assert_eq!(mean_left(&*s1, 0), mean_left(&*s1, 3), "the readable proxy part stands in for the chain meanwhile");
-        assert!(filmcraft_media::pending::take(), "the declined chain said why");
+        assert!(openeditor_media::pending::take(), "the declined chain said why");
         host.fetching.store(false, Ordering::Relaxed);
         // the shortened chain must not have stuck: the next resolve retries the
         // join, and once joined, frame 3 belongs to LRV 055 - a different flip
@@ -453,7 +453,7 @@ mod tests {
     /// part meanwhile and gets the whole recording once every part arrived.
     #[test]
     fn a_job_retries_a_join_while_siblings_fetch() {
-        use filmcraft_render::SourceProvider;
+        use openeditor_render::SourceProvider;
         use std::sync::atomic::Ordering;
         let pool = std::sync::Arc::new(crate::media_pool::MediaPool::default());
         let c = card();
@@ -464,11 +464,11 @@ mod tests {
         let job = pool.full_res_provider(p.clone(), host.clone()).own_sources();
         let while_pending = job.source(item).expect("a frame source: the readable part");
         assert!(!while_pending.info().container.contains("(spanned)"), "only this part's bytes are here yet");
-        assert!(filmcraft_media::pending::take(), "the declined join said why");
+        assert!(openeditor_media::pending::take(), "the declined join said why");
         host.fetching.store(false, Ordering::Relaxed);
         let joined = job.source(item).expect("resolved again");
         assert!(joined.info().container.ends_with("(spanned)"), "the job cached the shortened fallback: {}", joined.info().container);
-        let t3 = filmcraft_media::FrameRequest::full(filmcraft_time::FrameRate::FPS_25.tick_of(3));
+        let t3 = openeditor_media::FrameRequest::full(openeditor_time::FrameRate::FPS_25.tick_of(3));
         let want = pool.open_file(&part_path(54), &*host).expect("joined");
         assert_eq!(joined.video_frame(t3).expect("frame").to_rgba8(), want.video_frame(t3).expect("frame").to_rgba8(), "the job renders the whole recording");
     }
@@ -483,10 +483,10 @@ mod tests {
         assert!(monitor.info().container.ends_with("(spanned)"));
         let job = pool.own_source(&p, item, &host, pool.last_change()).expect("the job gets its own copy").source;
         assert!(job.info().container.ends_with("(spanned)"), "export must see the whole recording the monitors show");
-        let t = filmcraft_time::FrameRate::FPS_25.tick_of(3);
+        let t = openeditor_time::FrameRate::FPS_25.tick_of(3);
         assert_eq!(
-            job.video_frame(filmcraft_media::FrameRequest::full(t)).expect("a frame past the first part").to_rgba8(),
-            monitor.video_frame(filmcraft_media::FrameRequest::full(t)).expect("same frame from the monitors").to_rgba8(),
+            job.video_frame(openeditor_media::FrameRequest::full(t)).expect("a frame past the first part").to_rgba8(),
+            monitor.video_frame(openeditor_media::FrameRequest::full(t)).expect("same frame from the monitors").to_rgba8(),
             "the job and the monitors disagree about what is at this time"
         );
     }
@@ -507,9 +507,9 @@ mod tests {
         fn list_dir(&self, dir: &str) -> Option<std::io::Result<Vec<String>>> {
             self.0.list_dir(dir)
         }
-        fn reader(&self, path: &str) -> Option<std::io::Result<filmcraft_media::SharedReader>> {
+        fn reader(&self, path: &str) -> Option<std::io::Result<openeditor_media::SharedReader>> {
             match self.0.read_file(path) {
-                Ok(b) => Some(Ok(Arc::new(filmcraft_media::reader::MemReader(b.into())))),
+                Ok(b) => Some(Ok(Arc::new(openeditor_media::reader::MemReader(b.into())))),
                 Err(e) => Some(Err(e)),
             }
         }
@@ -532,15 +532,15 @@ mod tests {
         let mp4 = |seg: u32| format!("{DIR}/VID_20261010_205908_00_{seg:03}.mp4");
         let c = Card::new();
         for (i, seg) in [54u32, 55, 56].iter().enumerate() {
-            c.add(&mp4(*seg), filmcraft_codecs::insta360::synthetic_insv(Some(&first_part()), 2, i % 2 == 1).expect("build"));
-            c.add(&lrv_path(*seg), filmcraft_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, i % 2 == 1).expect("build lrv"));
+            c.add(&mp4(*seg), openeditor_codecs::insta360::synthetic_insv(Some(&first_part()), 2, i % 2 == 1).expect("build"));
+            c.add(&lrv_path(*seg), openeditor_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, i % 2 == 1).expect("build lrv"));
         }
         let parts = spanned_parts(&mp4(55), &c).expect("the .mp4 chain is spanned too");
         assert_eq!(parts, [mp4(54), mp4(55), mp4(56)], "joined by name whatever the extension");
         assert_eq!(camera_proxy(&mp4(54), &c).as_deref(), Some(lrv_path(54).as_str()));
         // An .insv copy of part 54 with its own trailer beside it is a second
         // copy of the recording, not two more chains' worth of parts.
-        c.add(&part_path(54), filmcraft_codecs::insta360::synthetic_insv(Some(&first_part()), 2, false).expect("build"));
+        c.add(&part_path(54), openeditor_codecs::insta360::synthetic_insv(Some(&first_part()), 2, false).expect("build"));
         assert_eq!(spanned_parts(&mp4(55), &c).expect("still spanned"), [mp4(54), mp4(55), mp4(56)], "a different-extension copy does not fuse in");
         assert_eq!(camera_proxy(&mp4(54), &c).as_deref(), Some(lrv_path(54).as_str()), "and does not inflate the main part count");
     }
@@ -552,13 +552,13 @@ mod tests {
     fn a_gapped_segment_run_is_not_spanned() {
         let c = Card::new();
         for seg in [54u32, 56].iter().copied() {
-            c.add(&part_path(seg), filmcraft_codecs::insta360::synthetic_insv(Some(&first_part()), 2, false).expect("build"));
+            c.add(&part_path(seg), openeditor_codecs::insta360::synthetic_insv(Some(&first_part()), 2, false).expect("build"));
         }
         assert!(spanned_parts(&part_path(54), &c).is_none(), "a missing middle part is not skipped over");
         // The run also has to start at the part the trailer names.
         let c = Card::new();
         for (i, seg) in [55u32, 56].iter().copied().enumerate() {
-            c.add(&part_path(seg), filmcraft_codecs::insta360::synthetic_insv(Some(&first_part()), 2, i % 2 == 1).expect("build"));
+            c.add(&part_path(seg), openeditor_codecs::insta360::synthetic_insv(Some(&first_part()), 2, i % 2 == 1).expect("build"));
         }
         assert!(spanned_parts(&part_path(55), &c).is_none(), "a chain whose first part is absent is not a recording yet");
     }
@@ -570,14 +570,14 @@ mod tests {
     fn a_sibling_naming_another_recording_breaks_the_join() {
         let c = card();
         let foreign = "/DCIM/Camera01/VID_20270101_101010_00_000.insv";
-        c.add(&part_path(57), filmcraft_codecs::insta360::synthetic_insv(Some(foreign), 2, false).expect("build"));
+        c.add(&part_path(57), openeditor_codecs::insta360::synthetic_insv(Some(foreign), 2, false).expect("build"));
         assert!(spanned_parts(&part_path(54), &c).is_none(), "one dissenting sibling: the whole run is not trusted");
     }
 
     #[test]
     fn a_lone_part_is_not_spanned() {
         let c = Card::new();
-        c.add(&part_path(54), filmcraft_codecs::insta360::synthetic_insv(Some(&first_part()), 2, false).expect("build"));
+        c.add(&part_path(54), openeditor_codecs::insta360::synthetic_insv(Some(&first_part()), 2, false).expect("build"));
         assert!(spanned_parts(&part_path(54), &c).is_none(), "one file on the card: nothing to join");
     }
 
@@ -585,7 +585,7 @@ mod tests {
     fn a_standalone_insv_is_not_spanned() {
         let c = card();
         // a fourth file with no first-part field: its own recording
-        c.add(&part_path(57), filmcraft_codecs::insta360::synthetic_insv(None, 2, false).expect("build"));
+        c.add(&part_path(57), openeditor_codecs::insta360::synthetic_insv(None, 2, false).expect("build"));
         assert!(spanned_parts(&part_path(57), &c).is_none());
     }
 
@@ -595,7 +595,7 @@ mod tests {
     fn card_with_lrvs() -> Card {
         let c = card();
         for (i, seg) in [54u32, 55, 56].iter().enumerate() {
-            c.add(&lrv_path(*seg), filmcraft_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, i % 2 == 1).expect("build lrv"));
+            c.add(&lrv_path(*seg), openeditor_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, i % 2 == 1).expect("build lrv"));
         }
         c
     }
@@ -607,11 +607,11 @@ mod tests {
         assert_eq!(parts, [lrv_path(54), lrv_path(55), lrv_path(56)], "ordered by segment, LRVs only");
         let src = open_spanned(&lrv_path(55), &c, |p| {
             let b = c.read_file(p).expect("part bytes");
-            filmcraft_codecs::insta360::lrv_opener(p.rsplit('/').next().unwrap_or(p), b.into()).expect("claimed")
+            openeditor_codecs::insta360::lrv_opener(p.rsplit('/').next().unwrap_or(p), b.into()).expect("claimed")
         })
         .expect("joined");
         assert!(src.info().container.ends_with("(spanned)"), "the container says so: {}", src.info().container);
-        assert_eq!(src.info().duration, filmcraft_time::FrameRate::FPS_25.tick_of(6), "3 parts x 2 frames");
+        assert_eq!(src.info().duration, openeditor_time::FrameRate::FPS_25.tick_of(6), "3 parts x 2 frames");
     }
 
     #[test]
@@ -626,8 +626,8 @@ mod tests {
         assert_eq!(camera_proxy(&part_path(54), &card()), None, "no proxy written");
         // a lone part (not spanned) still finds its twin
         let c = Card::new();
-        c.add(&part_path(42), filmcraft_codecs::insta360::synthetic_insv(None, 2, false).expect("build"));
-        c.add(&format!("{DIR}/LRV_20261010_205908_01_042.lrv"), filmcraft_codecs::insta360::synthetic_lrv(None, 2, false).expect("build"));
+        c.add(&part_path(42), openeditor_codecs::insta360::synthetic_insv(None, 2, false).expect("build"));
+        c.add(&format!("{DIR}/LRV_20261010_205908_01_042.lrv"), openeditor_codecs::insta360::synthetic_lrv(None, 2, false).expect("build"));
         assert_eq!(
             camera_proxy(&part_path(42), &c).as_deref(),
             Some(format!("{DIR}/LRV_20261010_205908_01_042.lrv").as_str()),
@@ -640,19 +640,19 @@ mod tests {
         // the camera wrote LRVs for only some parts: their duration cannot match, so
         // the import must not attach one
         let c = card();
-        c.add(&lrv_path(54), filmcraft_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, false).expect("build"));
+        c.add(&lrv_path(54), openeditor_codecs::insta360::synthetic_lrv(Some(&first_part()), 2, false).expect("build"));
         assert_eq!(camera_proxy(&part_path(54), &c), None, "fewer proxy parts than main parts");
     }
 
     /// Real camera footage with its LRV chain, when the files are on this machine: point
-    /// `FILMCRAFT_INSV` at a part of a spanned recording whose `LRV_…_.lrv` twins are in
+    /// `OPENEDITOR_INSV` at a part of a spanned recording whose `LRV_…_.lrv` twins are in
     /// the same folder. Guards the reverse-engineered assumptions: the naming twin rule,
     /// the trailer's first-part reference across the VID/LRV families, and that the two
     /// chains' durations agree. Without the files the test prints SKIPPED.
     #[test]
     fn real_lrv_chain_is_the_recording_s_proxy() {
-        let Some(path) = std::env::var_os("FILMCRAFT_INSV").map(std::path::PathBuf::from) else {
-            eprintln!("SKIPPED: set FILMCRAFT_INSV to a part of a spanned .insv recording with LRVs beside it");
+        let Some(path) = std::env::var_os("OPENEDITOR_INSV").map(std::path::PathBuf::from) else {
+            eprintln!("SKIPPED: set OPENEDITOR_INSV to a part of a spanned .insv recording with LRVs beside it");
             return;
         };
         if !path.is_file() {
@@ -680,10 +680,10 @@ mod tests {
             main.info().duration.seconds()
         );
         // a frame from each chain: the same sphere, the proxy's at its own (smaller) size
-        let t = filmcraft_time::Tick::from_seconds_f64(30.0);
+        let t = openeditor_time::Tick::from_seconds_f64(30.0);
         let (pf, mf) = (
-            proxy.video_frame(filmcraft_media::FrameRequest::full(t)).expect("proxy frame"),
-            main.video_frame(filmcraft_media::FrameRequest::full(t)).expect("main frame"),
+            proxy.video_frame(openeditor_media::FrameRequest::full(t)).expect("proxy frame"),
+            main.video_frame(openeditor_media::FrameRequest::full(t)).expect("main frame"),
         );
         assert_eq!(pf.width, pf.height * 2, "the proxy frame is 2:1 equirect: {}x{}", pf.width, pf.height);
         assert_eq!(mf.width, mf.height * 2, "the main frame is 2:1 equirect: {}x{}", mf.width, mf.height);
@@ -695,16 +695,16 @@ mod tests {
         let c = card();
         let src = open_spanned(&part_path(55), &c, |p| {
             let b = c.read_file(p).expect("part bytes");
-            filmcraft_codecs::insta360::opener(p.rsplit('/').next().unwrap_or(p), b.into()).expect("claimed")
+            openeditor_codecs::insta360::opener(p.rsplit('/').next().unwrap_or(p), b.into()).expect("claimed")
         })
         .expect("joined");
         let info = src.info();
-        let rate = filmcraft_time::FrameRate::FPS_25;
+        let rate = openeditor_time::FrameRate::FPS_25;
         assert_eq!(info.duration, rate.tick_of(6), "3 parts x 2 frames");
         assert!(info.container.ends_with("(spanned)"), "the container says so: {}", info.container);
         // part 54 (t<0.08s) bright-left, part 55 dark-left, part 56 bright-left again
         let mean_left = |t: i64| -> u32 {
-            let f = src.video_frame(filmcraft_media::FrameRequest::full(rate.tick_of(t))).expect("frame");
+            let f = src.video_frame(openeditor_media::FrameRequest::full(rate.tick_of(t))).expect("frame");
             let l = f.luma8();
             let w = f.width as usize;
             (0..f.height as usize).map(|r| u64::from(l[r * w + w / 8])).sum::<u64>() as u32 / f.height
@@ -723,7 +723,7 @@ mod tests {
                 return Err(MediaError::Io("card error".into()));
             }
             let b = c.read_file(p).expect("part bytes");
-            filmcraft_codecs::insta360::opener(p.rsplit('/').next().unwrap_or(p), b.into()).expect("claimed")
+            openeditor_codecs::insta360::opener(p.rsplit('/').next().unwrap_or(p), b.into()).expect("claimed")
         });
         assert!(src.is_none(), "falls back rather than failing the import");
     }
@@ -737,15 +737,15 @@ mod tests {
         }
     }
 
-    /// Real camera footage, when a file is on this machine: point `FILMCRAFT_INSV` at any
+    /// Real camera footage, when a file is on this machine: point `OPENEDITOR_INSV` at any
     /// part of a spanned recording (an Insta360 X-series `VID_…_<seg>.insv` whose siblings
     /// are in the same folder). Opening any part yields one clip whose duration is the sum
     /// of the parts, and frames from the first and last part decode. Without the files the
     /// test prints SKIPPED.
     #[test]
     fn real_spanned_recording_joins_its_parts() {
-        let Some(path) = std::env::var_os("FILMCRAFT_INSV").map(std::path::PathBuf::from) else {
-            eprintln!("SKIPPED: set FILMCRAFT_INSV to a part of a spanned .insv recording");
+        let Some(path) = std::env::var_os("OPENEDITOR_INSV").map(std::path::PathBuf::from) else {
+            eprintln!("SKIPPED: set OPENEDITOR_INSV to a part of a spanned .insv recording");
             return;
         };
         if !path.is_file() {
@@ -761,29 +761,29 @@ mod tests {
         let joined = pool.open_file(&p, &crate::FsServices).expect("open");
         assert!(joined.info().container.ends_with("(spanned)"), "the container says so: {}", joined.info().container);
         // the joined duration is exactly the sum of the parts' own durations
-        let sum: filmcraft_time::Tick = parts
+        let sum: openeditor_time::Tick = parts
             .iter()
             .map(|x| {
                 // open the part directly: through the pool it would join again
-                let r = filmcraft_media::reader::FileReader::open(std::path::Path::new(x)).expect("part reader");
-                filmcraft_media::reader::open_reader(
+                let r = openeditor_media::reader::FileReader::open(std::path::Path::new(x)).expect("part reader");
+                openeditor_media::reader::open_reader(
                     x.rsplit('/').next().unwrap_or(x),
                     std::sync::Arc::new(r),
-                    &filmcraft_codecs::reader_openers(),
-                    &filmcraft_codecs::openers(),
+                    &openeditor_codecs::reader_openers(),
+                    &openeditor_codecs::openers(),
                 )
                 .expect("part opens")
                 .info()
                 .duration
             })
-            .fold(filmcraft_time::Tick::ZERO, |a, d| a + d);
+            .fold(openeditor_time::Tick::ZERO, |a, d| a + d);
         assert_eq!(joined.info().duration, sum, "the clip is as long as its parts together");
 
         // the first frame and a frame in the final second (the last part) both decode
-        let first = joined.video_frame(filmcraft_media::FrameRequest::full(filmcraft_time::Tick::ZERO)).expect("first frame");
+        let first = joined.video_frame(openeditor_media::FrameRequest::full(openeditor_time::Tick::ZERO)).expect("first frame");
         assert!(first.width > 0 && first.height > 0);
-        let late = filmcraft_time::Tick(joined.info().duration.0 - filmcraft_time::TICKS_PER_SECOND);
-        let last = joined.video_frame(filmcraft_media::FrameRequest::full(late)).expect("a frame from the last part");
+        let late = openeditor_time::Tick(joined.info().duration.0 - openeditor_time::TICKS_PER_SECOND);
+        let last = joined.video_frame(openeditor_media::FrameRequest::full(late)).expect("a frame from the last part");
         assert_eq!((last.width, last.height), (first.width, first.height), "every part shows the same picture size");
     }
 }

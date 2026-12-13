@@ -22,7 +22,7 @@ use craft::ui::runtime::env::{AgeStyle, Env};
 use craft::ui::runtime::focus::{self, FocusTarget};
 use craft::ui::style::TypeRole;
 use craft::ui::table::Table;
-use filmcraft_engine::recent_projects::RecentProject;
+use openeditor_engine::recent_projects::RecentProject;
 
 const TYPE: ColumnKey = ColumnKey::new("type");
 const MODIFIED: ColumnKey = ColumnKey::new("modified");
@@ -74,16 +74,16 @@ impl Read {
 /// read is older than [`REFRESH`]: a project on a network share that stopped answering can take a long time to look
 /// at, and the page keeps drawing meanwhile. Until a read lands, a changed list shows its names with the details
 /// unknown.
-pub(super) fn rows(ctx: &egui::Context, paths: &[String], services: &std::sync::Arc<dyn filmcraft_engine::Services>) -> Vec<RecentProject> {
+pub(super) fn rows(ctx: &egui::Context, paths: &[String], services: &std::sync::Arc<dyn openeditor_engine::Services>) -> Vec<RecentProject> {
     use std::sync::{Arc, Mutex};
-    let id = egui::Id::unique("filmcraft.home.recentProjects");
+    let id = egui::Id::unique("openeditor.home.recentProjects");
     let state = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Read>>>(id).clone());
     let Ok(mut read) = state.lock() else { return names_only(paths) };
     if !read.busy && read.stale(paths, web_time::Instant::now()) {
         read.busy = true;
         let (list, services, shared, ctx) = (paths.to_vec(), services.clone(), state.clone(), ctx.clone());
         let work = move || {
-            let rows = filmcraft_engine::recent_projects::recent_projects(&list, &*services);
+            let rows = openeditor_engine::recent_projects::recent_projects(&list, &*services);
             if let Ok(mut read) = shared.lock() {
                 read.land(list, rows, web_time::Instant::now());
             }
@@ -92,7 +92,7 @@ pub(super) fn rows(ctx: &egui::Context, paths: &[String], services: &std::sync::
         // The web has no threads, and its host cannot look at a file's details (`Services::file_entry`), so the
         // read there returns at once.
         #[cfg(not(target_arch = "wasm32"))]
-        if std::thread::Builder::new().name("filmcraft-recent-projects".into()).spawn(work).is_err() {
+        if std::thread::Builder::new().name("openeditor-recent-projects".into()).spawn(work).is_err() {
             // Tried again after a while, not on every pass.
             let rows = names_only(paths);
             read.land(paths.to_vec(), rows, web_time::Instant::now());
@@ -110,7 +110,7 @@ pub(super) fn rows(ctx: &egui::Context, paths: &[String], services: &std::sync::
 /// The rows of `paths` with no file details: what a changed list shows until its read lands.
 fn names_only(paths: &[String]) -> Vec<RecentProject> {
     struct Blind;
-    impl filmcraft_engine::Services for Blind {
+    impl openeditor_engine::Services for Blind {
         fn read_file(&self, path: &str) -> std::io::Result<Vec<u8>> {
             Err(std::io::Error::new(std::io::ErrorKind::Unsupported, path.to_string()))
         }
@@ -118,7 +118,7 @@ fn names_only(paths: &[String]) -> Vec<RecentProject> {
             Err(std::io::Error::new(std::io::ErrorKind::Unsupported, path.to_string()))
         }
     }
-    filmcraft_engine::recent_projects::recent_projects(paths, &Blind)
+    openeditor_engine::recent_projects::recent_projects(paths, &Blind)
 }
 
 struct Rows<'a>(&'a [RecentProject]);
@@ -139,7 +139,7 @@ impl ItemSource<String> for Rows<'_> {}
 /// The Type column's text.
 fn kind_text(row: &RecentProject) -> String {
     match row.extension.as_str() {
-        "fcproj" => tl!("Open Editor Project").to_string(),
+        "fcproj" => tl!("Open Definitive Editor Project").to_string(),
         "" => tl!("Project").to_string(),
         ext => tlf!("{ext} Project", ext = ext.to_uppercase()),
     }
@@ -195,7 +195,7 @@ fn table(ui: &mut egui::Ui, rows: &[RecentProject], open: Option<&str>) -> Optio
         .natural_height(true)
         .show_items(ui, &source, &mut |path, icx| {
             let Some((at, row)) = rows.iter().enumerate().find(|(_, row)| &row.path == path) else { return ListRow::spacer() };
-            let size = row.size.map(filmcraft_engine::media_browser::format_size).unwrap_or_default();
+            let size = row.size.map(openeditor_engine::media_browser::format_size).unwrap_or_default();
             let modified = modified_text(&env, row, now);
             let list_row = ListRow::new(row.name.clone());
             // The open project's row says so in words, in the accent, where the others have their date; its date is in

@@ -7,7 +7,7 @@
 
 use std::f64::consts::{PI, TAU};
 
-use filmcraft_project::EffectInstance;
+use openeditor_project::EffectInstance;
 use rayon::prelude::*;
 
 use super::{Affine, FxCtx, Image, Vec2, add_light, blend_simple, bv, chv, chv_at, cv, fbm, fv, hash01, highlights, lerp3, lin, luma, smoothstep};
@@ -391,7 +391,7 @@ pub fn apply(img: &mut Image, e: &EffectInstance, cx: &FxCtx) {
                         if invert {
                             g = 1.0 - g;
                         }
-                        let gl = filmcraft_color::srgb_to_linear(g);
+                        let gl = openeditor_color::srgb_to_linear(g);
                         let p = &mut row[x * 4..x * 4 + 4];
                         let base = Image::unpremul([p[0], p[1], p[2], p[3]]);
                         let o = lerp3(base, blend_simple(mode, base, [gl; 3]), op);

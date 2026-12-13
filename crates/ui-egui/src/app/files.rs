@@ -1,6 +1,6 @@
 use craft::host::{FileHandle, PickRequest, Picked};
 
-use super::{EXPORT_SAVE_DIALOGS, FilmcraftApp, Value, json, panels};
+use super::{EXPORT_SAVE_DIALOGS, OpenEditorApp, Value, json, panels};
 
 /// The paths of an answer that names paths, as the engine's commands take them.
 fn picked_paths(picked: &Picked) -> Vec<String> {
@@ -12,14 +12,14 @@ fn picked_paths(picked: &Picked) -> Vec<String> {
 }
 
 /// A continuation's result: an error goes to the status line, a value is dropped.
-fn report(app: &mut FilmcraftApp, result: Result<Value, String>) {
+fn report(app: &mut OpenEditorApp, result: Result<Value, String>) {
     if let Err(e) = result {
         app.ui.status = e;
     }
 }
 
 /// Forwards browser-held files through the window intake, so they reach import as dropped files do.
-fn forward_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>) {
+fn forward_handles(app: &mut OpenEditorApp, handles: Vec<FileHandle>) {
     let files = handles
         .into_iter()
         .map(|handle| craft::platform::open::DroppedFile { path: None, name: handle.name.clone(), bytes: None, handle: Some(handle) })
@@ -33,8 +33,8 @@ fn forward_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>) {
 /// File ▸ Import answered by reference (the browser's): the files go through the window intake into `bin` (the shown
 /// Project bin without one), as picked paths do; a picked project is imported into the current one, where a dropped
 /// project opens.
-fn import_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>, bin: Option<Value>) {
-    let bin = bin.as_ref().and_then(Value::as_u64).map_or_else(|| app.import_bin(), filmcraft_project::BinId);
+fn import_handles(app: &mut OpenEditorApp, handles: Vec<FileHandle>, bin: Option<Value>) {
+    let bin = bin.as_ref().and_then(Value::as_u64).map_or_else(|| app.import_bin(), openeditor_project::BinId);
     if app.intake.is_some() {
         // each picked file is known by its handle, so a drop that reaches the intake first still opens
         app.pending_import.extend(handles.iter().map(|handle| (handle.key, bin)));
@@ -43,7 +43,7 @@ fn import_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>, bin: Option<
 }
 
 /// File ▸ Import: imports the picked files into `bin` (the shown Project bin without one).
-fn import_picked(app: &mut FilmcraftApp, picked: Picked, bin: Option<Value>) {
+fn import_picked(app: &mut OpenEditorApp, picked: Picked, bin: Option<Value>) {
     let paths = picked_paths(&picked);
     if paths.is_empty() {
         return;
@@ -68,14 +68,14 @@ fn import_picked(app: &mut FilmcraftApp, picked: Picked, bin: Option<Value>) {
 }
 
 /// Runs `command` with the first picked path as `path`, sending an error to the status line.
-fn run_on_first(app: &mut FilmcraftApp, picked: &Picked, command: &str, mut params: Value) {
+fn run_on_first(app: &mut OpenEditorApp, picked: &Picked, command: &str, mut params: Value) {
     let Some(path) = picked_paths(picked).into_iter().next() else { return };
     params["path"] = json!(path);
     let r = app.session.execute(command, params).map_err(|e| e.to_string());
     report(app, r);
 }
 
-impl FilmcraftApp {
+impl OpenEditorApp {
     // ---------------------------------------------------------------- files
 
     /// Where a save goes: the host's save panel answers `request`, except in a browser, which picks no
@@ -87,7 +87,7 @@ impl FilmcraftApp {
         ctx: &egui::Context,
         request: PickRequest,
         dir: &str,
-        then: impl FnOnce(&mut FilmcraftApp, Picked) + Send + 'static,
+        then: impl FnOnce(&mut OpenEditorApp, Picked) + Send + 'static,
     ) -> Result<Value, String> {
         if !craft::host::Host::try_of_ctx(ctx).is_some_and(|host| host.files().browser_saves()) {
             return self.pick(request, then);
@@ -112,24 +112,24 @@ impl FilmcraftApp {
     }
 
     /// Destination of imports started from the currently shown Project panel view.
-    pub fn import_bin(&self) -> filmcraft_project::BinId {
+    pub fn import_bin(&self) -> openeditor_project::BinId {
         panels::project::import_bin(self)
     }
 
     pub fn file_dialog(&mut self, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
         match id {
             "file.import" => {
-                let exts: Vec<&str> = filmcraft_media::VIDEO_EXTENSIONS
+                let exts: Vec<&str> = openeditor_media::VIDEO_EXTENSIONS
                     .iter()
-                    .chain(filmcraft_media::AUDIO_EXTENSIONS)
-                    .chain(filmcraft_media::STILL_EXTENSIONS)
-                    .chain(&filmcraft_engine::interchange::EXTENSIONS)
+                    .chain(openeditor_media::AUDIO_EXTENSIONS)
+                    .chain(openeditor_media::STILL_EXTENSIONS)
+                    .chain(&openeditor_engine::interchange::EXTENSIONS)
                     .chain(&["srt", "vtt", "scc", "prfpset", "fcproj"])
                     .copied()
                     .collect();
                 let bin = params.get("bin").cloned();
                 let handle_bin = bin.clone();
-                // a system without the FilmCraft type can still show projects for import
+                // a system without the Open Definitive Editor type can still show projects for import
                 let request = PickRequest::open_many("import").filter(tl!("Media"), &exts).filter(tl!("All files"), &["*"]);
                 self.pick_by_reference(
                     request,
@@ -140,7 +140,7 @@ impl FilmcraftApp {
             // File or Project panel ▸ Import Image Sequence: choose the first numbered still.
             "file.importImageSequence" => {
                 let bin = params.get("bin").cloned();
-                let request = PickRequest::open("import").filter(tl!("Media"), filmcraft_media::STILL_EXTENSIONS);
+                let request = PickRequest::open("import").filter(tl!("Media"), openeditor_media::STILL_EXTENSIONS);
                 self.pick(request, move |app, picked| {
                     let bin = bin.unwrap_or_else(|| json!(app.import_bin().0));
                     run_on_first(app, &picked, "file.importImageSequence", json!({"bin": bin}));
@@ -150,8 +150,11 @@ impl FilmcraftApp {
                 let suggested =
                     if id == "file.saveCopy" { format!("{} copy.fcproj", self.session.project.name) } else { format!("{}.fcproj", self.session.project.name) };
                 let cmd = if id == "file.saveCopy" { "file.saveCopy" } else { "file.saveAs" };
-                let request =
-                    PickRequest::save("project").filter(tl!("Open Editor Project"), &["fcproj"]).file_name(suggested).suggested_extension("fcproj").save_as(true);
+                let request = PickRequest::save("project")
+                    .filter(tl!("Open Definitive Editor Project"), &["fcproj"])
+                    .file_name(suggested)
+                    .suggested_extension("fcproj")
+                    .save_as(true);
                 self.pick_save(ctx, request, "/projects", move |app, picked| {
                     let Some(path) = picked_paths(&picked).into_iter().next() else { return };
                     let r = app.session.execute(cmd, json!({"path": path})).map_err(|e| e.to_string());
@@ -165,7 +168,8 @@ impl FilmcraftApp {
             "file.open" => {
                 // where the system's type database lacks `.fcproj`, "All files" keeps saved projects reachable
                 // By reference: a browser answers with the file's handle, which opens like a dropped project.
-                let request = PickRequest::open("project").filter(tl!("Open Editor Project"), &["fcproj"]).filter(tl!("All files"), &["*"]).by_reference();
+                let request =
+                    PickRequest::open("project").filter(tl!("Open Definitive Editor Project"), &["fcproj"]).filter(tl!("All files"), &["*"]).by_reference();
                 let ctx = ctx.clone();
                 self.pick_by_reference(
                     request,
@@ -182,7 +186,7 @@ impl FilmcraftApp {
                 )
             }
             "graphics.newFromFile" => {
-                let exts: Vec<&str> = filmcraft_media::STILL_EXTENSIONS.iter().chain(filmcraft_media::VIDEO_EXTENSIONS).copied().collect();
+                let exts: Vec<&str> = openeditor_media::STILL_EXTENSIONS.iter().chain(openeditor_media::VIDEO_EXTENSIONS).copied().collect();
                 let request = PickRequest::open("import").filter(tl!("Media"), &exts);
                 self.pick(request, |app, picked| run_on_first(app, &picked, "graphics.newFromFile", json!({})))
             }
@@ -205,7 +209,7 @@ impl FilmcraftApp {
     /// File ▸ Export ▸ EDL…, Final Cut Pro XML… etc. from the menus (#382): ask where to save, then
     /// run the command with that `path` and the rest of `params`.
     fn export_save_dialog(&mut self, ctx: &egui::Context, id: &str, filter: &str, ext: &str, params: &Value) -> Result<Value, String> {
-        filmcraft_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&self.session))?;
+        openeditor_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&self.session))?;
         let can_ask = craft::host::Host::try_of_ctx(ctx).is_some_and(|host| host.files().can_pick() || host.files().browser_saves());
         if !can_ask {
             return Err("no save dialog available: run the command with a `path`".into());
@@ -233,7 +237,7 @@ impl FilmcraftApp {
 }
 
 /// Runs the export command `id` with `params` to `path`; the outcome goes to the status line.
-fn export_to(app: &mut FilmcraftApp, id: &str, mut params: serde_json::Map<String, Value>, path: String) -> Result<Value, String> {
+fn export_to(app: &mut OpenEditorApp, id: &str, mut params: serde_json::Map<String, Value>, path: String) -> Result<Value, String> {
     params.insert("path".into(), json!(path));
     let r = app.session.execute(id, Value::Object(params)).map_err(|e| e.to_string());
     app.ui.status = match &r {
@@ -249,22 +253,22 @@ mod tests {
     use craft::platform::open::FileIntake;
     use serde_json::json;
 
-    use crate::FilmcraftApp;
+    use crate::OpenEditorApp;
 
     /// A browser pick from a bin's New Item ▸ Import names that bin; the intake imports the handles into it, as
     /// File ▸ Import's path picks do. A dropped file (another handle) is no pick, whichever batch comes first.
     #[test]
     fn browser_picked_files_keep_the_requested_bin() {
-        let mut session = filmcraft_engine::Session::default();
+        let mut session = openeditor_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let (_intake, sender) = FileIntake::new(Wake::new(|| {}));
-        let mut app = FilmcraftApp::new(session, &egui::Context::default()).with_intake(sender);
+        let mut app = OpenEditorApp::new(session, &egui::Context::default()).with_intake(sender);
         let bin = app.session.execute("file.newBin", json!({"name": "Picked"})).unwrap()["bin"].as_u64().unwrap();
         assert_ne!(app.import_bin().0, bin, "the request names a bin other than the shown one");
         let handle = FileHandle { name: "clip.mp4".into(), size: 1, key: 7 };
         super::import_handles(&mut app, vec![handle], Some(json!(bin)));
         assert_eq!(app.take_pending_import(8), None, "a dropped file is no pick");
-        assert_eq!(app.take_pending_import(7), Some(filmcraft_project::BinId(bin)));
+        assert_eq!(app.take_pending_import(7), Some(openeditor_project::BinId(bin)));
         assert_eq!(app.take_pending_import(7), None, "taken once");
     }
 
@@ -273,7 +277,7 @@ mod tests {
     #[test]
     fn locate_hint_relinks_only_the_file_that_answered() {
         let (_intake, sender) = FileIntake::new(Wake::new(|| {}));
-        let mut app = FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default()).with_intake(sender);
+        let mut app = OpenEditorApp::new(openeditor_engine::Session::default(), &egui::Context::default()).with_intake(sender);
         app.pending_relink = Some(("media.relink".into(), json!({"item": 3})));
         assert_eq!(app.take_relink_pick(8), None, "a drop while the pick is open is no answer");
         assert!(app.pending_relink.is_some(), "the open pick keeps its hint");

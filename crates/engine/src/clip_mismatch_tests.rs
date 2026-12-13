@@ -1,9 +1,9 @@
 //! Settings ▸ Timeline ▸ Show Clip Mismatch Warning dialog: [`crate::commands::clip_mismatch`] and
 //! `matchSequence` on `timeline.place`, `source.insert` and `source.overwrite`.
 
-use filmcraft_media::MediaKind;
-use filmcraft_project::{ItemId, ItemKind};
-use filmcraft_time::FrameRate;
+use openeditor_media::MediaKind;
+use openeditor_project::{ItemId, ItemKind};
+use openeditor_time::FrameRate;
 use serde_json::json;
 
 use crate::Session;

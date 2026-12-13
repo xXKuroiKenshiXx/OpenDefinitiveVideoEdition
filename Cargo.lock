@@ -3848,623 +3848,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "filmcraft"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "cpal",
- "craft",
- "eframe",
- "egui",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-format",
- "filmcraft-gpu",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-time",
- "filmcraft-ui-egui",
- "log",
- "objc2-foundation 0.3.2",
- "pollster 1.0.1",
- "rfd",
- "serde_json",
- "thiserror 2.0.21",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "filmcraft-audio-dsp"
-version = "0.21.1"
-dependencies = [
- "filmcraft-testkit",
-]
-
-[[package]]
-name = "filmcraft-automation"
-version = "0.21.1"
-dependencies = [
- "base64 0.23.1",
- "craft",
- "filmcraft-engine",
- "filmcraft-time",
- "image",
- "rmcp",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "filmcraft-bitstream"
-version = "0.21.1"
-dependencies = [
- "craft-media",
-]
-
-[[package]]
-name = "filmcraft-captions"
-version = "0.21.1"
-dependencies = [
- "craft-captions",
- "filmcraft-color",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
-]
-
-[[package]]
-name = "filmcraft-cfb"
-version = "0.21.1"
-dependencies = [
- "craft-cfb",
-]
-
-[[package]]
-name = "filmcraft-cli"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "filmcraft-automation",
- "filmcraft-codecs",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-gpu",
- "filmcraft-media",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
- "same-file",
- "serde_json",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "filmcraft-codecs"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-jpeg",
- "craft-media",
- "craft-video",
- "craft-y4m",
- "filmcraft-bitstream",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-frame",
- "filmcraft-insta360",
- "filmcraft-isobmff",
- "filmcraft-matroska",
- "filmcraft-media",
- "filmcraft-osmo360",
- "filmcraft-testkit",
- "filmcraft-time",
- "image",
- "log",
- "rayon",
- "serde_json",
- "symphonia 0.5.5",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "filmcraft-color"
-version = "0.21.1"
-dependencies = [
- "craft-color",
- "craft-color-transform",
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "filmcraft-dng"
-version = "0.21.1"
-dependencies = [
- "craft-raw",
- "craft-tiff",
- "filmcraft-dng",
- "image",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-edit"
-version = "0.21.1"
-dependencies = [
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
- "proptest",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-engine"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "craft",
- "craft-asr",
- "craft-docpath",
- "craft-docx",
- "craft-media",
- "craft-wordmodel",
- "craft-xml",
- "craft-zip",
- "dirs",
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-edit",
- "filmcraft-export",
- "filmcraft-format",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-insta360",
- "filmcraft-interchange",
- "filmcraft-isobmff",
- "filmcraft-matroska",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-scopes",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
- "image",
- "log",
- "rayon",
- "roxmltree",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "filmcraft-export"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-dpx",
- "craft-exr",
- "craft-jpeg",
- "craft-media",
- "craft-png",
- "craft-tga",
- "craft-tiff",
- "craft-video",
- "filmcraft-audio-dsp",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "flate2",
- "image",
- "log",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "filmcraft-format"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "craft-docpath",
- "craft-fcproj-format",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
- "log",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
-]
-
-[[package]]
-name = "filmcraft-frame"
-version = "0.21.1"
-dependencies = [
- "filmcraft-color",
- "filmcraft-time",
- "rayon",
- "serde",
-]
-
-[[package]]
-name = "filmcraft-geom"
-version = "0.21.1"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "filmcraft-golden"
-version = "0.21.1"
-dependencies = [
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-gpu",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
- "pollster 1.0.1",
- "wgpu",
-]
-
-[[package]]
-name = "filmcraft-gpu"
-version = "0.21.1"
-dependencies = [
- "bytemuck",
- "craft-color-transform",
- "filmcraft-color",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-time",
- "image",
- "log",
- "pollster 1.0.1",
- "rayon",
- "tempfile",
- "wgpu",
-]
-
-[[package]]
-name = "filmcraft-insta360"
-version = "0.21.1"
-dependencies = [
- "filmcraft-testkit",
-]
-
-[[package]]
-name = "filmcraft-interchange"
-version = "0.21.1"
-dependencies = [
- "craft-aaf",
- "craft-audio",
- "craft-prproj",
- "craft-timeline",
- "filmcraft-cfb",
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
- "proptest",
- "roxmltree",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-isobmff"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "filmcraft-testkit",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-matroska"
-version = "0.21.1"
-dependencies = [
- "craft-media",
- "filmcraft-testkit",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-media"
-version = "0.21.1"
-dependencies = [
- "craft-audio",
- "craft-cms",
- "craft-doc",
- "craft-dpx",
- "craft-exr",
- "craft-hdr",
- "craft-image-codecs",
- "craft-media",
- "craft-media-source",
- "craft-psd",
- "craft-sniff",
- "craft-tga",
- "craft-tiff",
- "craft-zip",
- "exr",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-frame",
- "filmcraft-testkit",
- "filmcraft-time",
- "image",
- "png 0.18.1",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-osmo360"
-version = "0.21.1"
-
-[[package]]
-name = "filmcraft-platform"
-version = "0.21.1"
-dependencies = [
- "ash",
- "craft-video",
- "filmcraft-bitstream",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-gpu",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-time",
- "libc",
- "libloading",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-core-media",
- "objc2-core-video",
- "objc2-quartz-core 0.3.2",
- "objc2-video-toolbox",
- "pollster 1.0.1",
- "tempfile",
- "wgpu",
- "windows",
-]
-
-[[package]]
-name = "filmcraft-project"
-version = "0.21.1"
-dependencies = [
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-time",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
-name = "filmcraft-render"
-version = "0.21.1"
-dependencies = [
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
- "image",
- "log",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-scopes"
-version = "0.21.1"
-dependencies = [
- "filmcraft-color",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-testkit"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "png 0.18.1",
- "tempfile",
-]
-
-[[package]]
-name = "filmcraft-text"
-version = "0.21.1"
-dependencies = [
- "craft",
- "filmcraft-color",
- "harfrust 0.12.0",
- "skrifa 0.44.0",
- "tempfile",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "filmcraft-time"
-version = "0.21.1"
-dependencies = [
- "craft-time",
- "craft-timeline",
-]
-
-[[package]]
-name = "filmcraft-tts"
-version = "0.21.1"
-dependencies = [
- "candle-core",
- "candle-nn",
- "filmcraft-audio-dsp",
- "filmcraft-tts-text",
- "rustls",
- "rustls-rustcrypto",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tempfile",
- "thiserror 2.0.21",
- "ureq",
- "zip",
-]
-
-[[package]]
-name = "filmcraft-tts-text"
-version = "0.21.1"
-dependencies = [
- "chrono",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-ui-egui"
-version = "0.21.1"
-dependencies = [
- "cpu-time",
- "craft",
- "craft-asr",
- "craft-behavior",
- "craft-preview-policy",
- "craft-ui",
- "display-info",
- "eframe",
- "egui",
- "egui_kittest",
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-edit",
- "filmcraft-engine",
- "filmcraft-export",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-gpu",
- "filmcraft-interchange",
- "filmcraft-media",
- "filmcraft-platform",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-scopes",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
- "image",
- "log",
- "pollster 1.0.1",
- "rayon",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "tempfile",
- "toml",
- "web-time",
-]
-
-[[package]]
-name = "filmcraft-web"
-version = "0.21.1"
-dependencies = [
- "craft",
- "eframe",
- "egui",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-engine",
- "filmcraft-format",
- "filmcraft-frame",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-time",
- "filmcraft-ui-egui",
- "js-sys",
- "log",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
-]
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7122,6 +6505,623 @@ name = "opaque-debug"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
+
+[[package]]
+name = "openeditor"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "cpal",
+ "craft",
+ "eframe",
+ "egui",
+ "log",
+ "objc2-foundation 0.3.2",
+ "openeditor-engine",
+ "openeditor-export",
+ "openeditor-format",
+ "openeditor-gpu",
+ "openeditor-platform",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-time",
+ "openeditor-ui-egui",
+ "pollster 1.0.1",
+ "rfd",
+ "serde_json",
+ "thiserror 2.0.21",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "openeditor-audio-dsp"
+version = "0.21.1"
+dependencies = [
+ "openeditor-testkit",
+]
+
+[[package]]
+name = "openeditor-automation"
+version = "0.21.1"
+dependencies = [
+ "base64 0.23.1",
+ "craft",
+ "image",
+ "openeditor-engine",
+ "openeditor-time",
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
+name = "openeditor-bitstream"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+]
+
+[[package]]
+name = "openeditor-captions"
+version = "0.21.1"
+dependencies = [
+ "craft-captions",
+ "openeditor-color",
+ "openeditor-project",
+ "openeditor-text",
+ "openeditor-time",
+]
+
+[[package]]
+name = "openeditor-cfb"
+version = "0.21.1"
+dependencies = [
+ "craft-cfb",
+]
+
+[[package]]
+name = "openeditor-cli"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "openeditor-automation",
+ "openeditor-codecs",
+ "openeditor-engine",
+ "openeditor-export",
+ "openeditor-gpu",
+ "openeditor-media",
+ "openeditor-platform",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-testkit",
+ "openeditor-time",
+ "same-file",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "openeditor-codecs"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-jpeg",
+ "craft-media",
+ "craft-video",
+ "craft-y4m",
+ "image",
+ "log",
+ "openeditor-bitstream",
+ "openeditor-color",
+ "openeditor-dng",
+ "openeditor-frame",
+ "openeditor-insta360",
+ "openeditor-isobmff",
+ "openeditor-matroska",
+ "openeditor-media",
+ "openeditor-osmo360",
+ "openeditor-testkit",
+ "openeditor-time",
+ "rayon",
+ "serde_json",
+ "symphonia 0.5.5",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "openeditor-color"
+version = "0.21.1"
+dependencies = [
+ "craft-color",
+ "craft-color-transform",
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "openeditor-dng"
+version = "0.21.1"
+dependencies = [
+ "craft-raw",
+ "craft-tiff",
+ "image",
+ "openeditor-dng",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "openeditor-edit"
+version = "0.21.1"
+dependencies = [
+ "openeditor-geom",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-time",
+ "proptest",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "openeditor-engine"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "craft",
+ "craft-asr",
+ "craft-docpath",
+ "craft-docx",
+ "craft-media",
+ "craft-wordmodel",
+ "craft-xml",
+ "craft-zip",
+ "dirs",
+ "image",
+ "log",
+ "openeditor-audio-dsp",
+ "openeditor-captions",
+ "openeditor-codecs",
+ "openeditor-color",
+ "openeditor-dng",
+ "openeditor-edit",
+ "openeditor-export",
+ "openeditor-format",
+ "openeditor-frame",
+ "openeditor-geom",
+ "openeditor-insta360",
+ "openeditor-interchange",
+ "openeditor-isobmff",
+ "openeditor-matroska",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-scopes",
+ "openeditor-testkit",
+ "openeditor-text",
+ "openeditor-time",
+ "openeditor-tts",
+ "rayon",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "openeditor-export"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-dpx",
+ "craft-exr",
+ "craft-jpeg",
+ "craft-media",
+ "craft-png",
+ "craft-tga",
+ "craft-tiff",
+ "craft-video",
+ "flate2",
+ "image",
+ "log",
+ "openeditor-audio-dsp",
+ "openeditor-codecs",
+ "openeditor-color",
+ "openeditor-frame",
+ "openeditor-geom",
+ "openeditor-isobmff",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-testkit",
+ "openeditor-text",
+ "openeditor-time",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "openeditor-format"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "craft-docpath",
+ "craft-fcproj-format",
+ "log",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-time",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+]
+
+[[package]]
+name = "openeditor-frame"
+version = "0.21.1"
+dependencies = [
+ "openeditor-color",
+ "openeditor-time",
+ "rayon",
+ "serde",
+]
+
+[[package]]
+name = "openeditor-geom"
+version = "0.21.1"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "openeditor-golden"
+version = "0.21.1"
+dependencies = [
+ "openeditor-color",
+ "openeditor-frame",
+ "openeditor-geom",
+ "openeditor-gpu",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-testkit",
+ "openeditor-time",
+ "pollster 1.0.1",
+ "wgpu",
+]
+
+[[package]]
+name = "openeditor-gpu"
+version = "0.21.1"
+dependencies = [
+ "bytemuck",
+ "craft-color-transform",
+ "image",
+ "log",
+ "openeditor-color",
+ "openeditor-export",
+ "openeditor-frame",
+ "openeditor-geom",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-time",
+ "pollster 1.0.1",
+ "rayon",
+ "tempfile",
+ "wgpu",
+]
+
+[[package]]
+name = "openeditor-insta360"
+version = "0.21.1"
+dependencies = [
+ "openeditor-testkit",
+]
+
+[[package]]
+name = "openeditor-interchange"
+version = "0.21.1"
+dependencies = [
+ "craft-aaf",
+ "craft-audio",
+ "craft-prproj",
+ "craft-timeline",
+ "openeditor-cfb",
+ "openeditor-color",
+ "openeditor-geom",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-time",
+ "proptest",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "openeditor-isobmff"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "openeditor-testkit",
+ "proptest",
+ "serde_json",
+]
+
+[[package]]
+name = "openeditor-matroska"
+version = "0.21.1"
+dependencies = [
+ "craft-media",
+ "openeditor-testkit",
+ "serde_json",
+]
+
+[[package]]
+name = "openeditor-media"
+version = "0.21.1"
+dependencies = [
+ "craft-audio",
+ "craft-cms",
+ "craft-doc",
+ "craft-dpx",
+ "craft-exr",
+ "craft-hdr",
+ "craft-image-codecs",
+ "craft-media",
+ "craft-media-source",
+ "craft-psd",
+ "craft-sniff",
+ "craft-tga",
+ "craft-tiff",
+ "craft-zip",
+ "exr",
+ "image",
+ "openeditor-color",
+ "openeditor-dng",
+ "openeditor-frame",
+ "openeditor-testkit",
+ "openeditor-time",
+ "png 0.18.1",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "openeditor-osmo360"
+version = "0.21.1"
+
+[[package]]
+name = "openeditor-platform"
+version = "0.21.1"
+dependencies = [
+ "ash",
+ "craft-video",
+ "libc",
+ "libloading",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-media",
+ "objc2-core-video",
+ "objc2-quartz-core 0.3.2",
+ "objc2-video-toolbox",
+ "openeditor-bitstream",
+ "openeditor-codecs",
+ "openeditor-color",
+ "openeditor-export",
+ "openeditor-frame",
+ "openeditor-gpu",
+ "openeditor-isobmff",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-testkit",
+ "openeditor-time",
+ "pollster 1.0.1",
+ "tempfile",
+ "wgpu",
+ "windows",
+]
+
+[[package]]
+name = "openeditor-project"
+version = "0.21.1"
+dependencies = [
+ "openeditor-color",
+ "openeditor-geom",
+ "openeditor-media",
+ "openeditor-time",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
+name = "openeditor-render"
+version = "0.21.1"
+dependencies = [
+ "image",
+ "log",
+ "openeditor-audio-dsp",
+ "openeditor-captions",
+ "openeditor-color",
+ "openeditor-frame",
+ "openeditor-geom",
+ "openeditor-media",
+ "openeditor-project",
+ "openeditor-text",
+ "openeditor-time",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "openeditor-scopes"
+version = "0.21.1"
+dependencies = [
+ "openeditor-color",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "openeditor-testkit"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "png 0.18.1",
+ "tempfile",
+]
+
+[[package]]
+name = "openeditor-text"
+version = "0.21.1"
+dependencies = [
+ "craft",
+ "harfrust 0.12.0",
+ "openeditor-color",
+ "skrifa 0.44.0",
+ "tempfile",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "openeditor-time"
+version = "0.21.1"
+dependencies = [
+ "craft-time",
+ "craft-timeline",
+]
+
+[[package]]
+name = "openeditor-tts"
+version = "0.21.1"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "openeditor-audio-dsp",
+ "openeditor-tts-text",
+ "rustls",
+ "rustls-rustcrypto",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "openeditor-tts-text"
+version = "0.21.1"
+dependencies = [
+ "chrono",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "openeditor-ui-egui"
+version = "0.21.1"
+dependencies = [
+ "cpu-time",
+ "craft",
+ "craft-asr",
+ "craft-behavior",
+ "craft-preview-policy",
+ "craft-ui",
+ "display-info",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "image",
+ "log",
+ "openeditor-audio-dsp",
+ "openeditor-captions",
+ "openeditor-codecs",
+ "openeditor-color",
+ "openeditor-dng",
+ "openeditor-edit",
+ "openeditor-engine",
+ "openeditor-export",
+ "openeditor-frame",
+ "openeditor-geom",
+ "openeditor-gpu",
+ "openeditor-interchange",
+ "openeditor-media",
+ "openeditor-platform",
+ "openeditor-project",
+ "openeditor-render",
+ "openeditor-scopes",
+ "openeditor-testkit",
+ "openeditor-text",
+ "openeditor-time",
+ "openeditor-tts",
+ "pollster 1.0.1",
+ "rayon",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+ "web-time",
+]
+
+[[package]]
+name = "openeditor-web"
+version = "0.21.1"
+dependencies = [
+ "craft",
+ "eframe",
+ "egui",
+ "js-sys",
+ "log",
+ "openeditor-codecs",
+ "openeditor-color",
+ "openeditor-engine",
+ "openeditor-format",
+ "openeditor-frame",
+ "openeditor-isobmff",
+ "openeditor-media",
+ "openeditor-time",
+ "openeditor-ui-egui",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
+]
 
 [[package]]
 name = "openssl-probe"
@@ -11121,7 +11121,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 name = "xtask"
 version = "0.21.1"
 dependencies = [
- "filmcraft-testkit",
+ "openeditor-testkit",
  "serde_json",
 ]
 

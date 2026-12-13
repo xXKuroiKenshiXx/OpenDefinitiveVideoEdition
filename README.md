@@ -1,4 +1,4 @@
-# Open Editor
+# Open Definitive Editor
 
 Un editor de vídeo libre, escrito en Rust, que toma los conceptos probados de Premiere y añade lo que falta: vídeo
 como código, edición con agentes, subtítulos animados, corte de silencios y muchos presets.

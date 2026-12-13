@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use filmcraft_engine::Session;
+use openeditor_engine::Session;
 use serde_json::json;
 
 use crate::support::{Drive, Launch, builder, demo_session, egui_rect};
@@ -195,13 +195,13 @@ fn stills_dropped_on_the_empty_timeline_follow_each_other_at_the_still_duration(
 #[test]
 fn media_browser_files_on_the_empty_timeline_keep_their_order_and_reuse_known_items() {
     let dir = tempfile::tempdir().unwrap();
-    let wav = filmcraft_media::wav::write_wav16(&[0.0; 9600], 2, 48_000);
+    let wav = openeditor_media::wav::write_wav16(&[0.0; 9600], 2, 48_000);
     let (fresh, known) = (dir.path().join("a-fresh.wav"), dir.path().join("b-known.wav"));
     std::fs::write(&fresh, &wav).unwrap();
     std::fs::write(&known, &wav).unwrap();
     let mut s = Session::default();
     s.execute("mediaBrowser.import", json!({"paths": [known.to_string_lossy()]})).unwrap();
-    let known_item = filmcraft_engine::media_browser::item_for_path(&s, &known.to_string_lossy()).expect("imported");
+    let known_item = openeditor_engine::media_browser::item_for_path(&s, &known.to_string_lossy()).expect("imported");
     let mut d = Driver::open(s, builder());
     d.ok("ui.set", json!({"workspace": "Editing"}));
     d.ok("ui.panel.show", json!({"panel": "MediaBrowser"}));
@@ -225,7 +225,7 @@ fn media_browser_files_on_the_empty_timeline_keep_their_order_and_reuse_known_it
     let status = d.status();
     let session = &d.app().session;
     assert_eq!(session.project.items.len(), 3, "the fresh file, the known one once and the new sequence: {status}");
-    let fresh_item = filmcraft_engine::media_browser::item_for_path(session, &fresh.to_string_lossy()).expect("the fresh file was imported");
+    let fresh_item = openeditor_engine::media_browser::item_for_path(session, &fresh.to_string_lossy()).expect("the fresh file was imported");
     let q = session.active_sequence().expect("a sequence");
     let start_of = |item| q.audio_tracks.iter().flat_map(|t| t.items.iter()).find(|c| c.item == item).map(|c| c.start);
     let (first, second) = (start_of(fresh_item).expect("the fresh file's clip"), start_of(known_item).expect("the known file's clip"));
@@ -248,9 +248,9 @@ impl OsDriver {
         let system = std::sync::Arc::new(craft::window::system::FakeSystem::new());
         let installed = system.clone();
         let harness = builder().with_size(egui::vec2(2400.0, 1600.0)).build_eframe(move |cc| {
-            let services = filmcraft_ui_egui::framework::HostServices::headless();
-            filmcraft_ui_egui::framework::install_headless_with(&cc.egui_ctx, installed, services);
-            filmcraft_ui_egui::FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx)
+            let services = openeditor_ui_egui::framework::HostServices::headless();
+            openeditor_ui_egui::framework::install_headless_with(&cc.egui_ctx, installed, services);
+            openeditor_ui_egui::OpenEditorApp::new(s, &cc.egui_ctx).with_control(rx)
         });
         let mut d = OsDriver { harness, tx, system };
         d.harness.ctx.set_zoom_factor(zoom);
@@ -295,37 +295,37 @@ fn os_files_dropped_under_an_interface_zoom_land_at_the_desktop_pointer() {
 
 /// A 24 fps ProRes movie of `frames` frames, with its sound when `audio` (our own encoder).
 fn movie(name: &str, frames: i64, audio: bool) -> PathBuf {
-    use filmcraft_engine::project::{Label, Project, SequenceSettings, TrackKind};
-    use filmcraft_media::generators::GeneratorSource;
-    use filmcraft_media::{DemoScene, Generator};
-    use filmcraft_time::{FrameRate, Tick, TimeRange};
+    use openeditor_engine::project::{Label, Project, SequenceSettings, TrackKind};
+    use openeditor_media::generators::GeneratorSource;
+    use openeditor_media::{DemoScene, Generator};
+    use openeditor_time::{FrameRate, Tick, TimeRange};
 
     let path = fixture(name);
     let (w, h, rate) = (64, 36, FrameRate::FPS_24);
     let dur = rate.tick_of(frames);
     let source = || GeneratorSource::new(Generator::Demo(DemoScene::OceanSunset), w, h, rate, dur);
     let mut p = Project::new("fixture");
-    let item = filmcraft_engine::demo::add_generator(&mut p, &filmcraft_engine::MediaPool::default(), source(), "scene", Label::Iris, None);
+    let item = openeditor_engine::demo::add_generator(&mut p, &openeditor_engine::MediaPool::default(), source(), "scene", Label::Iris, None);
     let seq = p.new_sequence("s", SequenceSettings { width: w, height: h, frame_rate: rate, ..Default::default() }, 1, usize::from(audio), None);
     let range = TimeRange::new(Tick::ZERO, dur);
     let mut v = p.make_track_item(item, TrackKind::Video, Tick::ZERO, range, rate).unwrap();
     for e in &mut v.effects {
-        filmcraft_engine::project::resolve_auto_points(e, (w, h), (w, h));
+        openeditor_engine::project::resolve_auto_points(e, (w, h), (w, h));
     }
     p.sequence_mut(seq).unwrap().video_tracks[0].items.push(v);
     if audio {
         let a = p.make_track_item(item, TrackKind::Audio, Tick::ZERO, range, rate).unwrap();
         p.sequence_mut(seq).unwrap().audio_tracks[0].items.push(a);
     }
-    let settings = filmcraft_engine::export::ExportSettings {
-        format: filmcraft_engine::export::Format::ProRes,
+    let settings = openeditor_engine::export::ExportSettings {
+        format: openeditor_engine::export::Format::ProRes,
         path: path.to_string_lossy().into_owned(),
         include_audio: audio,
         ..Default::default()
     };
-    let shared: filmcraft_media::SharedSource = std::sync::Arc::new(source().with_name("scene"));
+    let shared: openeditor_media::SharedSource = std::sync::Arc::new(source().with_name("scene"));
     let provider = move |id| (id == item).then(|| shared.clone());
-    filmcraft_engine::export::export(&std::sync::Arc::new(p), seq, &settings, &provider, &Default::default()).unwrap();
+    openeditor_engine::export::export(&std::sync::Arc::new(p), seq, &settings, &provider, &Default::default()).unwrap();
     path
 }
 
@@ -477,10 +477,10 @@ fn os_file_hover_of_a_known_file_previews_a_fresh_import() {
     let key = path.to_string_lossy().to_string();
     d.exec("mediaBrowser.import", json!({"paths": [key]}));
     let session = &mut d.app().session;
-    let item = filmcraft_engine::media_browser::item_for_path(session, &key).expect("imported");
+    let item = openeditor_engine::media_browser::item_for_path(session, &key).expect("imported");
     let media = std::sync::Arc::make_mut(&mut session.project).item_mut(item).and_then(|i| i.as_media_mut()).unwrap();
     media.interpret.audio_channels =
-        Some(filmcraft_engine::project::AudioChannelMap { format: filmcraft_engine::project::AudioChannels::Mono, clips: vec![vec![0], vec![0]] });
+        Some(openeditor_engine::project::AudioChannelMap { format: openeditor_engine::project::AudioChannels::Mono, clips: vec![vec![0], vec![0]] });
 
     let (bands, _) = d.hover_files(v1, &[&path], false);
     assert_eq!(ids(&bands), ["timeline.dropPreview.A1", "timeline.dropPreview.V1"], "{bands:?}");
@@ -505,7 +505,7 @@ fn os_file_hover_of_a_rerendered_file_previews_its_new_length() {
     // a probe an earlier drag started is still running: its result, of the older file, is dropped
     let key = path.to_string_lossy().to_string();
     let mut old = d.app().session.browser.probes.get(&key).cloned().flatten().unwrap();
-    old.duration = filmcraft_time::Tick(old.duration.0 / 2);
+    old.duration = openeditor_time::Tick(old.duration.0 / 2);
     d.app().session.browser.probing.insert(key.clone());
     d.harness.input_mut().hovered_files = vec![egui::HoveredFile { path: Some(path.clone()), mime: String::new() }];
     d.frames(2);

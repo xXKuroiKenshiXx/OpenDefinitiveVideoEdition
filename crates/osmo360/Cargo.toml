@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-osmo360"
+name = "openeditor-osmo360"
 description = "Clean-room reader for the DJI Osmo 360 camera metadata (model and lens calibration)"
 version.workspace = true
 edition.workspace = true

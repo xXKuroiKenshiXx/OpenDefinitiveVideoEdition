@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-gpu"
+name = "openeditor-gpu"
 description = "wgpu compositor: YUV/RGB layer sampling, linear-light premultiplied compositing in WGSL"
 version.workspace = true
 edition.workspace = true
@@ -10,12 +10,12 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-time = { workspace = true }
+openeditor-color = { workspace = true }
+openeditor-frame = { workspace = true }
+openeditor-geom = { workspace = true }
+openeditor-project = { workspace = true }
+openeditor-render = { workspace = true }
+openeditor-time = { workspace = true }
 wgpu = { version = "30", default-features = false, features = ["wgsl"] }
 bytemuck = "1"
 log = { workspace = true }
@@ -27,8 +27,8 @@ rayon = { workspace = true }
 craft-color-transform = { workspace = true }
 pollster = "1"
 tempfile = "3"
-filmcraft-export = { workspace = true }
+openeditor-export = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["png"] }
 wgpu = { version = "30", features = ["wgsl", "metal", "vulkan", "dx12", "gles"] }
-filmcraft-media = { workspace = true }
-filmcraft-time = { workspace = true }
+openeditor-media = { workspace = true }
+openeditor-time = { workspace = true }

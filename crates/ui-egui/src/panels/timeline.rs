@@ -12,10 +12,10 @@ use craft::timeline::ui::stack;
 use craft::timeline::ui::view::WheelScroll;
 use craft::timeline::ui::{Timeline, TimelineTool};
 use egui::Rect;
-use filmcraft_project::{ItemId, Label, Sequence};
-use filmcraft_time::TimeRange;
+use openeditor_project::{ItemId, Label, Sequence};
+use openeditor_time::TimeRange;
 
-use crate::FilmcraftApp;
+use crate::OpenEditorApp;
 use crate::panels::labels;
 use crate::state::Tool;
 
@@ -43,8 +43,8 @@ pub type PeakKey = (ItemId, usize);
 #[derive(Default)]
 pub struct TlState {
     /// Retain only the last sequence's render spans, without keeping the project alive.
-    bar_project: std::sync::Weak<filmcraft_project::Project>,
-    bar: craft_preview_policy::snapshot::Snapshot<(ItemId, u64), filmcraft_engine::previews::BarSpan>,
+    bar_project: std::sync::Weak<openeditor_project::Project>,
+    bar: craft_preview_policy::snapshot::Snapshot<(ItemId, u64), openeditor_engine::previews::BarSpan>,
     /// The active sequence's clip metadata and lazily sampled volume lines.
     clip_index: std::cell::RefCell<Option<std::sync::Arc<model::ClipIndex>>>,
     /// The cached waveform peaks.
@@ -101,7 +101,7 @@ pub(crate) struct HeaderWheel {
 
 impl egui::Plugin for HeaderWheel {
     fn debug_name(&self) -> &'static str {
-        "filmcraft.timeline.header_wheel"
+        "openeditor.timeline.header_wheel"
     }
 
     fn on_begin_pass(&mut self, ui: &mut egui::Ui) {
@@ -154,7 +154,7 @@ impl egui::Plugin for HeaderWheel {
 }
 
 impl HeaderWheel {
-    fn apply(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, seq: ItemId) {
+    fn apply(&mut self, app: &mut OpenEditorApp, ctx: &egui::Context, seq: ItemId) {
         use super::keyboard::{HEIGHT_STEP, MAX_TRACK_H, MIN_TRACK_H};
         if !self.last.is_some_and(|(v, _, _, id)| v == ctx.viewport_id() && id == seq) || app.control_input_only {
             return;
@@ -192,7 +192,7 @@ pub(super) fn timeline_tool(tool: Tool) -> TimelineTool {
 }
 
 /// The user's label colours in `Label::ALL` order, which tracks and clips tint with.
-fn label_palette(app: &FilmcraftApp) -> LabelPalette {
+fn label_palette(app: &OpenEditorApp) -> LabelPalette {
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     let prefs = &app.session.prefs.labels;
     LabelPalette::new(std::array::from_fn(|i| {
@@ -216,15 +216,15 @@ fn refit_after_first_clip(v: &mut crate::state::TimelineView, empty: bool) {
 fn work_area_tip(seq: &Sequence) -> String {
     let Some(area) = seq.work_area else { return tl!("Work Area Bar").into() };
     let settings = &seq.settings;
-    let fmt = |tick| filmcraft_time::format_time(tick, settings.frame_rate, settings.drop_frame, settings.display, 48000);
+    let fmt = |tick| openeditor_time::format_time(tick, settings.frame_rate, settings.drop_frame, settings.display, 48000);
     [tlf!("Start: {tc}", tc = fmt(area.start)), tlf!("End: {tc}", tc = fmt(area.end())), tlf!("Duration: {tc}", tc = fmt(area.duration))].join("\n")
 }
 
 /// The render bar under the ruler: the engine's render state of each stretch of `seq` (or the one a control hold
 /// set), green for a rendered preview, yellow for one that should play in real time and red for one that needs
 /// rendering. A stretch that plays natively draws nothing.
-fn render_bar(app: &mut FilmcraftApp, seq: ItemId) -> Vec<RenderSpan> {
-    use filmcraft_engine::previews::BarState;
+fn render_bar(app: &mut OpenEditorApp, seq: ItemId) -> Vec<RenderSpan> {
+    use openeditor_engine::previews::BarState;
     let project = &app.session.project;
     let owner = std::sync::Arc::downgrade(project);
     if !app.tl.bar_project.ptr_eq(&owner) {
@@ -252,7 +252,7 @@ fn render_bar(app: &mut FilmcraftApp, seq: ItemId) -> Vec<RenderSpan> {
 
 /// Draw the Timeline over `rect` and apply what the user did. With no (or a damaged) active
 /// sequence it shows the empty state.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut OpenEditorApp, ui: &mut egui::Ui, rect: Rect) {
     let ctx = ui.ctx().clone();
     clips::pump(app, &ctx);
     drops::pump_probes(app, &ctx);
@@ -271,7 +271,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let render_bar = render_bar(app, seq_id);
     let storage = model::Storage::new(app, seq);
     let (output, (view, v_scroll, a_scroll)) = {
-        let shared: &FilmcraftApp = app;
+        let shared: &OpenEditorApp = app;
         let mut model = model::SequenceModel::new(shared, seq, &storage);
         let tv = &shared.ui.timeline;
         let prefs = &shared.session.prefs;

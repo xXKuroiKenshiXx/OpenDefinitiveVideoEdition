@@ -78,7 +78,7 @@ fn an_accent_over_a_theme_keeps_an_app_s_pinned_ghost_ink() {
         Appearance { mode: Mode::Dark, contrast: Contrast::Standard, size: Size::default(), text_size: TextSize::default(), reduced_motion: false };
     let seed = Rgba::rgb(0x12, 0x80, 0x30);
     let pro = builtins().iter().find(|t| t.id.as_str() == "craft.pro").unwrap();
-    let app = pro.apps.keys().find(|app| app.as_str() == "filmcraft").unwrap();
+    let app = pro.apps.keys().find(|app| app.as_str() == "openeditor").unwrap();
     let (before, after) = (resolve(pro, appearance, Some(app)).tokens, resolve(&pro.with_accent(seed), appearance, Some(app)).tokens);
     assert_ne!(after.color(ColorToken::OverlayLine), before.color(ColorToken::OverlayLine), "the accent moved the line");
     assert_eq!(after.color(ColorToken::OverlayGhost), before.color(ColorToken::OverlayGhost), "the app's pin stays");
@@ -94,7 +94,7 @@ fn an_accent_over_a_theme_keeps_an_app_s_pinned_caret_ink() {
         Appearance { mode: Mode::Dark, contrast: Contrast::Standard, size: Size::default(), text_size: TextSize::default(), reduced_motion: false };
     let seed = Rgba::rgb(0x12, 0x80, 0x30);
     let pro = builtins().iter().find(|t| t.id.as_str() == "craft.pro").unwrap();
-    let app = pro.apps.keys().find(|app| app.as_str() == "filmcraft").unwrap();
+    let app = pro.apps.keys().find(|app| app.as_str() == "openeditor").unwrap();
     let (before, after) = (resolve(pro, appearance, Some(app)).tokens, resolve(&pro.with_accent(seed), appearance, Some(app)).tokens);
     assert_ne!(after.color(ColorToken::OverlayStroke), before.color(ColorToken::OverlayStroke), "the accent moved the overlay stroke");
     assert_eq!(after.color(ColorToken::OverlayCaret), before.color(ColorToken::OverlayCaret), "the app's pin stays");
@@ -179,7 +179,7 @@ fn vectorcraft_classic_text_selection_stands_out_from_the_field() {
 #[test]
 fn filmcraft_studio_dark_info_tone_follows_its_blue_accent() {
     let theme = builtins().iter().find(|theme| theme.id.as_str() == "craft.studio").unwrap();
-    let app = theme.apps.keys().find(|app| app.as_str() == "filmcraft").unwrap();
+    let app = theme.apps.keys().find(|app| app.as_str() == "openeditor").unwrap();
     let appearance =
         Appearance { mode: Mode::Dark, contrast: Contrast::Standard, size: Size::default(), text_size: TextSize::default(), reduced_motion: false };
     let (own, plain) = (resolve(theme, appearance, Some(app)).tokens, resolve(theme, appearance, None).tokens);
@@ -200,7 +200,7 @@ fn filmcraft_studio_dark_info_tone_follows_its_blue_accent() {
 #[test]
 fn filmcraft_studio_dark_stripe_is_a_solid_band_between_its_surfaces_and_its_hover() {
     let theme = builtins().iter().find(|theme| theme.id.as_str() == "craft.studio").unwrap();
-    let app = theme.apps.keys().find(|app| app.as_str() == "filmcraft").unwrap();
+    let app = theme.apps.keys().find(|app| app.as_str() == "openeditor").unwrap();
     let appearance =
         Appearance { mode: Mode::Dark, contrast: Contrast::Standard, size: Size::default(), text_size: TextSize::default(), reduced_motion: false };
     let own = resolve(theme, appearance, Some(app)).tokens;
@@ -224,7 +224,7 @@ fn filmcraft_studio_dark_stripe_is_a_solid_band_between_its_surfaces_and_its_hov
 fn filmcraft_blocks_leave_its_plain_sliders_a_round_knob() {
     for id in ["craft.pro", "craft.studio"] {
         let theme = builtins().iter().find(|theme| theme.id.as_str() == id).unwrap();
-        let app = theme.apps.keys().find(|app| app.as_str() == "filmcraft").unwrap();
+        let app = theme.apps.keys().find(|app| app.as_str() == "openeditor").unwrap();
         for mode in [Mode::Light, Mode::Dark] {
             let appearance =
                 Appearance { mode, contrast: Contrast::Standard, size: Size::default(), text_size: TextSize::default(), reduced_motion: false };

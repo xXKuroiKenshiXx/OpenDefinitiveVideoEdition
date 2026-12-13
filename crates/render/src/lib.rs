@@ -38,11 +38,11 @@ pub mod vfx;
 
 use std::sync::Arc;
 
-use filmcraft_frame::{PixelData, VideoFrame, pool};
-use filmcraft_geom::{Affine, Vec2};
-use filmcraft_media::{FrameRequest, SharedSource};
-use filmcraft_project::{ItemId, ItemKind, ParamValue, Project, Sequence, TrackItem};
-use filmcraft_time::{Tick, TimeDisplay, format_time};
+use openeditor_frame::{PixelData, VideoFrame, pool};
+use openeditor_geom::{Affine, Vec2};
+use openeditor_media::{FrameRequest, SharedSource};
+use openeditor_project::{ItemId, ItemKind, ParamValue, Project, Sequence, TrackItem};
+use openeditor_time::{Tick, TimeDisplay, format_time};
 
 pub use blend::Blend;
 pub use image::Image;
@@ -111,12 +111,12 @@ pub fn render_sequence_rgba8(project: &Project, seq_id: ItemId, t: Tick, opts: R
 /// decode can leave an empty or partial canvas. Do not allocate a full-size
 /// float image or convert that canvas into pixels the worker would discard.
 pub fn try_monitor_rgba8(project: &Project, seq_id: ItemId, t: Tick, opts: RenderOptions, sources: &dyn SourceProvider) -> Option<(usize, usize, Vec<u8>)> {
-    if filmcraft_media::cancel::cancelled() {
+    if openeditor_media::cancel::cancelled() {
         return None;
     }
     let Some(seq) = project.sequence(seq_id) else { return Some((1, 1, Image::new(1, 1).over_black_with_alpha_rgba8())) };
     let canvas = seq_canvas(project, seq, t, opts, sources, None);
-    (!filmcraft_media::cancel::cancelled()).then(|| monitor_bytes(canvas))
+    (!openeditor_media::cancel::cancelled()).then(|| monitor_bytes(canvas))
 }
 
 fn monitor_bytes(canvas: Canvas) -> (usize, usize, Vec<u8>) {
@@ -253,7 +253,7 @@ fn seq_canvas(project: &Project, seq: &Sequence, t: Tick, opts: RenderOptions, s
     let tc = format_time(t, seq.settings.frame_rate, seq.settings.drop_frame, TimeDisplay::Timecode, seq.settings.sample_rate as i64);
     for (ti, track) in seq.video_tracks.iter().enumerate() {
         // A cancelled frame job (playback moved on) stops here; its result is discarded.
-        if filmcraft_media::cancel::cancelled() {
+        if openeditor_media::cancel::cancelled() {
             return canvas;
         }
         if only.is_some_and(|o| o != ti) || (!track.enabled && only.is_none()) {
@@ -450,7 +450,7 @@ pub(crate) struct AdjustEnv<'a> {
 }
 
 impl crate::vfx::FxEnv for AdjustEnv<'_> {
-    fn frame(&self, _dt: f64, _upto: &filmcraft_project::EffectInstance) -> Option<Image> {
+    fn frame(&self, _dt: f64, _upto: &openeditor_project::EffectInstance) -> Option<Image> {
         None // the layer's picture is the composite it is drawn onto; nothing else to sample
     }
     fn source_frame(&self, _dt: f64, _scale: f32) -> Option<Image> {
@@ -477,10 +477,10 @@ impl crate::vfx::FxEnv for AdjustEnv<'_> {
     fn media_timecode(&self) -> String {
         self.tc.to_string() // its "media" is the timeline picture: sequence time
     }
-    fn media_time(&self, display: filmcraft_time::TimeDisplay) -> Option<String> {
+    fn media_time(&self, display: openeditor_time::TimeDisplay) -> Option<String> {
         self.sequence_time(display) // same rule as media_timecode, in the asked-for format
     }
-    fn sequence_time(&self, display: filmcraft_time::TimeDisplay) -> Option<String> {
+    fn sequence_time(&self, display: openeditor_time::TimeDisplay) -> Option<String> {
         let s = &self.seq.settings;
         Some(format_time(self.t, s.frame_rate, s.drop_frame, display, s.sample_rate as i64))
     }
@@ -491,7 +491,7 @@ impl crate::vfx::FxEnv for AdjustEnv<'_> {
         self.project
             .items
             .values()
-            .find(|p| matches!(&p.kind, filmcraft_project::ItemKind::Sequence(s) if std::ptr::eq(&**s, self.seq)))
+            .find(|p| matches!(&p.kind, openeditor_project::ItemKind::Sequence(s) if std::ptr::eq(&**s, self.seq)))
             .map(|p| p.name.clone())
             .unwrap_or_default()
     }
@@ -527,11 +527,11 @@ fn covers_output(fw: usize, fh: usize, m: &Affine, w: usize, h: usize) -> bool {
 }
 
 /// Rendered captions of the visible caption tracks at `t` for a `w`×`h` output.
-pub fn caption_overlays(seq: &Sequence, t: Tick, w: usize, h: usize) -> Vec<filmcraft_captions::burn::Overlay> {
+pub fn caption_overlays(seq: &Sequence, t: Tick, w: usize, h: usize) -> Vec<openeditor_captions::burn::Overlay> {
     if seq.caption_tracks.is_empty() {
         return Vec::new();
     }
-    filmcraft_captions::burn::sequence_overlays(seq, t, w, h)
+    openeditor_captions::burn::sequence_overlays(seq, t, w, h)
 }
 
 fn with_opacity(mut img: Image, op: f32) -> Image {
@@ -575,9 +575,9 @@ pub fn source_par(project: &Project, item: ItemId) -> Option<(u32, u32)> {
 /// sequence is narrowed to its display width. Scale to Frame Size fits the display size too.
 pub fn motion_matrix(seq: &Sequence, item: &TrackItem, src: (u32, u32), src_par: Option<(u32, u32)>, mt: Tick) -> Affine {
     let (sw, sh) = (seq.settings.width as f64, seq.settings.height as f64);
-    let seq_par = filmcraft_project::sane_par(seq.settings.par);
-    let src_par = src_par.map_or(seq_par, filmcraft_project::sane_par);
-    let (p, q) = (filmcraft_project::par_ratio(src_par), filmcraft_project::par_ratio(seq_par));
+    let seq_par = openeditor_project::sane_par(seq.settings.par);
+    let src_par = src_par.map_or(seq_par, openeditor_project::sane_par);
+    let (p, q) = (openeditor_project::par_ratio(src_par), openeditor_project::par_ratio(seq_par));
     let mut pos = Vec2::new(sw / 2.0, sh / 2.0);
     let mut anchor = Vec2::new(src.0 as f64 / 2.0, src.1 as f64 / 2.0);
     let mut scale = Vec2::new(1.0, 1.0);
@@ -760,8 +760,8 @@ pub(crate) fn item_layer_ex(
     let mut grown: Option<(Affine, usize, usize)> = None;
     if opts.effects {
         let mut env = vfx::ItemEnv { project, seq, item, t, opts, sources, want, layer_size: (layer.w, layer.h), layer_to_output: m, tc, sphere: None };
-        for e in item.effects.iter().filter(|e| e.def().is_some_and(|d| !d.intrinsic) && !filmcraft_project::graphic::is_layer(e)) {
-            if filmcraft_media::cancel::cancelled() {
+        for e in item.effects.iter().filter(|e| e.def().is_some_and(|d| !d.intrinsic) && !openeditor_project::graphic::is_layer(e)) {
+            if openeditor_media::cancel::cancelled() {
                 return None;
             }
             // Sphere Reframe's Resolution window is measured in SEQUENCE pixels and can reach past
@@ -849,7 +849,7 @@ fn media_frame(item: &TrackItem, t: Tick, sources: &dyn SourceProvider, want: f3
 /// request to the nearest unit of a coarse timescale (MP4) land on the next frame from there,
 /// showing one frame past the clip's source range and never its In (#318). Snapped down to the
 /// start of the `media_rate` frame that contains it, every reader shows that frame.
-pub(crate) fn video_source_time(item: &TrackItem, t: Tick, media_rate: filmcraft_time::FrameRate) -> Tick {
+pub(crate) fn video_source_time(item: &TrackItem, t: Tick, media_rate: openeditor_time::FrameRate) -> Tick {
     let ft = item.source_time_at(t);
     if !item.reverse || item.frame_hold.is_some() || media_rate.frame_duration().0 <= 0 {
         return ft;
@@ -874,7 +874,7 @@ fn media_image(project: &Project, seq: &Sequence, item: &TrackItem, t: Tick, mf:
         Some((next_time, wgt)) => match src.video_frame(FrameRequest { time: next_time, scale: want }) {
             Ok(f2) if f2.width == frame.width && f2.height == frame.height => {
                 let b = colorman::decode(project, item.item, &f2, n, &seq.settings.color);
-                if item.time_interpolation == filmcraft_project::TimeInterpolation::OpticalFlow { flow::interpolate(&img, &b, wgt) } else { img.lerp(&b, wgt) }
+                if item.time_interpolation == openeditor_project::TimeInterpolation::OpticalFlow { flow::interpolate(&img, &b, wgt) } else { img.lerp(&b, wgt) }
             }
             _ => img,
         },
@@ -936,7 +936,7 @@ pub(crate) fn base_layer(
 pub fn render_clip(
     project: &Project,
     seq_id: ItemId,
-    clip: filmcraft_project::ClipId,
+    clip: openeditor_project::ClipId,
     t: Tick,
     opts: RenderOptions,
     sources: &dyn SourceProvider,
@@ -953,8 +953,8 @@ pub fn render_clip(
 /// plays at 100 % at the sequence's rate, is frame-held, or uses Frame Sampling), or when the later
 /// frame lies past the clip's source out. Frame Blending cross-fades the two frames; Optical Flow
 /// synthesises the in-between frame from their motion ([`flow`]).
-pub fn interpolation_blend(item: &TrackItem, t: Tick, src_rate: filmcraft_time::FrameRate, seq_rate: filmcraft_time::FrameRate) -> Option<(Tick, f32)> {
-    if item.time_interpolation == filmcraft_project::TimeInterpolation::FrameSampling || item.frame_hold.is_some() {
+pub fn interpolation_blend(item: &TrackItem, t: Tick, src_rate: openeditor_time::FrameRate, seq_rate: openeditor_time::FrameRate) -> Option<(Tick, f32)> {
+    if item.time_interpolation == openeditor_project::TimeInterpolation::FrameSampling || item.frame_hold.is_some() {
         return None;
     }
     if (item.speed.abs() - 1.0).abs() < 1e-9 && src_rate.frame_duration() == seq_rate.frame_duration() {
@@ -984,8 +984,8 @@ pub fn interpolation_blend(item: &TrackItem, t: Tick, src_rate: filmcraft_time::
 
 /// [`interpolation_blend`] for a clip showing `src`. A still image has one picture (it reports
 /// 29.97 fps whatever the sequence), so it never needs an in-between frame.
-pub(crate) fn media_interpolation(item: &TrackItem, t: Tick, src: &SharedSource, seq_rate: filmcraft_time::FrameRate) -> Option<(Tick, f32)> {
-    if src.info().kind == filmcraft_media::MediaKind::Still {
+pub(crate) fn media_interpolation(item: &TrackItem, t: Tick, src: &SharedSource, seq_rate: openeditor_time::FrameRate) -> Option<(Tick, f32)> {
+    if src.info().kind == openeditor_media::MediaKind::Still {
         return None;
     }
     interpolation_blend(item, t, src.info().frame_rate(), seq_rate)
@@ -1011,7 +1011,7 @@ pub fn render_item(project: &Project, item: ItemId, t: Tick, scale: f32, sources
             let full_w = src.info().video.as_ref().map_or(f.width, |v| v.width) as f32;
             let n = decimation(f.width as f32, full_w * scale);
             // the Source monitor shows media as SDR Rec. 709 (log/HDR tone mapped per its colour space)
-            Some(colorman::decode(project, item, &f, n, &filmcraft_color::ColorPipeline::REC709))
+            Some(colorman::decode(project, item, &f, n, &openeditor_color::ColorPipeline::REC709))
         }
     }
 }
@@ -1026,7 +1026,7 @@ impl SourceProvider for SourceMap {
     }
 }
 
-pub fn arc_source(s: impl filmcraft_media::MediaSource + 'static) -> SharedSource {
+pub fn arc_source(s: impl openeditor_media::MediaSource + 'static) -> SharedSource {
     Arc::new(s)
 }
 
@@ -1067,13 +1067,13 @@ mod monitor_tests {
     #[test]
     fn cancelled_monitor_frames_have_no_bytes_and_retries_match_the_reference() {
         let mut project = Project::new("Monitor");
-        let settings = filmcraft_project::SequenceSettings { width: 64, height: 36, ..Default::default() };
+        let settings = openeditor_project::SequenceSettings { width: 64, height: 36, ..Default::default() };
         let seq = project.new_sequence("Test", settings, 1, 1, None);
         let sources = SourceMap::default();
         let opts = RenderOptions::default();
         let expected = render_sequence_rgba8(&project, seq, Tick::ZERO, opts, &sources);
         let cancel = Arc::new(AtomicBool::new(true));
-        let render = || filmcraft_media::cancel::with_cancel(&cancel, || try_monitor_rgba8(&project, seq, Tick::ZERO, opts, &sources));
+        let render = || openeditor_media::cancel::with_cancel(&cancel, || try_monitor_rgba8(&project, seq, Tick::ZERO, opts, &sources));
         assert!(render().is_none());
         cancel.store(false, Ordering::Relaxed);
         assert_eq!(render(), Some(expected));

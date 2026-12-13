@@ -2,7 +2,7 @@
 //! proprietary metadata trailer, and the LRV low-resolution proxies the camera writes
 //! beside them.
 //!
-//! The MP4 part is opened by [`Mp4Source`]; [`filmcraft_insta360`] reads the trailer at
+//! The MP4 part is opened by [`Mp4Source`]; [`openeditor_insta360`] reads the trailer at
 //! end-of-file, which carries the camera model and the factory lens calibration. A file
 //! whose trailer parses and whose two video tracks are the same size plays as a single
 //! dual-fisheye picture: the two lens circles side by side (the layout the calibration
@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 
-use filmcraft_media::{MediaError, SharedSource};
+use openeditor_media::{MediaError, SharedSource};
 
 #[cfg(test)]
 use crate::dual_fisheye::{BakeKey, hstack, stitch_pair};
@@ -31,11 +31,11 @@ use crate::stitch::Stitch;
 use crate::stitch::{self, FisheyeLens, FisheyeProjection};
 use crate::{CodecError, Src};
 #[cfg(test)]
-use filmcraft_frame::{Chroma, PixelData, VideoFrame};
+use openeditor_frame::{Chroma, PixelData, VideoFrame};
 #[cfg(test)]
-use filmcraft_media::FrameRequest;
+use openeditor_media::FrameRequest;
 #[cfg(test)]
-use filmcraft_time::Tick;
+use openeditor_time::Tick;
 #[cfg(test)]
 use std::sync::Mutex;
 
@@ -49,7 +49,7 @@ pub type LrvSource = CirclePairFisheye;
 /// projection, posed by its yaw and pitch (the firmware de-rolls the image, so `roll`
 /// describes the sensor mount, not the picture), plus a half turn for the rear lens
 /// (`index` 1, facing −Z).
-fn fisheye(l: &filmcraft_insta360::Lens, index: usize) -> FisheyeLens {
+fn fisheye(l: &openeditor_insta360::Lens, index: usize) -> FisheyeLens {
     let r = stitch::rot_yx(l.yaw.to_radians(), l.pitch.to_radians());
     FisheyeLens {
         fx: l.fx,
@@ -63,12 +63,12 @@ fn fisheye(l: &filmcraft_insta360::Lens, index: usize) -> FisheyeLens {
 }
 
 /// Both trailer lenses (front first, scaled to the circle) as the stitch takes them.
-fn fisheye_pair(l: [filmcraft_insta360::Lens; 2]) -> [FisheyeLens; 2] {
+fn fisheye_pair(l: [openeditor_insta360::Lens; 2]) -> [FisheyeLens; 2] {
     [fisheye(&l[0], 0), fisheye(&l[1], 1)]
 }
 
 /// The trailer's lenses for a `circle`-pixel circle, if it carries a usable calibration.
-fn lenses_for(meta: Option<&filmcraft_insta360::Meta>, circle: u32) -> Option<[FisheyeLens; 2]> {
+fn lenses_for(meta: Option<&openeditor_insta360::Meta>, circle: u32) -> Option<[FisheyeLens; 2]> {
     let [l0, l1] = meta?.lenses?;
     Some(fisheye_pair([l0.scale_to_circle(0, circle)?, l1.scale_to_circle(1, circle)?]))
 }
@@ -76,9 +76,9 @@ fn lenses_for(meta: Option<&filmcraft_insta360::Meta>, circle: u32) -> Option<[F
 /// Open an INSV: its two video tracks, stitched to equirectangular with the trailer's
 /// calibration (or side by side without one). Unsupported when the file is not the
 /// dual-track layout, so the plain MP4 opener can take it.
-pub fn open_insv(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<InsvSource> {
+pub fn open_insv(name: &str, reader: openeditor_media::SharedReader) -> crate::Result<InsvSource> {
     let mp4 = Mp4Source::open_reader(name, reader.clone())?;
-    let meta = filmcraft_insta360::parse(&Src(reader)).map_err(|e| CodecError::Container(e.to_string()))?;
+    let meta = openeditor_insta360::parse(&Src(reader)).map_err(|e| CodecError::Container(e.to_string()))?;
     let container = match meta.as_ref().and_then(|m| m.model.as_deref()) {
         Some(model) => format!("Insta360 INSV ({model})"),
         None => "Insta360 INSV".into(),
@@ -92,9 +92,9 @@ pub fn open_insv(name: &str, reader: filmcraft_media::SharedReader) -> crate::Re
 /// lenses' decoded tracks on X4 and X4 Air footage — with the same trailer and calibration.
 /// Without the trailer's calibration there is no projection to stitch by and the file is
 /// left to the MP4 opener (Unsupported).
-pub fn open_lrv(name: &str, reader: filmcraft_media::SharedReader) -> crate::Result<LrvSource> {
+pub fn open_lrv(name: &str, reader: openeditor_media::SharedReader) -> crate::Result<LrvSource> {
     let mp4 = Mp4Source::open_reader(name, reader.clone())?;
-    let meta = filmcraft_insta360::parse(&Src(reader)).map_err(|e| CodecError::Container(e.to_string()))?;
+    let meta = openeditor_insta360::parse(&Src(reader)).map_err(|e| CodecError::Container(e.to_string()))?;
     let container = match meta.as_ref().and_then(|m| m.model.as_deref()) {
         Some(model) => format!("Insta360 LRV ({model})"),
         None => "Insta360 LRV".into(),
@@ -115,7 +115,7 @@ fn is_lrv_name(name: &str) -> bool {
 
 /// Whether the last bytes of a file carry the INSV trailer signature.
 fn has_trailer(tail: &[u8]) -> bool {
-    tail.len() >= 72 && tail.get(tail.len() - 32..) == Some(filmcraft_insta360::SIGNATURE_BYTES)
+    tail.len() >= 72 && tail.get(tail.len() - 32..) == Some(openeditor_insta360::SIGNATURE_BYTES)
 }
 
 pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, MediaError>> {
@@ -125,7 +125,7 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     if !has_trailer(&bytes[bytes.len() - 72..]) {
         return None;
     }
-    let r: filmcraft_media::SharedReader = Arc::new(filmcraft_media::reader::MemReader(bytes));
+    let r: openeditor_media::SharedReader = Arc::new(openeditor_media::reader::MemReader(bytes));
     match open_insv(name, r) {
         Ok(s) => Some(Ok(Arc::new(s) as SharedSource)),
         // not the dual-fisheye layout after all: let the MP4 opener take it
@@ -134,7 +134,7 @@ pub fn opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, Media
     }
 }
 
-pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+pub fn reader_opener(name: &str, head: &[u8], reader: &openeditor_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !is_insv_name(name) || !crate::mp4::sniff(head) || reader.len() < 72 {
         return None;
     }
@@ -143,7 +143,7 @@ pub fn reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedRe
         // the file is still being fetched: say so (the pending flag is set) so the
         // dispatcher shows a slate and retries, rather than passing the file to the
         // plain MP4 opener, whose Ok it would cache unstitched
-        return filmcraft_media::pending::is_set().then_some(Err(MediaError::Io(e.to_string())));
+        return openeditor_media::pending::is_set().then_some(Err(MediaError::Io(e.to_string())));
     }
     if !has_trailer(&tail) {
         return None;
@@ -162,7 +162,7 @@ pub fn lrv_opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, M
     if !has_trailer(&bytes[bytes.len() - 72..]) {
         return None;
     }
-    let r: filmcraft_media::SharedReader = Arc::new(filmcraft_media::reader::MemReader(bytes));
+    let r: openeditor_media::SharedReader = Arc::new(openeditor_media::reader::MemReader(bytes));
     match open_lrv(name, r) {
         Ok(s) => Some(Ok(Arc::new(s) as SharedSource)),
         // not the circle-pair layout after all: let the MP4 opener take it
@@ -171,14 +171,14 @@ pub fn lrv_opener(name: &str, bytes: Arc<[u8]>) -> Option<Result<SharedSource, M
     }
 }
 
-pub fn lrv_reader_opener(name: &str, head: &[u8], reader: &filmcraft_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
+pub fn lrv_reader_opener(name: &str, head: &[u8], reader: &openeditor_media::SharedReader) -> Option<Result<SharedSource, MediaError>> {
     if !is_lrv_name(name) || !crate::mp4::sniff(head) || reader.len() < 72 {
         return None;
     }
     let mut tail = [0u8; 72];
     if let Err(e) = reader.read_at(reader.len() - 72, &mut tail) {
         // as in `reader_opener`: a still-fetching file must come back, not be cached as one
-        return filmcraft_media::pending::is_set().then_some(Err(MediaError::Io(e.to_string())));
+        return openeditor_media::pending::is_set().then_some(Err(MediaError::Io(e.to_string())));
     }
     if !has_trailer(&tail) {
         return None;
@@ -278,7 +278,7 @@ pub fn synthetic_insv(first_part: Option<&str>, frames: u32, flip: bool) -> Resu
 /// right, or swapped with `flip`.
 #[doc(hidden)]
 pub fn synthetic_insv_circles(first_part: Option<&str>, frames: u32, flip: bool, w: u32, h: u32) -> Result<Vec<u8>, String> {
-    use filmcraft_isobmff::{Brand, FourCc, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
+    use openeditor_isobmff::{Brand, FourCc, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
 
     let (a, b) = (circle_frame(w, h, !flip)?, circle_frame(w, h, flip)?);
     let mut mux = Mp4Writer::new(std::io::Cursor::new(Vec::new()), WriterOptions::new(Brand::Mp4)).map_err(|e| e.to_string())?;
@@ -307,7 +307,7 @@ pub fn synthetic_insv_circles(first_part: Option<&str>, frames: u32, flip: bool,
 /// while still checking they show the same layout.
 #[doc(hidden)]
 pub fn synthetic_lrv(first_part: Option<&str>, frames: u32, flip: bool) -> Result<Vec<u8>, String> {
-    use filmcraft_isobmff::{Brand, FourCc, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
+    use openeditor_isobmff::{Brand, FourCc, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
 
     let c = 64u32;
     let (rear, front) = (lrv_circle(c, flip)?, lrv_circle(c, !flip)?);
@@ -373,7 +373,7 @@ fn append_trailer(bytes: &mut Vec<u8>, first_part: Option<&str>) {
     let mut head = vec![0u8; 72];
     head[32..36].copy_from_slice(&((bytes.len() - meta_start as usize + 72) as i32).to_le_bytes());
     head[36..40].copy_from_slice(&3i32.to_le_bytes());
-    head[40..72].copy_from_slice(filmcraft_insta360::SIGNATURE_BYTES);
+    head[40..72].copy_from_slice(openeditor_insta360::SIGNATURE_BYTES);
     bytes.extend_from_slice(&head);
 }
 
@@ -400,7 +400,7 @@ fn varint_bytes(mut v: u64) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use filmcraft_frame::Chroma;
+    use openeditor_frame::Chroma;
 
     #[test]
     fn name_gate_is_case_insensitive() {
@@ -414,7 +414,7 @@ mod tests {
     fn trailer_gate_checks_the_signature() {
         let mut tail = [0u8; 72];
         assert!(!has_trailer(&tail));
-        tail[40..72].copy_from_slice(filmcraft_insta360::SIGNATURE_BYTES);
+        tail[40..72].copy_from_slice(openeditor_insta360::SIGNATURE_BYTES);
         assert!(has_trailer(&tail));
     }
 
@@ -425,7 +425,7 @@ mod tests {
             width: 4,
             height: 2,
             data: PixelData::Yuv8 { planes: [Arc::new(vec![v; 8]), Arc::new(vec![128; 2]), Arc::new(vec![128; 2])], chroma: Chroma::C420, alpha: None },
-            color: filmcraft_color::ColorInfo::REC709,
+            color: openeditor_color::ColorInfo::REC709,
             par: (1, 1),
             pts: Tick::ZERO,
         };
@@ -452,7 +452,7 @@ mod tests {
                 chroma: Chroma::C420,
                 alpha: None,
             },
-            color: filmcraft_color::ColorInfo::REC709,
+            color: openeditor_color::ColorInfo::REC709,
             par: (1, 1),
             pts: Tick::ZERO,
         };
@@ -476,7 +476,7 @@ mod tests {
                 chroma: Chroma::C420,
                 alpha: None,
             },
-            color: filmcraft_color::ColorInfo::REC709,
+            color: openeditor_color::ColorInfo::REC709,
             par: (1, 1),
             pts: Tick::ZERO,
         };
@@ -578,7 +578,7 @@ mod tests {
     /// One LRV frame with the front (right) circle carrying a bright centre patch and
     /// the rear (left) circle plain, for the orientation test.
     fn synthetic_lrv_front_bright(_bright: bool) -> Result<Vec<u8>, String> {
-        use filmcraft_isobmff::{Brand, FourCc, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
+        use openeditor_isobmff::{Brand, FourCc, Mp4Writer, SampleEntry, TrackConfig, WriteSample, WriterOptions};
 
         let c = 64u32;
         let mut fr = craft_video::prores::Frame::new(c * 2, c, craft_video::prores::ChromaFormat::Yuv422, 10, false).map_err(|e| e.to_string())?;
@@ -604,7 +604,7 @@ mod tests {
     #[test]
     fn synthetic_insv_can_name_its_first_part() {
         struct S(Vec<u8>);
-        impl filmcraft_insta360::ByteSource for S {
+        impl openeditor_insta360::ByteSource for S {
             fn len(&self) -> u64 {
                 self.0.len() as u64
             }
@@ -615,7 +615,7 @@ mod tests {
             }
         }
         let bytes = synthetic_insv(Some("/DCIM/Camera01/VID_20261010_205908_00_054.insv"), 1, false).expect("build");
-        let meta = filmcraft_insta360::parse(&S(bytes)).expect("parse").expect("trailer");
+        let meta = openeditor_insta360::parse(&S(bytes)).expect("parse").expect("trailer");
         assert_eq!(meta.first_part.as_deref(), Some("/DCIM/Camera01/VID_20261010_205908_00_054.insv"));
     }
 }
@@ -641,12 +641,12 @@ fn shared_bakes_keep_seam_history_per_source() {
             width: c as u32,
             height: c as u32,
             data: PixelData::Yuv8 { planes: [Arc::new(y), Arc::new(vec![128; c * c / 4]), Arc::new(vec![128; c * c / 4])], chroma: Chroma::C420, alpha: None },
-            color: filmcraft_color::ColorInfo::REC709,
+            color: openeditor_color::ColorInfo::REC709,
             par: (1, 1),
-            pts: filmcraft_time::Tick::ZERO,
+            pts: openeditor_time::Tick::ZERO,
         }
     };
-    let lens = |yaw: f64| filmcraft_insta360::Lens {
+    let lens = |yaw: f64| openeditor_insta360::Lens {
         xi: 1.94817,
         fx: c as f64 * 0.77,
         fy: c as f64 * 0.77,
@@ -699,24 +699,24 @@ fn reader_opener_reports_a_trailer_still_fetching() {
     use std::sync::atomic::{AtomicBool, Ordering};
     let bytes: Arc<[u8]> = synthetic_insv(None, 2, false).expect("build").into();
     struct HeadOnly(Arc<[u8]>, AtomicBool);
-    impl filmcraft_media::reader::ByteReader for HeadOnly {
+    impl openeditor_media::reader::ByteReader for HeadOnly {
         fn len(&self) -> u64 {
             self.0.len() as u64
         }
         fn read_at(&self, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
             if !self.1.load(Ordering::Relaxed) {
                 self.1.store(true, Ordering::Relaxed);
-                return Err(filmcraft_media::pending::would_block());
+                return Err(openeditor_media::pending::would_block());
             }
             buf.copy_from_slice(&self.0[offset as usize..offset as usize + buf.len()]);
             Ok(())
         }
     }
-    let reader: filmcraft_media::SharedReader = Arc::new(HeadOnly(bytes.clone(), AtomicBool::new(false)));
-    filmcraft_media::pending::take();
+    let reader: openeditor_media::SharedReader = Arc::new(HeadOnly(bytes.clone(), AtomicBool::new(false)));
+    openeditor_media::pending::take();
     let r = reader_opener("VID_20261010_205908_00_054.insv", &bytes[..32], &reader);
-    assert!(matches!(r, Some(Err(filmcraft_media::MediaError::Io(_)))), "still fetching: an error, not a pass");
-    assert!(filmcraft_media::pending::take(), "the opener reports the deferred read");
+    assert!(matches!(r, Some(Err(openeditor_media::MediaError::Io(_)))), "still fetching: an error, not a pass");
+    assert!(openeditor_media::pending::take(), "the opener reports the deferred read");
     // the bytes arrived: the same reader now opens as stitched equirect
     let r2 = reader_opener("VID_20261010_205908_00_054.insv", &bytes[..32], &reader).expect("opens once fetched");
     assert!(r2.is_ok(), "{:?}", r2.err().map(|e| e.to_string()));
@@ -727,7 +727,7 @@ fn reader_opener_reports_a_trailer_still_fetching() {
 /// second ~240 MB set of tables, whatever the cache capacity allows.
 #[test]
 fn spanned_parts_share_one_bake() {
-    let mut lens = filmcraft_insta360::Lens {
+    let mut lens = openeditor_insta360::Lens {
         xi: 1.4,
         fx: 32.0,
         fy: 32.0,
@@ -765,9 +765,9 @@ fn spanned_parts_share_one_bake() {
                 chroma: Chroma::C420,
                 alpha: None,
             },
-            color: filmcraft_color::ColorInfo::REC709,
+            color: openeditor_color::ColorInfo::REC709,
             par: (1, 1),
-            pts: filmcraft_time::Tick::ZERO,
+            pts: openeditor_time::Tick::ZERO,
         }
     };
     let (l, r) = (frame(true), frame(false));

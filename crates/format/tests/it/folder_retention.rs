@@ -1,10 +1,10 @@
 //! Cleaning up a folder's earlier versions.
 use super::folder_session::{Feature, opened, trim, without};
-use filmcraft_format::project_folder::{
+use openeditor_format::project_folder::{
     Departure, DepartureCut, FolderSnapshot, ROOT, RetentionPolicy, TransferSave, clean_up, history, keep_version, rescue, retention_policy,
     set_retention_policy,
 };
-use filmcraft_project::{BinEntry, ItemId, Project};
+use openeditor_project::{BinEntry, ItemId, Project};
 use std::{fs, io, path::Path, thread};
 
 fn limit(folder: &Path, max_bin_backups: u32, versions_per_bin: u32) {
@@ -26,7 +26,7 @@ fn versions(folder: &Path) -> Vec<String> {
 fn rescued(f: &Feature, revision: &str, sequence: ItemId) -> io::Result<i64> {
     let out = f.folder.with_file_name("rescued.fcproj");
     rescue(&f.folder, revision, sequence.0, &out)?;
-    let project = filmcraft_format::decode(&fs::read(&out)?).unwrap().project;
+    let project = openeditor_format::decode(&fs::read(&out)?).unwrap().project;
     fs::remove_file(out)?;
     Ok(project.sequence(sequence).unwrap().start_timecode)
 }
@@ -342,7 +342,7 @@ fn versions_from_before_the_limits_go_after_newer_ones() {
     let mut manifest: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     assert!(manifest["revision"].as_object_mut().unwrap().remove("bin_backups").is_some());
     fs::write(&path, serde_json::to_vec(&manifest).unwrap()).unwrap();
-    f.session = filmcraft_format::project_folder::FolderSnapshot::open(&path).unwrap().0;
+    f.session = openeditor_format::project_folder::FolderSnapshot::open(&path).unwrap().0;
     for frame in 3..=5 {
         f.save_trim(f.cut, frame);
     }

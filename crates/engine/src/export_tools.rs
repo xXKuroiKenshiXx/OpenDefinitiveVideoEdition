@@ -1,9 +1,9 @@
 //! Export mode for every client: export presets (built-in + the user's), building
 //! [`ExportSettings`] from a preset plus overrides, the export queue and Quick Export.
 //!
-//! - **Presets.** Built-ins come from [`filmcraft_export::presets`]; user presets and favourites
+//! - **Presets.** Built-ins come from [`openeditor_export::presets`]; user presets and favourites
 //!   persist in `<data dir>/export-presets.json`
-//!   (`{"format": "filmcraft.export-presets", "version": 1, "presets": […], "favorites": […]}`); the
+//!   (`{"format": "openeditor.export-presets", "version": 1, "presets": […], "favorites": […]}`); the
 //!   same format is used to import / export preset files. A user preset shadows a built-in of the
 //!   same name. Names compare case- and punctuation-insensitively.
 //! - **Settings.** Every export command takes `preset` (a name), `settings` (an
@@ -25,17 +25,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use filmcraft_export::presets::{DEFAULT_PRESET, preset_key};
-use filmcraft_export::{BitrateMode, ExportPreset, ExportSettings, Format, GpuRendering, HardwareEncoding};
-use filmcraft_project::{ItemId, Project};
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use openeditor_export::presets::{DEFAULT_PRESET, preset_key};
+use openeditor_export::{BitrateMode, ExportPreset, ExportSettings, Format, GpuRendering, HardwareEncoding};
+use openeditor_project::{ItemId, Project};
+use openeditor_time::{FrameRate, Tick, TimeRange};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, always, bad, bool_p, f64_p, has_seq, str_p, time_p, u64_p};
 use crate::{EngineError, Event, Result, Session};
 
-pub const FILE_FORMAT: &str = "filmcraft.export-presets";
+pub const FILE_FORMAT: &str = "openeditor.export-presets";
 const LIBRARY_FILE: &str = "export-presets.json";
 
 // ---------------------------------------------------------------------------------------------
@@ -84,20 +84,20 @@ impl ExportPresetLibrary {
     fn persist(&self) -> std::result::Result<(), String> {
         let Some(d) = &self.dir else { return Ok(()) };
         let _ = std::fs::create_dir_all(d);
-        filmcraft_format::atomic_write(&d.join(LIBRARY_FILE), &file_bytes(&self.user, &self.favorites)).map_err(|e| e.to_string())
+        openeditor_format::atomic_write(&d.join(LIBRARY_FILE), &file_bytes(&self.user, &self.favorites)).map_err(|e| e.to_string())
     }
 
     /// Built-in and user presets (user presets shadow built-ins of the same name).
     pub fn all(&self) -> Vec<ExportPreset> {
         let mut v: Vec<ExportPreset> =
-            filmcraft_export::builtin_presets().into_iter().filter(|b| !self.user.iter().any(|u| preset_key(&u.name) == preset_key(&b.name))).collect();
+            openeditor_export::builtin_presets().into_iter().filter(|b| !self.user.iter().any(|u| preset_key(&u.name) == preset_key(&b.name))).collect();
         v.extend(self.user.iter().cloned());
         v
     }
 
     pub fn find(&self, name: &str) -> Option<ExportPreset> {
         let k = preset_key(name);
-        self.user.iter().find(|p| preset_key(&p.name) == k).cloned().or_else(|| filmcraft_export::presets::find_builtin(name))
+        self.user.iter().find(|p| preset_key(&p.name) == k).cloned().or_else(|| openeditor_export::presets::find_builtin(name))
     }
 
     pub fn is_favorite(&self, name: &str) -> bool {
@@ -385,7 +385,7 @@ pub fn range_param(s: &Session, project: &Project, seq: ItemId, v: Option<&Value
 
 /// A marked range of one sequence frame is valid, but easily left behind by accident.
 /// Explicit custom/work-area/entire ranges must not inherit this warning.
-pub fn single_frame_in_out(q: &filmcraft_project::Sequence, range: TimeRange) -> bool {
+pub fn single_frame_in_out(q: &openeditor_project::Sequence, range: TimeRange) -> bool {
     let rate = q.settings.frame_rate;
     (q.mark_in.is_some() || q.mark_out.is_some()) && range.duration > Tick::ZERO && rate.frame_at(range.start) == rate.frame_at(range.end() - Tick(1))
 }
@@ -400,7 +400,7 @@ fn range_with_warnings(s: &Session, project: &Project, seq: ItemId, v: Option<&V
     let mode = match v {
         None | Some(Value::Null) if time_p(s, p, "start").is_some() || time_p(s, p, "end").is_some() => "custom".to_string(),
         None | Some(Value::Null) => {
-            let range = filmcraft_export::export_range(project, seq, &ExportSettings::default()).map_err(|e| bad(cmd, e.to_string()))?;
+            let range = openeditor_export::export_range(project, seq, &ExportSettings::default()).map_err(|e| bad(cmd, e.to_string()))?;
             let warnings = if single_frame_in_out(q, range) { vec![SINGLE_FRAME_WARNING] } else { Vec::new() };
             return Ok((None, warnings));
         }
@@ -410,7 +410,7 @@ fn range_with_warnings(s: &Session, project: &Project, seq: ItemId, v: Option<&V
     };
     let range = match mode.as_str() {
         "entire" | "entiresequence" | "sequence" | "all" => whole,
-        "inout" | "sequenceinout" => filmcraft_export::export_range(project, seq, &ExportSettings::default()).map_err(|e| bad(cmd, e.to_string()))?,
+        "inout" | "sequenceinout" => openeditor_export::export_range(project, seq, &ExportSettings::default()).map_err(|e| bad(cmd, e.to_string()))?,
         "workarea" => q.work_area.ok_or_else(|| bad(cmd, "the sequence has no work area"))?,
         "custom" => {
             let a = time_p(s, p, "start").ok_or_else(|| bad(cmd, "custom range: need start (startTime / startSeconds / startFrame / startTimecode)"))?;
@@ -423,7 +423,7 @@ fn range_with_warnings(s: &Session, project: &Project, seq: ItemId, v: Option<&V
         }
         other => return Err(bad(cmd, format!("range `{other}`: entire | inOut | workArea | custom"))),
     };
-    filmcraft_export::validate_range(range).map_err(|e| bad(cmd, e.to_string()))?;
+    openeditor_export::validate_range(range).map_err(|e| bad(cmd, e.to_string()))?;
     let warnings = if matches!(mode.as_str(), "inout" | "sequenceinout") && single_frame_in_out(q, range) { vec![SINGLE_FRAME_WARNING] } else { Vec::new() };
     Ok((Some(range), warnings))
 }
@@ -510,15 +510,15 @@ fn write_sidecar(s: &Session, project: &Project, seq: ItemId, settings: &ExportS
     let Some(kind) = settings.caption_sidecar.as_deref() else { return Ok(None) };
     let q = project.sequence(seq).ok_or(EngineError::NoSequence)?;
     let Some(track) = q.caption_tracks.first() else { return Ok(None) };
-    let format = filmcraft_captions::Format::from_name(kind).ok_or_else(|| bad("export", format!("caption sidecar `{kind}`: srt | vtt")))?;
-    let range = filmcraft_export::export_range(project, seq, settings).map_err(|e| EngineError::Other(e.to_string()))?;
+    let format = openeditor_captions::Format::from_name(kind).ok_or_else(|| bad("export", format!("caption sidecar `{kind}`: srt | vtt")))?;
+    let range = openeditor_export::export_range(project, seq, settings).map_err(|e| EngineError::Other(e.to_string()))?;
     // SCC and MCC carry the master's time codes: their cues keep their sequence times and count from
     // the sequence's start timecode, as `captions.export` writes them, so a ranged sidecar agrees
     // with it frame for frame and with an MXF export's time code. Other formats count from the
     // first exported frame.
-    let timecoded = matches!(format, filmcraft_captions::Format::Scc | filmcraft_captions::Format::Mcc);
+    let timecoded = matches!(format, openeditor_captions::Format::Scc | openeditor_captions::Format::Mcc);
     let offset = if timecoded { Tick::ZERO } else { range.start };
-    let mut doc = filmcraft_captions::document_from_track(track, offset);
+    let mut doc = openeditor_captions::document_from_track(track, offset);
     if timecoded {
         doc.start_timecode = crate::captions::start_label(q);
     }
@@ -528,13 +528,13 @@ fn write_sidecar(s: &Session, project: &Project, seq: ItemId, settings: &ExportS
         cue.end = cue.end.min(end);
         cue.start < cue.end
     });
-    let opts = filmcraft_captions::write_options(
+    let opts = openeditor_captions::write_options(
         q.settings.drop_frame,
-        Some(filmcraft_captions::FrameRate { num: q.settings.frame_rate.num, den: q.settings.frame_rate.den }),
+        Some(openeditor_captions::FrameRate { num: q.settings.frame_rate.num, den: q.settings.frame_rate.den }),
     );
-    let warnings = filmcraft_captions::charset_warnings(&doc, format, opts);
-    let bytes = filmcraft_captions::write(&doc, format, opts);
-    let ext = if format == filmcraft_captions::Format::WebVtt { "vtt" } else { kind };
+    let warnings = openeditor_captions::charset_warnings(&doc, format, opts);
+    let bytes = openeditor_captions::write(&doc, format, opts);
+    let ext = if format == openeditor_captions::Format::WebVtt { "vtt" } else { kind };
     let path = format!("{}.{ext}", settings.path.rsplit_once('.').map_or(settings.path.as_str(), |x| x.0));
     s.services.write_file(&path, &bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     Ok(Some(json!({"path": path, "format": format.name(), "captions": doc.cues.len(), "warnings": warnings})))
@@ -552,12 +552,12 @@ pub fn spawn_export(
     wait: bool,
 ) -> Result<(u64, Option<Value>)> {
     let format = settings.format;
-    if !filmcraft_export::available(format) {
+    if !openeditor_export::available(format) {
         return Err(EngineError::Other(format!("{} export is not available (no encoder registered)", format.label())));
     }
     if s.services.export_in_memory() {
         let services = s.services.clone();
-        settings.sink = Some(filmcraft_export::OutputSink(Arc::new(move |path: &str, data: Vec<u8>| services.write_file(path, &data))));
+        settings.sink = Some(openeditor_export::OutputSink(Arc::new(move |path: &str, data: Vec<u8>| services.write_file(path, &data))));
     }
     if let Some(dir) = Path::new(&settings.path).parent().filter(|d| !d.as_os_str().is_empty() && !s.services.export_in_memory()) {
         let _ = std::fs::create_dir_all(dir);
@@ -570,16 +570,16 @@ pub fn spawn_export(
     let provider = s.media.full_res_provider(project.clone(), s.services.clone()).own_sources().recording();
     let (prog, res) = (job.progress.clone(), job.result.clone());
     let offline = s.export_offline.entry(id).or_default().clone();
-    if cfg!(target_arch = "wasm32") && !wait && filmcraft_export::stepped(format) {
+    if cfg!(target_arch = "wasm32") && !wait && openeditor_export::stepped(format) {
         // No threads: the host advances the export between UI frames (`Session::pump_jobs`).
-        let mut exporter = filmcraft_export::Exporter::new(project, seq, &settings, &prog).map_err(|e| EngineError::Other(e.to_string()))?;
+        let mut exporter = openeditor_export::Exporter::new(project, seq, &settings, &prog).map_err(|e| EngineError::Other(e.to_string()))?;
         exporter.set_batch(1);
         s.jobs.push(job);
         s.stepped.push(crate::SteppedJob { job: id, exporter, provider, progress: prog, result: res });
         return Ok((id, sidecar));
     }
     let run = move || {
-        let r = filmcraft_export::on_own_threads(settings.max_threads, || filmcraft_export::export(&project, seq, &settings, &provider, &prog))
+        let r = openeditor_export::on_own_threads(settings.max_threads, || openeditor_export::export(&project, seq, &settings, &provider, &prog))
             .map_err(|e| e.to_string());
         *offline.lock().unwrap_or_else(|x| x.into_inner()) = provider.offline_used();
         if let Err(e) = &r {
@@ -593,7 +593,7 @@ pub fn spawn_export(
     if wait || cfg!(target_arch = "wasm32") {
         run();
     } else {
-        std::thread::Builder::new().name("filmcraft-export".into()).spawn(run).map_err(|e| EngineError::Other(e.to_string()))?;
+        std::thread::Builder::new().name("openeditor-export".into()).spawn(run).map_err(|e| EngineError::Other(e.to_string()))?;
     }
     Ok((id, sidecar))
 }
@@ -602,8 +602,8 @@ pub fn spawn_export(
 /// job failed with an error instead of killing its thread and leaving the job "running" forever.
 /// The panic hook has already logged where it happened.
 pub(crate) fn guard_job(
-    progress: Arc<filmcraft_export::Progress>,
-    result: Arc<std::sync::Mutex<Option<std::result::Result<filmcraft_export::Report, String>>>>,
+    progress: Arc<openeditor_export::Progress>,
+    result: Arc<std::sync::Mutex<Option<std::result::Result<openeditor_export::Report, String>>>>,
     run: impl FnOnce() + Send + 'static,
 ) -> impl FnOnce() + Send + 'static {
     move || {
@@ -616,7 +616,7 @@ pub(crate) fn guard_job(
         }
         // the parts of a job (preview segments, proxies) share the renderers they kept; the job
         // is over, so free them (GPU devices and memory) instead of holding them idle
-        filmcraft_export::release_idle_renderers();
+        openeditor_export::release_idle_renderers();
     }
 }
 
@@ -627,9 +627,9 @@ fn sequence_count(project: &Project, seq: ItemId, settings: &ExportSettings) -> 
         return None;
     }
     let q = project.sequence(seq)?;
-    let range = filmcraft_export::export_range(project, seq, settings).ok()?;
+    let range = openeditor_export::export_range(project, seq, settings).ok()?;
     let r = settings.resolve(q.settings.width, q.settings.height, q.settings.frame_rate, q.settings.sample_rate);
-    let (f0, f1) = filmcraft_export::frame_span(r.rate, range);
+    let (f0, f1) = openeditor_export::frame_span(r.rate, range);
     u64::try_from(f1.saturating_sub(f0)).ok().filter(|n| *n > 0)
 }
 
@@ -641,7 +641,7 @@ fn file_name(path: &str) -> String {
 /// `settings.path` itself. They are counted the way `export.resolve` counts `frames` (#4009).
 fn sequence_files(project: &Project, seq: ItemId, settings: &ExportSettings) -> Option<(String, String)> {
     let count = sequence_count(project, seq, settings)?;
-    Some((filmcraft_export::image_sequence_path(&settings.path, 0, count), filmcraft_export::image_sequence_path(&settings.path, count - 1, count)))
+    Some((openeditor_export::image_sequence_path(&settings.path, 0, count), openeditor_export::image_sequence_path(&settings.path, count - 1, count)))
 }
 
 /// An export's `path` in a command result: the file written, for an image sequence its first
@@ -871,16 +871,16 @@ fn queue_path_key(path: &str) -> String {
 }
 
 /// Whether an export to `path` would replace a file: the file itself, or for an image sequence any
-/// of its numbered stills ([`filmcraft_export::image_sequence_path`]: the stem, at least three
+/// of its numbered stills ([`openeditor_export::image_sequence_path`]: the stem, at least three
 /// digits, the extension). Asked of the host too, whose files (web) are not on the native file
 /// system: its listing is searched, and for a host that cannot list, the first still is checked
 /// at every padding width.
-fn output_occupied(s: &Session, path: &str, format: filmcraft_export::Format) -> bool {
+fn output_occupied(s: &Session, path: &str, format: openeditor_export::Format) -> bool {
     let there = |f: &str| Path::new(f).exists() || s.services.file_size(f).is_ok();
     if !format.is_image_sequence() {
         return there(path);
     }
-    if (3..=9).any(|digits| there(&filmcraft_export::image_sequence_path(path, 0, 10u64.pow(digits)))) {
+    if (3..=9).any(|digits| there(&openeditor_export::image_sequence_path(path, 0, 10u64.pow(digits)))) {
         return true;
     }
     let p = Path::new(path);
@@ -917,7 +917,7 @@ fn free_queue_path(path: &str, free: impl Fn(&str) -> bool) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
-/// The numbered stills an image-sequence export writes ([`filmcraft_export::image_sequence_path`]):
+/// The numbered stills an image-sequence export writes ([`openeditor_export::image_sequence_path`]):
 /// `prefix` (the lower-cased path up to the frame number), frame numbers `0..count` padded to
 /// `digits`, then `.ext`.
 #[derive(Debug, Clone, PartialEq)]
@@ -932,7 +932,7 @@ impl Stills {
     fn of(project: &Project, seq: ItemId, settings: &ExportSettings) -> Option<Stills> {
         let count = sequence_count(project, seq, settings)?;
         let digits = u32::try_from(count.saturating_sub(1).max(1).to_string().len().max(3)).ok()?;
-        let first = filmcraft_export::image_sequence_path(&settings.path, 0, count).to_lowercase();
+        let first = openeditor_export::image_sequence_path(&settings.path, 0, count).to_lowercase();
         let (body, ext) = first.rsplit_once('.')?;
         let prefix = body.get(..body.len().checked_sub(digits as usize)?)?;
         Some(Stills { prefix: prefix.to_string(), ext: ext.to_string(), digits, count })
@@ -1239,10 +1239,10 @@ fn resolve(s: &mut Session, p: &Value) -> Result<Value> {
     settings.range = range;
     settings.path = output_path(s, p, seq, &settings, None);
     let q = project.sequence(seq).ok_or(EngineError::NoSequence)?;
-    let range = filmcraft_export::export_range(&project, seq, &settings).map_err(|e| EngineError::Other(e.to_string()))?;
+    let range = openeditor_export::export_range(&project, seq, &settings).map_err(|e| EngineError::Other(e.to_string()))?;
     let (w, h, rate, sr) = (q.settings.width, q.settings.height, q.settings.frame_rate, q.settings.sample_rate);
     let r = settings.resolve(w, h, rate, sr);
-    let (f0, f1) = filmcraft_export::frame_span(r.rate, range);
+    let (f0, f1) = openeditor_export::frame_span(r.rate, range);
     let summary = settings.summary(w, h, rate, sr, range.duration);
     Ok(json!({
         "preset": preset.map(|x| x.name),
@@ -1317,7 +1317,7 @@ fn presets_get(s: &mut Session, p: &Value) -> Result<Value> {
 fn presets_save(s: &mut Session, p: &Value) -> Result<Value> {
     let cmd = "export.presets.save";
     let name = str_p(p, "name").map(str::trim).filter(|n| !n.is_empty()).ok_or_else(|| bad(cmd, "need a `name`"))?.to_string();
-    if filmcraft_export::presets::find_builtin(&name).is_some() {
+    if openeditor_export::presets::find_builtin(&name).is_some() {
         return Err(bad(cmd, format!("`{name}` is a built-in preset; choose another name")));
     }
     // the settings: `settings` (over `from`, a preset to start from), plus flat overrides
@@ -1359,7 +1359,7 @@ fn presets_delete(s: &mut Session, p: &Value) -> Result<Value> {
     if s.export_presets.user.len() == n {
         return Err(bad(
             cmd,
-            if filmcraft_export::presets::find_builtin(name).is_some() {
+            if openeditor_export::presets::find_builtin(name).is_some() {
                 format!("`{name}` is built in and cannot be deleted")
             } else {
                 format!("no user preset named `{name}`")
@@ -1393,7 +1393,7 @@ fn presets_import(s: &mut Session, p: &Value) -> Result<Value> {
     let mut names = Vec::new();
     let mut incoming = Vec::with_capacity(f.presets.len());
     for mut pr in f.presets {
-        if filmcraft_export::presets::find_builtin(&pr.name).is_some() {
+        if openeditor_export::presets::find_builtin(&pr.name).is_some() {
             pr.name = format!("{} (imported)", pr.name);
         }
         pr.builtin = false;
@@ -1428,7 +1428,7 @@ fn formats(_: &mut Session, _: &Value) -> Result<Value> {
             .map(|f| {
                 let st = ExportSettings { format: *f, ..Default::default() };
                 json!({"id": f.id(), "label": f.label(), "extension": f.extension(), "video": st.has_video(), "audio": st.has_audio() || !st.has_video(),
-                       "imageSequence": st.is_image_sequence(), "available": filmcraft_export::available(*f)})
+                       "imageSequence": st.is_image_sequence(), "available": openeditor_export::available(*f)})
             })
             .collect(),
     ))
@@ -1492,8 +1492,8 @@ mod guard_tests {
     /// A panicking job body must leave the job finished with an error, not "running" forever.
     #[test]
     fn panicking_job_is_reported_as_failed() {
-        let progress: Arc<filmcraft_export::Progress> = Arc::default();
-        let result: Arc<std::sync::Mutex<Option<std::result::Result<filmcraft_export::Report, String>>>> = Arc::default();
+        let progress: Arc<openeditor_export::Progress> = Arc::default();
+        let result: Arc<std::sync::Mutex<Option<std::result::Result<openeditor_export::Report, String>>>> = Arc::default();
         let run = guard_job(progress.clone(), result.clone(), || panic!("job bug"));
         std::thread::spawn(run).join().expect("the guard catches the panic");
         assert!(progress.finished.load(Ordering::Relaxed));

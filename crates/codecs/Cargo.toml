@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-codecs"
+name = "openeditor-codecs"
 description = "Container + codec hub: MP4/MOV, Matroska, MXF, Ogg and MPEG TS/PS sources, image sequences, GOP-aware seeking, decoder registry, audio decoding"
 version.workspace = true
 edition.workspace = true
@@ -13,16 +13,16 @@ workspace = true
 craft-y4m = { workspace = true }
 craft-audio = { workspace = true }
 craft-video = { workspace = true }
-filmcraft-time = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-isobmff = { workspace = true }
-filmcraft-insta360 = { workspace = true }
-filmcraft-osmo360 = { workspace = true }
-filmcraft-matroska = { workspace = true }
+openeditor-time = { workspace = true }
+openeditor-color = { workspace = true }
+openeditor-frame = { workspace = true }
+openeditor-media = { workspace = true }
+openeditor-isobmff = { workspace = true }
+openeditor-insta360 = { workspace = true }
+openeditor-osmo360 = { workspace = true }
+openeditor-matroska = { workspace = true }
 craft-media = { workspace = true, features = ["avi", "mpegts", "mxf", "ogg"] }
-filmcraft-bitstream = { workspace = true }
+openeditor-bitstream = { workspace = true }
 craft-jpeg = { git = "https://github.com/storytold/craft-libs", rev = "96d844229469f2d40ee567162f3179991e3bcd5c" }
 rayon = { workspace = true }
 thiserror = { workspace = true }
@@ -33,11 +33,11 @@ web-time = "1"
 symphonia = { version = "0.5.5", default-features = false, features = ["aac", "mp1", "mp2", "mp3", "flac", "alac", "pcm", "wav", "aiff", "ogg", "vorbis", "isomp4"] }
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
+openeditor-testkit = { workspace = true }
 # real HEVC and AV1 pictures for the colour tests
 craft-video = { workspace = true, features = ["hevc-encode", "av1-encode"] }
 # synthetic DNG frames for the CinemaDNG-in-MXF tests
-filmcraft-dng = { workspace = true, features = ["writer"] }
+openeditor-dng = { workspace = true, features = ["writer"] }
 serde_json = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 tempfile = "3.27"

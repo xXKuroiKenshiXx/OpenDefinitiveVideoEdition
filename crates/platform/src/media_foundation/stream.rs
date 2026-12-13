@@ -3,7 +3,7 @@
 //! input. H.264 / HEVC (`avcC` / `hvcC`) go in as Annex B; VP9 frames and AV1 temporal units go in
 //! as they are in the container. Safe code, with the unit tests of what is declined.
 
-use filmcraft_codecs::hw::{FrameCodec, FrameStreamInfo, NalCodec, NalStreamInfo, StreamInfo};
+use openeditor_codecs::hw::{FrameCodec, FrameStreamInfo, NalCodec, NalStreamInfo, StreamInfo};
 use windows::Win32::Graphics::Direct3D11::{
     D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0, D3D11_DECODER_PROFILE_H264_VLD_NOFGT, D3D11_DECODER_PROFILE_HEVC_VLD_MAIN, D3D11_DECODER_PROFILE_HEVC_VLD_MAIN10,
     D3D11_DECODER_PROFILE_VP9_VLD_10BIT_PROFILE2, D3D11_DECODER_PROFILE_VP9_VLD_PROFILE0,
@@ -18,11 +18,11 @@ use super::gpu::SurfaceFormat;
 use super::mft::{Attr, Spec};
 use crate::annexb::to_annex_b;
 use crate::biplanar::Geometry;
-use filmcraft_color::{ColorAssumed, ColorInfo, Matrix, Primaries, Range, Transfer};
+use openeditor_color::{ColorAssumed, ColorInfo, Matrix, Primaries, Range, Transfer};
 
-/// Convert filmcraft_color::Transfer to Media Foundation MFVideoTransferFunction.
+/// Convert openeditor_color::Transfer to Media Foundation MFVideoTransferFunction.
 fn mf_transfer(t: Transfer) -> MFVideoTransferFunction {
-    use filmcraft_color::Transfer::*;
+    use openeditor_color::Transfer::*;
     use windows::Win32::Media::MediaFoundation::{
         MFVideoTransFunc_10, MFVideoTransFunc_709, MFVideoTransFunc_2084, MFVideoTransFunc_HLG, MFVideoTransFunc_sRGB,
     };
@@ -35,10 +35,10 @@ fn mf_transfer(t: Transfer) -> MFVideoTransferFunction {
     }
 }
 
-/// Convert filmcraft_color::Primaries to Media Foundation MFVideoPrimaries.
+/// Convert openeditor_color::Primaries to Media Foundation MFVideoPrimaries.
 /// `windows-rs` 0.62 has no Display P3 (D65) enumerator, so `P3D65` is omitted.
 fn mf_primaries(p: Primaries) -> Option<MFVideoPrimaries> {
-    use filmcraft_color::Primaries::*;
+    use openeditor_color::Primaries::*;
     use windows::Win32::Media::MediaFoundation::{MFVideoPrimaries_BT470_2_SysBG, MFVideoPrimaries_BT709, MFVideoPrimaries_BT2020, MFVideoPrimaries_SMPTE170M};
     match p {
         Bt709 => Some(MFVideoPrimaries_BT709),
@@ -49,9 +49,9 @@ fn mf_primaries(p: Primaries) -> Option<MFVideoPrimaries> {
     }
 }
 
-/// Convert filmcraft_color::Matrix to Media Foundation MFVideoTransferMatrix.
+/// Convert openeditor_color::Matrix to Media Foundation MFVideoTransferMatrix.
 fn mf_matrix(m: Matrix) -> MFVideoTransferMatrix {
-    use filmcraft_color::Matrix::*;
+    use openeditor_color::Matrix::*;
     use windows::Win32::Media::MediaFoundation::{MFVideoTransferMatrix_BT601, MFVideoTransferMatrix_BT709, MFVideoTransferMatrix_BT2020_10};
     match m {
         Bt601 => MFVideoTransferMatrix_BT601,
@@ -60,7 +60,7 @@ fn mf_matrix(m: Matrix) -> MFVideoTransferMatrix {
     }
 }
 
-/// Convert filmcraft_color::Range to Media Foundation MFNominalRange.
+/// Convert openeditor_color::Range to Media Foundation MFNominalRange.
 fn mf_nominal_range(r: Range) -> MFNominalRange {
     use windows::Win32::Media::MediaFoundation::{MFNominalRange_0_255, MFNominalRange_16_235};
     match r {
@@ -261,7 +261,7 @@ impl Stream {
         match self {
             Self::Nal(i) => Geometry { crop: i.crop, bits: format.bits(), color: i.color, par: i.par },
             Self::Frame(i) => {
-                Geometry { crop: (0, 0, i.size.0, i.size.1), bits: format.bits(), color: i.color.unwrap_or(filmcraft_color::ColorInfo::REC709), par: (1, 1) }
+                Geometry { crop: (0, 0, i.size.0, i.size.1), bits: format.bits(), color: i.color.unwrap_or(openeditor_color::ColorInfo::REC709), par: (1, 1) }
             }
         }
     }
@@ -331,8 +331,8 @@ mod tests {
             bit_depth_chroma: bits,
             interlaced: false,
             profile_idc,
-            color: filmcraft_color::ColorInfo::REC709,
-            color_assumed: filmcraft_color::ColorAssumed::default(),
+            color: openeditor_color::ColorInfo::REC709,
+            color_assumed: openeditor_color::ColorAssumed::default(),
             hint_color: None,
             par: (1, 1),
             reorder: 2,
@@ -430,7 +430,7 @@ mod tests {
 
     #[test]
     fn color_attrs_maps_all_color_spaces_and_omits_p3d65_primaries() {
-        use filmcraft_color::{ColorInfo, Matrix, Primaries, Range, Transfer};
+        use openeditor_color::{ColorInfo, Matrix, Primaries, Range, Transfer};
         use windows::Win32::Media::MediaFoundation::{
             MFNominalRange_0_255, MFNominalRange_16_235, MFVideoPrimaries_BT470_2_SysBG, MFVideoPrimaries_BT709, MFVideoPrimaries_BT2020,
             MFVideoPrimaries_SMPTE170M, MFVideoTransFunc_10, MFVideoTransFunc_709, MFVideoTransFunc_2084, MFVideoTransFunc_HLG, MFVideoTransFunc_sRGB,
@@ -502,7 +502,7 @@ mod tests {
     /// frame stream whose colour is not known yet is sent with no colour hints at all.
     #[test]
     fn spec_carries_only_signalled_colour_hints() {
-        let bt709 = filmcraft_color::ColorInfo::REC709;
+        let bt709 = openeditor_color::ColorInfo::REC709;
         let nothing_assumed = ColorAssumed::default();
         let stream: Stream = nal(NalCodec::H264, 100, 8, 1).into();
         assert_eq!(stream.spec(SurfaceFormat::Nv12).attrs, color_attrs(&bt709, nothing_assumed));
@@ -528,10 +528,10 @@ mod tests {
         // a real VP9 entry: the colour its `vpcC` signals reaches the input type through
         // `FrameStreamInfo::from_entry`, and an entry that signals nothing is sent bare
         use windows::Win32::Media::MediaFoundation::{MFNominalRange_0_255, MFVideoPrimaries_BT2020};
-        let vp9_entry = |c: filmcraft_isobmff::VpcConfig| {
-            filmcraft_isobmff::SampleEntry::video(filmcraft_isobmff::FourCc(*b"vp09"), filmcraft_isobmff::CodecConfig::Vp9(c), 1920, 1080)
+        let vp9_entry = |c: openeditor_isobmff::VpcConfig| {
+            openeditor_isobmff::SampleEntry::video(openeditor_isobmff::FourCc(*b"vp09"), openeditor_isobmff::CodecConfig::Vp9(c), 1920, 1080)
         };
-        let hdr = filmcraft_isobmff::VpcConfig {
+        let hdr = openeditor_isobmff::VpcConfig {
             profile: 0,
             bit_depth: 8,
             chroma_subsampling: 1,
@@ -546,7 +546,7 @@ mod tests {
         assert_eq!(attrs.iter().find(|(k, _)| *k == MF_MT_VIDEO_PRIMARIES), Some(&(MF_MT_VIDEO_PRIMARIES, Attr::U32(MFVideoPrimaries_BT2020.0 as u32))));
         assert_eq!(attrs.iter().find(|(k, _)| *k == MF_MT_VIDEO_NOMINAL_RANGE), Some(&(MF_MT_VIDEO_NOMINAL_RANGE, Attr::U32(MFNominalRange_0_255.0 as u32))));
         let bare =
-            filmcraft_isobmff::VpcConfig { colour_primaries: 2, transfer_characteristics: 2, matrix_coefficients: 2, full_range: false, ..Default::default() };
+            openeditor_isobmff::VpcConfig { colour_primaries: 2, transfer_characteristics: 2, matrix_coefficients: 2, full_range: false, ..Default::default() };
         let info = FrameStreamInfo::from_entry(&vp9_entry(bare)).unwrap().unwrap();
         assert!(Stream::Frame(info).spec(SurfaceFormat::Nv12).attrs.is_empty());
     }
@@ -557,8 +557,8 @@ mod tests {
     #[test]
     fn colour_hints_follow_the_container_not_the_bitstream() {
         use windows::Win32::Media::MediaFoundation::{MFNominalRange_0_255, MFVideoPrimaries_BT709};
-        let vui = filmcraft_color::ColorInfo { primaries: filmcraft_color::Primaries::Bt2020, ..filmcraft_color::ColorInfo::REC709 };
-        let colr = filmcraft_color::ColorInfo { range: filmcraft_color::Range::Full, ..filmcraft_color::ColorInfo::REC709 };
+        let vui = openeditor_color::ColorInfo { primaries: openeditor_color::Primaries::Bt2020, ..openeditor_color::ColorInfo::REC709 };
+        let colr = openeditor_color::ColorInfo { range: openeditor_color::Range::Full, ..openeditor_color::ColorInfo::REC709 };
         let mut info = nal(NalCodec::H264, 100, 8, 1);
         info.color = vui;
         info.hint_color = Some((colr, ColorAssumed::default()));
@@ -573,7 +573,7 @@ mod tests {
     /// drift apart, or a refused hint would be retried unchanged or a needed attribute dropped.
     #[test]
     fn the_retry_strips_every_colour_hint() {
-        let keys: Vec<GUID> = color_attrs(&filmcraft_color::ColorInfo::REC709, ColorAssumed::default()).into_iter().map(|(k, _)| k).collect();
+        let keys: Vec<GUID> = color_attrs(&openeditor_color::ColorInfo::REC709, ColorAssumed::default()).into_iter().map(|(k, _)| k).collect();
         let guids = super::super::mft::COLOR_GUIDS;
         assert_eq!(keys.len(), guids.len());
         for g in guids {

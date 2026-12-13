@@ -1,4 +1,4 @@
-//! FilmCraft's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
+//! Open Definitive Editor's panels and workspaces. craft-ui's docking owns the frame tree, the tab strips,
 //! floating windows and gestures (`dock_ui.rs` draws it); this module names the
 //! panels and builds the built-in workspaces.
 
@@ -151,7 +151,7 @@ impl PanelKind {
     }
 }
 
-/// A FilmCraft panel arrangement: craft-ui's frame tree and floating windows.
+/// An Open Definitive Editor panel arrangement: craft-ui's frame tree and floating windows.
 pub type Layout = craft::behavior::dock::Layout<PanelKind>;
 /// What a saved workspace stores: its layout, closed panels and lock.
 pub type Workspace = craft::behavior::dock::Workspace<PanelKind>;
@@ -161,7 +161,7 @@ pub fn rect_of([x, y, width, height]: [f32; 4]) -> Rect {
     Rect::from_min_size(pos2(x, y), vec2(width, height))
 }
 
-/// `rect` as `[x, y, width, height]`, the form FilmCraft's own files keep.
+/// `rect` as `[x, y, width, height]`, the form Open Definitive Editor's own files keep.
 pub fn array_of(rect: Rect) -> [f32; 4] {
     [rect.min.x, rect.min.y, rect.width(), rect.height()]
 }
@@ -178,11 +178,25 @@ fn vsplit(size: SplitSize, a: Node<PanelKind>, b: Node<PanelKind>) -> Node<Panel
 
 /// Display label for a panel or shortcut context.
 pub fn display_name(name: &str) -> &str {
-    filmcraft_engine::shortcuts::panel_label(name)
+    openeditor_engine::shortcuts::panel_label(name)
 }
 
-pub const WORKSPACES: [&str; 11] =
-    ["Editing", "Assembly", "Color", "Effects", "Audio", "Captions and Graphics", "Lined Script", "Vertical", "Learning", "Review", "All Panels"];
+pub const WORKSPACES: [&str; 14] = [
+    "Editing",
+    "Assembly",
+    "Color",
+    "Effects",
+    "Audio",
+    "Captions and Graphics",
+    "Lined Script",
+    "Vertical",
+    "Learning",
+    "Review",
+    "All Panels",
+    "Short Video",
+    "Color Page",
+    "Storyline",
+];
 
 /// The user's workspaces file, beside `preferences.json` in the data directory.
 pub const WORKSPACES_FILE: &str = "workspaces.json";
@@ -230,7 +244,7 @@ pub const RENAMED_CUSTOM_LINED_SCRIPT: &str = "Lined Script (custom)";
 
 /// A named workspace. Each representation stays as JSON so one unreadable entry does not
 /// lose the rest of the preferences. `workspace` is readable by the previous release, with
-/// the complete new layout in a nested `filmcraftV4` field the previous preferences writer
+/// the complete new layout in a nested `openeditorV4` field the previous preferences writer
 /// carries through untouched entries. Older releases still read `layout` and `floating`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -479,7 +493,7 @@ pub fn saved_workspace(prefs: &WorkspacePrefs, name: &str) -> Workspace {
 pub fn read_saved(saved: &SavedWorkspace) -> Option<Workspace> {
     let workspace = if saved.workspace.is_null() {
         Workspace::new(legacy::layout(&saved.layout, &saved.floating)?)
-    } else if let Some(full) = saved.workspace.get("filmcraftV4") {
+    } else if let Some(full) = saved.workspace.get("openeditorV4") {
         serde_json::from_value::<Workspace>(full.clone()).ok()?
     } else {
         workspace_compat::read(saved.workspace.clone())?
@@ -567,7 +581,7 @@ mod workspace_compat {
                 old
             })
             .collect();
-        json!({"version": 2, "layout": {"root": root, "floating": floating}, "hidden": [], "filmcraftV4": current})
+        json!({"version": 2, "layout": {"root": root, "floating": floating}, "hidden": [], "openeditorV4": current})
     }
 
     #[derive(Deserialize)]
@@ -648,7 +662,7 @@ mod workspace_compat {
     }
 }
 
-/// The frame tree and floating groups FilmCraft wrote before its workspaces were craft-ui
+/// The frame tree and floating groups Open Definitive Editor wrote before its workspaces were craft-ui
 /// [`Workspace`]s.
 mod legacy {
     use super::{Axis, Floating, Layout, Node, PanelKind, SplitSize, array_of, rect_of};
@@ -898,6 +912,33 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
             ),
             tabs(&[Program], 0),
         ),
+        // Layouts familiar to people coming from other editors.
+        // Short Video: library, preview and inspector side by side over a full-width timeline
+        "Short Video" => vsplit(
+            Ratio(0.55),
+            hsplit(
+                Ratio(0.3),
+                tabs(&[Project, Effects, Text, EssentialSound], 0),
+                hsplit(Ratio(0.64), tabs(&[Program], 0), tabs(&[EffectControls, Properties, EssentialGraphics], 0)),
+            ),
+            bottom_editing(),
+        ),
+        // Color Page: viewer and scopes on top, the timeline in the middle, the grading controls below
+        "Color Page" => vsplit(
+            Ratio(0.46),
+            hsplit(Ratio(0.22), tabs(&[Project, Effects], 0), hsplit(Ratio(0.66), tabs(&[Program], 0), tabs(&[LumetriScopes], 0))),
+            vsplit(Ratio(0.45), bottom_editing(), tabs(&[LumetriColor, EffectControls, Info], 0)),
+        ),
+        // Storyline: browser, viewer and inspector on top, effects beside the timeline
+        "Storyline" => vsplit(
+            Ratio(0.54),
+            hsplit(
+                Ratio(0.36),
+                tabs(&[Project, MediaBrowser, Libraries], 0),
+                hsplit(Ratio(0.7), tabs(&[Program, Source], 0), tabs(&[EffectControls, Info], 0)),
+            ),
+            hsplit(Ratio(0.8), bottom_editing(), tabs(&[Effects, Markers, History], 0)),
+        ),
         "All Panels" => vsplit(
             Ratio(0.5),
             hsplit(
@@ -907,7 +948,16 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
             ),
             hsplit(Ratio(0.26), tabs(&[Project, MediaBrowser, Libraries, Info, Effects, Markers, History], 0), bottom_editing()),
         ),
-        // Editing (default), Learning, Review — Premiere 26 factory layout:
+        "Editing" => hsplit(
+            Ratio(0.81),
+            vsplit(
+                Ratio(0.58),
+                hsplit(Ratio(0.5), tabs(&[Source, LumetriScopes, EffectControls, AudioClipMixer], 0), tabs(&[Program], 0)),
+                hsplit(Ratio(0.18), tabs(&[Project, MediaBrowser, Libraries, Info, Effects, Markers, History], 0), bottom_editing()),
+            ),
+            tabs(&[LumetriColor, Properties, EssentialGraphics, Text], 0),
+        ),
+        // Learning, Review, and unrecognized workspace names:
         // top: Source group | Program | Properties; bottom: Project group | Tools | Timeline | Meters.
         _ => vsplit(
             Ratio(0.54),
@@ -921,7 +971,7 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
     }
 }
 
-/// FilmCraft's queries and changes on a [`Layout`] beyond craft-ui's actions.
+/// Open Definitive Editor's queries and changes on a [`Layout`] beyond craft-ui's actions.
 pub trait LayoutExt {
     /// Whether `panel` is the shown tab of its frame or floating window.
     fn is_visible(&self, panel: PanelKind) -> bool;
@@ -1018,6 +1068,19 @@ mod tests {
     }
 
     #[test]
+    fn editing_keeps_color_beside_both_rows() {
+        let layout = workspace("Editing");
+        let Some(Node::Split { size: SplitSize::Ratio(left_width), first, second, .. }) = layout.root.as_ref() else {
+            panic!("expected an editing workspace with a right sidebar");
+        };
+        let Node::Split { size: SplitSize::Ratio(monitor_height), .. } = first.as_ref() else {
+            panic!("expected monitors above the timeline");
+        };
+        assert!(*left_width > 0.5 && *monitor_height > 0.5);
+        assert!(matches!(second.as_ref(), Node::Tabs { panels, active, .. } if panels.get(*active) == Some(&PanelKind::LumetriColor)));
+    }
+
+    #[test]
     fn workspaces_contain_core_panels() {
         for w in WORKSPACES {
             let d = workspace(w);
@@ -1108,7 +1171,7 @@ mod tests {
         assert_eq!(d.root, Some(tabs(&[PanelKind::Project, PanelKind::MediaBrowser, PanelKind::Info, PanelKind::Events], 3)));
     }
 
-    /// A workspace file written before FilmCraft saved craft-ui workspaces still opens, and a
+    /// A workspace file written before Open Definitive Editor saved craft-ui workspaces still opens, and a
     /// saved workspace reads back as written.
     #[test]
     fn saved_workspaces_read_earlier_files_and_round_trip() {
@@ -1315,7 +1378,7 @@ mod tests {
         // The next app must see the old edit, not resurrect its earlier V4 active tab.
         old.workspace.layout.floating[0].groups[0].active = 0;
         let old_save = serde_json::to_value(old).unwrap();
-        assert!(old_save["workspace"].get("filmcraftV4").is_none());
+        assert!(old_save["workspace"].get("openeditorV4").is_none());
         let back = read_saved(&serde_json::from_value(old_save).unwrap()).unwrap();
         assert_eq!(back.layout().floating[0].groups()[0].active, 0);
     }
@@ -1324,9 +1387,9 @@ mod tests {
     fn damaged_or_future_workspace_is_not_loaded_as_the_downgrade_projection() {
         let layout = workspace("Editing");
         let mut entry = SavedWorkspace::new("Mine", &layout).unwrap();
-        entry.workspace["filmcraftV4"]["version"] = serde_json::json!(99);
+        entry.workspace["openeditorV4"]["version"] = serde_json::json!(99);
         assert!(read_saved(&entry).is_none());
-        entry.workspace.as_object_mut().unwrap().remove("filmcraftV4");
+        entry.workspace.as_object_mut().unwrap().remove("openeditorV4");
         assert_eq!(read_saved(&entry).unwrap().layout(), &layout);
         entry.workspace = serde_json::json!(42);
         assert!(read_saved(&entry).is_none());

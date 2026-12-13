@@ -1,4 +1,4 @@
-# Open Editor
+# Open Definitive Editor
 
 Editor de vídeo en Rust, derivado de FilmCraft. Lee primero `README.md` y `ROADMAP.md`.
 

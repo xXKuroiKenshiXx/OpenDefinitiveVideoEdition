@@ -1,0 +1,40 @@
+[package]
+name = "openeditor-cli"
+description = "Open Definitive Editor headless CLI and MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "openeditor-cli"
+path = "src/main.rs"
+
+[features]
+# Speech-to-text is on in release builds, as in the desktop app (G19).
+default = ["whisper"]
+# Speech-to-text (Text panel ▸ Transcribe) with Whisper on the CPU, and model downloads.
+whisper = ["openeditor-engine/whisper", "openeditor-engine/speech-download"]
+
+[dependencies]
+openeditor-engine = { workspace = true }
+openeditor-export = { workspace = true }
+openeditor-project = { workspace = true }
+openeditor-render = { workspace = true }
+openeditor-time = { workspace = true }
+openeditor-gpu = { workspace = true }
+openeditor-media = { workspace = true }
+openeditor-codecs = { workspace = true }
+openeditor-platform = { workspace = true }
+craft-media = { workspace = true, features = ["mpegts", "mxf", "ogg"] }
+openeditor-automation = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+# tells two paths to one lock file apart from two lock files (device and inode, volume and file index)
+same-file = "1.0.6"
+
+[dev-dependencies]
+openeditor-testkit = { workspace = true }
+tempfile = "3"

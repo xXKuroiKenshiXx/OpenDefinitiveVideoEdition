@@ -5,14 +5,14 @@
 use craft_media::mxf::{
     CodedKind, ColorSpace, FrameInfo, MxfWriter, PackageIds, Pattern, PictureCoding, PictureDesc, Rational, SoundDesc, StartTimecode, Timestamp, WriterConfig,
 };
-use filmcraft_time::FrameRate;
+use openeditor_time::FrameRate;
 
 use crate::{ColorSignal, EncodedPacket, ExportError, ExportSettings, Format, H264Profile, Out, Result};
 
-/// The identification set FilmCraft's MXF files carry (company, product, version).
+/// The identification set Open Definitive Editor's MXF files carry (company, product, version).
 fn named(cfg: &mut WriterConfig) {
-    cfg.company = "Open Editor".into();
-    cfg.product = "Open Editor".into();
+    cfg.company = "Open Definitive Editor".into();
+    cfg.product = "Open Definitive Editor".into();
     cfg.version = env!("CARGO_PKG_VERSION").into();
 }
 

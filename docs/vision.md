@@ -19,5 +19,5 @@ trabajo con paneles.
 
 ## Sin decidir
 
-Interfaz: Rust con egui y wgpu, heredados de FilmCraft.
+Interfaz: Rust con egui y wgpu, heredados de Open Definitive Editor.
 

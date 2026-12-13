@@ -70,7 +70,7 @@
     "text.on_accent": "#ffffff"
   },
   "apps": {
-    "filmcraft": {
+    "openeditor": {
       "shape": {
         "button_radius": 4.0
       },

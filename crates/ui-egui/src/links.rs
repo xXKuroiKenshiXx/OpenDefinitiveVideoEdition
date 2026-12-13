@@ -1,6 +1,6 @@
 //! Community and project links (Help menu, About dialog, header Discord button, Home screen).
 //!
-//! FilmCraft is part of the ArtCraft family: the community lives on the ArtCraft Discord, every
+//! Open Definitive Editor is part of the ArtCraft family: the community lives on the ArtCraft Discord, every
 //! app has a page on the ArtCraft website and a public GitHub repository.
 
 use std::sync::Arc;
@@ -14,30 +14,15 @@ use craft::ui::runtime::open::{OpenRequest, request_open, run as run_open};
 use craft::ui::sections::{DialogRole, FooterButton};
 use craft::ui::text::SelectableText;
 
-/// The app's short name, used in the website and repository URLs.
-pub const APP: &str = "filmcraft";
-
-/// The ArtCraft community Discord.
-pub const DISCORD: &str = "https://discord.gg/artcraft";
-/// The ArtCraft website.
-pub const WEBSITE: &str = "https://getartcraft.com";
-/// FilmCraft's page on the ArtCraft website.
-pub const APP_PAGE: &str = "https://getartcraft.com/apps/filmcraft";
-/// FilmCraft's source repository.
-pub const GITHUB: &str = "https://github.com/storytold/filmcraft";
-/// New issue on FilmCraft's repository.
-pub const ISSUES: &str = "https://github.com/storytold/filmcraft/issues";
+/// Open Definitive Editor's source repository.
+pub const GITHUB: &str = "https://github.com/xXKuroiKenshiXx/OpenEditor";
+/// New issue on Open Definitive Editor's repository.
+pub const ISSUES: &str = "https://github.com/xXKuroiKenshiXx/OpenEditor/issues";
 /// The Lined Script guide, which the Lined Script's help opens.
-pub const LINED_SCRIPT_HELP: &str = "https://github.com/storytold/filmcraft/blob/main/docs/lined-script.md";
+pub const LINED_SCRIPT_HELP: &str = "https://github.com/xXKuroiKenshiXx/OpenEditor/blob/main/docs/lined-script.md";
 
 /// (command id, label, url) for every link, in menu order.
-pub const ALL: [(&str, &str, &str); 5] = [
-    ("help.discord", "Join the ArtCraft Discord…", DISCORD),
-    ("help.website", "ArtCraft Website", WEBSITE),
-    ("help.appPage", "Open Editor on getartcraft.com", APP_PAGE),
-    ("help.github", "Open Editor on GitHub", GITHUB),
-    ("help.reportIssue", "Report an Issue…", ISSUES),
-];
+pub const ALL: [(&str, &str, &str); 2] = [("help.github", "Open Definitive Editor on GitHub", GITHUB), ("help.reportIssue", "Report an Issue…", ISSUES)];
 
 /// A link the web browser couldn't open (`ui.failedLink`): the address and the reason.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -52,9 +37,9 @@ pub fn url_for(command: &str) -> Option<&'static str> {
 }
 
 /// What a Help menu item does, shown when the pointer rests on it: just the address a link opens
-/// in the web browser, or what an item that stays inside FilmCraft does.
+/// in the web browser, or what an item that stays inside Open Definitive Editor does.
 pub fn menu_hint(command: &str) -> Option<String> {
-    let url = if command == "help.filmcraftHelp" { Some(crate::panels::keyboard::HELP_URL) } else { url_for(command) };
+    let url = if command == "help.openeditorHelp" { Some(crate::panels::keyboard::HELP_URL) } else { url_for(command) };
     if let Some(url) = url {
         return Some(url.to_string());
     }
@@ -63,8 +48,8 @@ pub fn menu_hint(command: &str) -> Option<String> {
             "help.revealLogFiles" => tl!("Saves this session's log and shows it in your file manager."),
             "help.systemCompatibilityReport" => tl!("Shows a report on this computer."),
             "help.systemInfo" => tl!("Shows this computer's details to copy into a bug report."),
-            "app.about" => tl!("Shows the version, community links and credits in an Open Editor window."),
-            "app.checkForUpdates" => tl!("Looks for a newer Open Editor release and offers to update."),
+            "app.about" => tl!("Shows the version, links and credits in an Open Definitive Editor window."),
+            "app.checkForUpdates" => tl!("Looks for a newer Open Definitive Editor release and offers to update."),
             _ => return None,
         }
         .to_string(),
@@ -76,7 +61,7 @@ pub fn menu_hint(command: &str) -> Option<String> {
 /// frame, which this asks for at once; a browser that can't be opened then shows the address until it is closed
 /// ([`show_failed`]), so the click is never silently lost. `_app` takes no part: the failure
 /// reaches it through the drain.
-pub fn open(_app: &mut crate::FilmcraftApp, ctx: &egui::Context, url: &str) {
+pub fn open(_app: &mut crate::OpenEditorApp, ctx: &egui::Context, url: &str) {
     request_open(ctx, OpenRequest::url(url, true));
     ctx.request_repaint();
 }
@@ -86,7 +71,7 @@ pub fn open(_app: &mut crate::FilmcraftApp, ctx: &egui::Context, url: &str) {
 /// routes the failures (URL failures to the failed-link dialog, file and reveal failures to the
 /// status). The lists belong to the frame that took them, so a second pass of a frame runs nothing
 /// twice.
-pub(crate) fn drain_open_requests(app: &mut crate::FilmcraftApp, ctx: &egui::Context, opened: Vec<OpenRequest>, failures: Vec<(OpenRequest, String)>) {
+pub(crate) fn drain_open_requests(app: &mut crate::OpenEditorApp, ctx: &egui::Context, opened: Vec<OpenRequest>, failures: Vec<(OpenRequest, String)>) {
     for request in opened {
         if let Err(error) = run_open(ctx, &request) {
             route_failures(app, vec![(request, error)]);
@@ -98,7 +83,7 @@ pub(crate) fn drain_open_requests(app: &mut crate::FilmcraftApp, ctx: &egui::Con
 
 /// Hands each failed request to the user: a URL to the failed-link dialog with the reason, a file
 /// or a folder to reveal to the status line.
-fn route_failures(app: &mut crate::FilmcraftApp, failures: Vec<(OpenRequest, String)>) {
+fn route_failures(app: &mut crate::OpenEditorApp, failures: Vec<(OpenRequest, String)>) {
     for (request, error) in failures {
         match request {
             OpenRequest::Url { url, .. } => {
@@ -126,7 +111,7 @@ fn route_failures(app: &mut crate::FilmcraftApp, failures: Vec<(OpenRequest, Str
 /// from, with Copy. It stays until Close or Escape, so the address is still there
 /// after switching to another window. Automation keys: `failedLink`, `failedLink.url`,
 /// `failedLink.copy`, `failedLink.close`.
-pub fn show_failed(app: &mut crate::FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show_failed(app: &mut crate::OpenEditorApp, ui: &mut egui::Ui) {
     let Some(link) = app.ui.failed_link.clone() else { return };
     let url = link.url.as_str();
     let mut still_open = true;
@@ -164,15 +149,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn urls_follow_the_artcraft_scheme() {
-        assert_eq!(APP_PAGE, format!("{WEBSITE}/apps/{APP}"));
-        assert_eq!(GITHUB, format!("https://github.com/storytold/{APP}"));
+    fn help_links_are_https_and_found_by_command() {
         assert!(ALL.iter().all(|(id, _, u)| id.starts_with("help.") && u.starts_with("https://")));
-        assert_eq!(url_for("help.discord"), Some(DISCORD));
+        assert_eq!(url_for("help.github"), Some(GITHUB));
         assert_eq!(url_for("help.nope"), None);
     }
 
-    type Dialog<'a> = egui_kittest::Harness<'a, crate::FilmcraftApp>;
+    type Dialog<'a> = egui_kittest::Harness<'a, crate::OpenEditorApp>;
 
     #[derive(Clone, Default)]
     struct SharedClipboard(Arc<std::sync::Mutex<craft::platform::clipboard::MemoryClipboard>>);
@@ -198,9 +181,9 @@ mod tests {
     /// A harness that draws only the failed-link dialog, on a context with the runtime and its
     /// in-memory clipboard (`HostServices::headless`).
     fn dialog<'a>(clipboard: SharedClipboard) -> Dialog<'a> {
-        let app = crate::FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let app = crate::OpenEditorApp::new(openeditor_engine::Session::default(), &egui::Context::default());
         let mut harness =
-            egui_kittest::Harness::builder().with_size(egui::vec2(800.0, 600.0)).build_ui_state(|ui, app: &mut crate::FilmcraftApp| show_failed(app, ui), app);
+            egui_kittest::Harness::builder().with_size(egui::vec2(800.0, 600.0)).build_ui_state(|ui, app: &mut crate::OpenEditorApp| show_failed(app, ui), app);
         let mut services = crate::framework::HostServices::headless();
         services.clipboard = craft::platform::clipboard::Clipboard::new(clipboard);
         crate::framework::install_headless_with(&harness.ctx, Arc::new(craft::window::system::NoWindows), services);
@@ -265,7 +248,7 @@ mod tests {
     /// can't be opened or shown goes to the status line; never both.
     #[test]
     fn an_open_failure_reaches_the_failed_link_or_the_status() {
-        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default());
+        let mut app = crate::OpenEditorApp::new(openeditor_engine::Session::default(), &egui::Context::default());
         let status = app.ui.status.clone();
         route_failures(&mut app, vec![(OpenRequest::url(ISSUES, true), "no browser".to_string())]);
         assert_eq!(app.ui.failed_link, Some(FailedLink { url: ISSUES.into(), error: "no browser".into() }));
@@ -293,7 +276,7 @@ mod tests {
                 }
             }
         }
-        let bar = crate::menu_model::build(&crate::FilmcraftApp::new(filmcraft_engine::Session::default(), &egui::Context::default()));
+        let bar = crate::menu_model::build(&crate::OpenEditorApp::new(openeditor_engine::Session::default(), &egui::Context::default()));
         let help = bar.menus.iter().find(|menu| menu.role == MenuRole::Help).expect("a Help menu");
         let mut rows = Vec::new();
         items(&help.children, &mut rows);
@@ -304,7 +287,7 @@ mod tests {
         }
         for (id, tip) in &rows {
             let tip = tip.as_deref().unwrap_or_else(|| panic!("{id} has no hover hint"));
-            let link = url_for(id).is_some() || id == "help.filmcraftHelp";
+            let link = url_for(id).is_some() || id == "help.openeditorHelp";
             assert_eq!(tip.starts_with("https://"), link, "{id}: {tip}");
         }
         assert_eq!(menu_hint("edit.undo"), None);

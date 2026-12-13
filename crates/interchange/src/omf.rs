@@ -19,7 +19,7 @@
 pub(crate) use craft_aaf::omf::bento;
 pub(crate) mod shared_model;
 
-use filmcraft_project::{ItemId, Project};
+use openeditor_project::{ItemId, Project};
 use serde::{Deserialize, Serialize};
 
 use crate::comp::{self, ExtractedMedia};
@@ -51,8 +51,13 @@ pub fn export(project: &Project, sequence: ItemId, opts: &OmfOptions) -> Result<
     if project.sequence(sequence).is_some_and(|q| q.video_tracks.iter().any(|t| !t.items.is_empty())) {
         report.info("video tracks are not written to OMF (audio only)");
     }
-    let identity =
-        craft_aaf::Identity { company: "Open Editor", product: "Open Editor", version: env!("CARGO_PKG_VERSION"), platform: "Open Editor", product_id: [0; 16] };
+    let identity = craft_aaf::Identity {
+        company: "Open Definitive Editor",
+        product: "Open Definitive Editor",
+        version: env!("CARGO_PKG_VERSION"),
+        platform: "Open Definitive Editor",
+        product_id: [0; 16],
+    };
     let mut shared_report = craft_aaf::Report::default();
     let bytes = craft_aaf::omf::write(&shared_model::to_shared(doc), &identity, &mut shared_report).map_err(shared_model::error)?;
     shared_model::merge_report(&mut report, shared_report);

@@ -6,14 +6,14 @@
 
 use crate::support;
 
-use filmcraft_interchange::{ExportOptions, Format};
-use filmcraft_project::{Label, Marker, MarkerId, MarkerKind, TrackKind};
-use filmcraft_time::{FrameRate, Tick};
+use openeditor_interchange::{ExportOptions, Format};
+use openeditor_project::{Label, Marker, MarkerId, MarkerKind, TrackKind};
+use openeditor_time::{FrameRate, Tick};
 use support::*;
 
-fn nest_project(clip_has_marker: bool) -> (filmcraft_project::Project, filmcraft_project::ItemId, filmcraft_project::ItemId) {
+fn nest_project(clip_has_marker: bool) -> (openeditor_project::Project, openeditor_project::ItemId, openeditor_project::ItemId) {
     let r = FrameRate::FPS_24;
-    let mut p = filmcraft_project::Project::new("P");
+    let mut p = openeditor_project::Project::new("P");
     let a = media(&mut p, "/m/a.mov", true, true, r);
     let nest = sequence(&mut p, "Inner", r, false);
     clip(&mut p, nest, TrackKind::Video, 0, a, 0..48, 0);

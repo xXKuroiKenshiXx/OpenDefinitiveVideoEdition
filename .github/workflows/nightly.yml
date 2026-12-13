@@ -1,4 +1,4 @@
-name: FilmCraft unsigned nightly
+name: Open Definitive Editor unsigned nightly
 
 # Automated daily schedule (03:00 UTC) plus supervised manual runs by the reviewed manual actors.
 on:
@@ -26,7 +26,7 @@ jobs:
     uses: storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@main
     with:
       tooling-revision: main
-      app-name: filmcraft
+      app-name: openeditor
       manual-actors: '["bflatastic","dylanmtaylor","echelon","FredApps","skylartaylor"]'
       craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
       # One producer run builds every listed platform for one all-or-nothing release. The pin is the

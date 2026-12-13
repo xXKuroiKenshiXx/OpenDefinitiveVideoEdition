@@ -1,11 +1,11 @@
 //! Headless UI test of the community links: Help menu commands, the header Discord button, the
 //! About dialog and the Home (Import) screen.
 //!
-//! Set `FILMCRAFT_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
+//! Set `OPENEDITOR_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write
 //! `links-*.png` there; without it no GPU is needed.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
-use filmcraft_ui_egui::links;
+use openeditor_ui_egui::links;
 use serde_json::json;
 
 driver!(Driver);
@@ -34,22 +34,13 @@ fn community_links_everywhere() {
         let row = rows.iter().find(|row| row["id"] == id).unwrap_or_else(|| panic!("Help menu lists {id}"));
         assert_eq!(row["tooltip"], json!(url), "{id}'s row says its own address");
     }
-    // Header: the Discord button is always there.
-    assert_eq!(d.ids("header.discord"), vec!["header.discord".to_string()]);
-    d.snapshot("header");
-    // About dialog (the framework's): the Discord button, then website, app page, GitHub, issues,
+    // About dialog (the framework's): the source and issue links,
     // read from its access tree by their visible labels.
     d.ok("engine.execute", json!({"command": "app.about", "params": {}}));
     d.frames(3);
     {
         use egui_kittest::kittest::Queryable as _;
-        for (label, url) in [
-            ("Join the ArtCraft Discord", links::DISCORD),
-            ("getartcraft.com", links::WEBSITE),
-            ("Open Editor on getartcraft.com", links::APP_PAGE),
-            ("Source code on GitHub", links::GITHUB),
-            ("Report an issue", links::ISSUES),
-        ] {
+        for (label, url) in [("Source code on GitHub", links::GITHUB), ("Report an issue", links::ISSUES)] {
             d.harness.query_by_label(label).unwrap_or_else(|| panic!("About lists {label}")).click();
             crate::support::step(&mut d.harness, |_| {});
             let output = craft::ui::runtime::frame::take_output(&d.harness.ctx);
@@ -63,14 +54,6 @@ fn community_links_everywhere() {
     d.ok("ui.key", json!({"key": "Escape"}));
     d.frames(3);
     assert!(d.harness.state().dialog.is_none(), "Escape closes About");
-    // Home: community links.
-    d.ok("engine.execute", json!({"command": "mode.home", "params": {}}));
-    d.frames(3);
-    let home = d.ids("home.link.");
-    for id in ["home.link.discord", "home.link.website", "home.link.appPage", "home.link.github"] {
-        assert!(home.iter().any(|a| a == id), "{id} in {home:?}");
-    }
-    d.snapshot("home");
 }
 
 #[test]
@@ -92,7 +75,7 @@ fn system_info_copies_a_report_for_bug_filing() {
     d.frames(3);
     let copied = craft::ui::runtime::commands::ClipboardHandle::of(&d.harness.ctx).read_text().unwrap().unwrap();
     // The report opens with the build it describes, and states the architecture it was built for.
-    assert!(copied.lines().next().is_some_and(|header| header.contains(filmcraft_ui_egui::os_window::display_version())), "{copied}");
+    assert!(copied.lines().next().is_some_and(|header| header.contains(openeditor_ui_egui::os_window::display_version())), "{copied}");
     assert!(copied.contains(std::env::consts::ARCH));
     // One fact per line, and the report says what it is: never a bare value.
     assert!(copied.lines().count() >= 4 && copied.lines().skip(1).all(|line| line.contains(": ")), "{copied}");

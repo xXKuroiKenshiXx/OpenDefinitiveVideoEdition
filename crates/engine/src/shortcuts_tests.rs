@@ -128,7 +128,7 @@ fn compat_presets_map_other_editors() {
     assert_eq!(s.shortcuts.primary("sequence.lift"), Some(norm("Z")));
     assert_eq!(s.shortcuts.for_command("markers.markIn").len(), 2, "I and E");
     assert!(s.execute("shortcuts.loadPreset", json!({"name": "Nope"})).is_err());
-    s.execute("shortcuts.loadPreset", json!({"name": "Open Editor Default"})).unwrap();
+    s.execute("shortcuts.loadPreset", json!({"name": "Open Definitive Editor Default"})).unwrap();
     assert_eq!(s.shortcuts.primary("source.insert"), Some(norm(",")));
 }
 
@@ -143,14 +143,14 @@ fn custom_presets_persist_export_and_import() {
     let p = s.execute("shortcuts.presets", json!({})).unwrap();
     assert_eq!(p["active"], json!("My Keys"));
     assert!(p["custom"].as_array().unwrap().contains(&json!("My Keys")), "{p}");
-    assert!(s.execute("shortcuts.savePreset", json!({"name": "Open Editor Default"})).is_err());
+    assert!(s.execute("shortcuts.savePreset", json!({"name": "Open Definitive Editor Default"})).is_err());
     // the sets survive a restart
     let mut t = Shortcuts::new();
     t.set_dir(&dir);
     assert_eq!(t.edit().1.active(), "My Keys");
     assert_eq!(t.primary("sequence.addEdit"), Some(norm("Cmd+Shift+B")));
     // switch away and back
-    s.execute("shortcuts.loadPreset", json!({"name": "Open Editor Default"})).unwrap();
+    s.execute("shortcuts.loadPreset", json!({"name": "Open Definitive Editor Default"})).unwrap();
     assert_eq!(s.shortcuts.primary("sequence.addEdit"), Some(norm("Cmd+K")));
     s.execute("shortcuts.loadPreset", json!({"name": "My Keys"})).unwrap();
     assert_eq!(s.shortcuts.primary("sequence.addEdit"), Some(norm("Cmd+Shift+B")));
@@ -161,7 +161,7 @@ fn custom_presets_persist_export_and_import() {
     let win = dir.join("win.json");
     std::fs::write(
         &win,
-        serde_json::to_vec(&json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "From Windows", "platform": "windows",
+        serde_json::to_vec(&json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "From Windows", "platform": "windows",
             "bindings": [{"command": "edit.undo", "keys": "Ctrl+Z"}, {"command": "sequence.addEdit", "keys": "Ctrl+Alt+K"}, {"command": "no.such", "keys": "K"}]}))
         .unwrap(),
     )
@@ -172,25 +172,26 @@ fn custom_presets_persist_export_and_import() {
     assert_eq!(s.shortcuts.primary("sequence.addEdit"), Some(norm("Cmd+Alt+K")));
     assert!(s.shortcuts.for_command("edit.redo").is_empty(), "a command the file does not list has no key");
     s.execute("shortcuts.deletePreset", json!({"name": "My Keys"})).unwrap();
-    assert!(s.execute("shortcuts.deletePreset", json!({"name": "Open Editor Default"})).is_err());
+    assert!(s.execute("shortcuts.deletePreset", json!({"name": "Open Definitive Editor Default"})).is_err());
     // editing a built-in set kept the edits as a copy of it ("(Edited)"); only the deleted set is gone
     let custom = s.execute("shortcuts.presets", json!({})).unwrap()["custom"].clone();
     assert!(custom.as_array().unwrap().contains(&json!("From Windows")), "{custom}");
     assert!(!custom.as_array().unwrap().contains(&json!("My Keys")), "{custom}");
     // #2489: a built-in set's file imported again is listed, under a name of its own
-    let builtin = dir.join("Open Editor Default.json");
+    let builtin = dir.join("Open Definitive Editor Default.json");
     std::fs::write(
         &builtin,
-        serde_json::to_vec(&json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "Open Editor Default", "bindings": []})).unwrap(),
+        serde_json::to_vec(&json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "Open Definitive Editor Default", "bindings": []}))
+            .unwrap(),
     )
     .unwrap();
     let r = s.execute("shortcuts.import", json!({"path": builtin.to_string_lossy()})).unwrap();
-    assert_eq!(r["name"], json!("Open Editor Default (Imported)"));
+    assert_eq!(r["name"], json!("Open Definitive Editor Default (Imported)"));
     let presets = s.execute("shortcuts.presets", json!({})).unwrap();
-    assert_eq!(presets["active"], json!("Open Editor Default (Imported)"));
-    assert!(presets["custom"].as_array().unwrap().contains(&json!("Open Editor Default (Imported)")), "{presets}");
+    assert_eq!(presets["active"], json!("Open Definitive Editor Default (Imported)"));
+    assert!(presets["custom"].as_array().unwrap().contains(&json!("Open Definitive Editor Default (Imported)")), "{presets}");
     // the saved-set text of an export imports again under no built-in name
-    s.execute("shortcuts.loadPreset", json!({"name": "Open Editor Default"})).unwrap();
+    s.execute("shortcuts.loadPreset", json!({"name": "Open Definitive Editor Default"})).unwrap();
     let again = dir.join("again.json");
     s.execute("shortcuts.export", json!({"path": again.to_string_lossy()})).unwrap();
     let name = s.execute("shortcuts.import", json!({"path": again.to_string_lossy()})).unwrap()["name"].as_str().unwrap().to_string();
@@ -219,12 +220,12 @@ fn files_of_earlier_versions_migrate_once_and_stay() {
     let write = |name: &str, v: serde_json::Value| std::fs::write(folder.join(name), serde_json::to_vec(&v).unwrap()).unwrap();
     write(
         "active.json",
-        json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "Open Editor Default", "modified": true,
+        json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "Open Definitive Editor Default", "modified": true,
             "bindings": [{"command": "edit.undo", "keys": "Cmd+Alt+Z"}]}),
     );
     write(
         "Mine.json",
-        json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "Mine", "bindings": [{"command": "edit.redo", "keys": "Cmd+Alt+Y"}]}),
+        json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "Mine", "bindings": [{"command": "edit.redo", "keys": "Cmd+Alt+Y"}]}),
     );
     let mut s = Session::default();
     s.shortcuts.set_dir(&dir);
@@ -248,7 +249,7 @@ fn an_interrupted_migration_is_retried_from_the_old_files() {
     let dir = temp_dir("legacy-retry");
     let folder = dir.join("Keyboard Shortcuts");
     std::fs::create_dir_all(&folder).unwrap();
-    let active = json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "Open Editor Default", "modified": true,
+    let active = json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "Open Definitive Editor Default", "modified": true,
         "bindings": [{"command": "playback.toggle", "keys": "Cmd+Alt+P"}, {"command": "edit.undo", "keys": "Cmd+Z"}]});
     std::fs::write(folder.join("active.json"), serde_json::to_vec(&active).unwrap()).unwrap();
     let mut first = Session::default();
@@ -267,13 +268,13 @@ fn an_interrupted_migration_is_retried_from_the_old_files() {
 }
 
 /// A preset file of an earlier version without `active.json` imports as a set but is not selected:
-/// those versions used FilmCraft Default then.
+/// those versions used Open Definitive Editor Default then.
 #[test]
 fn migrated_sets_without_an_active_file_keep_the_default() {
     let dir = temp_dir("legacy-no-active");
     let folder = dir.join("Keyboard Shortcuts");
     std::fs::create_dir_all(&folder).unwrap();
-    let mine = json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "Mine", "bindings": [{"command": "edit.redo", "keys": "Cmd+Alt+Y"}]});
+    let mine = json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "Mine", "bindings": [{"command": "edit.redo", "keys": "Cmd+Alt+Y"}]});
     std::fs::write(folder.join("Mine.json"), serde_json::to_vec(&mine).unwrap()).unwrap();
     let mut s = Session::default();
     s.shortcuts.set_dir(&dir);
@@ -291,7 +292,7 @@ fn an_unreadable_profile_file_is_not_migrated_over() {
     let dir = temp_dir("legacy-unreadable");
     let folder = dir.join("Keyboard Shortcuts");
     std::fs::create_dir_all(&folder).unwrap();
-    let active = json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "Open Editor Default", "modified": true,
+    let active = json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "Open Definitive Editor Default", "modified": true,
         "bindings": [{"command": "edit.undo", "keys": "Cmd+Alt+Z"}]});
     std::fs::write(folder.join("active.json"), serde_json::to_vec(&active).unwrap()).unwrap();
     // a read that fails, and not because the file is missing
@@ -597,7 +598,7 @@ fn lost(set: &str, command: &str, keys: &str, runs: &str) -> DroppedKey {
     DroppedKey { set: set.into(), command: command.into(), keys: norm(keys), panel: None, runs: runs.into() }
 }
 
-/// #1737: the files of a FilmCraft from before the defaults left `⌃M` out off macOS have it and Export's `⌘M`, one key
+/// #1737: the files of an Open Definitive Editor from before the defaults left `⌃M` out off macOS have it and Export's `⌘M`, one key
 /// there. Export keeps it, as does any other Command key; the keys the user chose stay; and it is told once.
 #[test]
 fn old_files_leave_ctrl_m_to_export_off_macos() {
@@ -605,7 +606,7 @@ fn old_files_leave_ctrl_m_to_export_off_macos() {
         let dir = temp_dir(&format!("ctrl-m-{platform:?}"));
         let folder = dir.join("Keyboard Shortcuts");
         std::fs::create_dir_all(&folder).unwrap();
-        let active = json!({"format": "filmcraft-keyboard-shortcuts", "version": 1, "name": "Open Editor Default", "modified": true, "bindings": [
+        let active = json!({"format": "openeditor-keyboard-shortcuts", "version": 1, "name": "Open Definitive Editor Default", "modified": true, "bindings": [
             {"command": "markers.addRangeInOut", "keys": "Ctrl+M"}, {"command": "markers.addRangeInOut", "keys": "Cmd+Alt+F9"}, {"command": "mode.export", "keys": "Cmd+M"},
             {"command": "markers.addRange", "keys": "Ctrl+Shift+M"}, {"command": "markers.goPrev", "keys": "Cmd+Shift+M"},
             {"command": "edit.undo", "keys": "Cmd+Alt+Z"}]});
@@ -737,7 +738,7 @@ fn only_the_control_key_leaves_a_command_that_also_has_the_command_key() {
 #[test]
 fn an_imported_set_leaves_ctrl_m_to_export_and_says_so() {
     let dir = temp_dir("ctrl-m-import");
-    let old = json!({"format": "filmcraft-keyboard-shortcuts", "name": "Mine",
+    let old = json!({"format": "openeditor-keyboard-shortcuts", "name": "Mine",
         "bindings": [{"command": "markers.addRangeInOut", "keys": "Ctrl+M"}, {"command": "mode.export", "keys": "Cmd+M"}]})
     .to_string();
     let new = set_json("Mine", &[("markers.addRangeInOut", &["Ctrl+M"])]);

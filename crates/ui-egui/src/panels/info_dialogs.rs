@@ -19,17 +19,17 @@ use craft::ui::text::SelectableText;
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::FilmcraftApp;
+use crate::OpenEditorApp;
 
 struct ReadOnly;
 
 impl FormOwner for ReadOnly {
-    fn accept(&mut self, _: &mut FilmcraftApp, _: &egui::Context, _: &ParamResult) -> Accepted {
+    fn accept(&mut self, _: &mut OpenEditorApp, _: &egui::Context, _: &ParamResult) -> Accepted {
         Accepted::Close
     }
 }
 
-fn open_read_only(app: &mut FilmcraftApp, ctx: &egui::Context, command: &str, rows: Vec<Param>) {
+fn open_read_only(app: &mut OpenEditorApp, ctx: &egui::Context, command: &str, rows: Vec<Param>) {
     let Some((title, key, ok)): Option<(&'static str, &'static str, &'static str)> = super::menu_dialogs::meta(command) else { return };
     let form = HostedParamDialog::new(ctx, key, DialogFields::new(), move |fields| {
         ParamDialog::new(key, title, rows.clone())
@@ -48,7 +48,7 @@ fn string(value: &Value) -> String {
 }
 
 /// Open the Properties dialog for `info`.
-pub(crate) fn open_properties(app: &mut FilmcraftApp, ctx: &egui::Context, info: &Value) {
+pub(crate) fn open_properties(app: &mut OpenEditorApp, ctx: &egui::Context, info: &Value) {
     let mut rows = Vec::new();
     for (index, file) in info.as_array().into_iter().flatten().enumerate() {
         rows.push(Param::section(string(&file["name"])));
@@ -79,7 +79,7 @@ pub(crate) fn open_properties(app: &mut FilmcraftApp, ctx: &egui::Context, info:
             );
             line("colour", string(&video["color"]), |value| tlf!("Colour: {value}", value));
             // Built from the configuration, so the base layer's name is translated as in the Info panel.
-            let dolby_vision = serde_json::from_value::<filmcraft_engine::dolby_vision::DolbyVisionSummary>(video["dolbyVision"].clone())
+            let dolby_vision = serde_json::from_value::<openeditor_engine::dolby_vision::DolbyVisionSummary>(video["dolbyVision"].clone())
                 .map(|dv| dv.label(|base| crate::i18n::t(base).to_owned()))
                 .unwrap_or_default();
             line("dolbyVision", dolby_vision, |value| tlf!("Dolby Vision: {value}", value));
@@ -99,7 +99,7 @@ pub(crate) fn open_properties(app: &mut FilmcraftApp, ctx: &egui::Context, info:
 }
 
 /// Open the Source Settings dialog.
-pub(crate) fn open_source_settings(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_source_settings(app: &mut OpenEditorApp, ctx: &egui::Context) {
     match app.session.execute("clip.sourceSettings", json!({})) {
         Ok(info) => open_read_only(
             app,
@@ -116,7 +116,7 @@ pub(crate) fn open_source_settings(app: &mut FilmcraftApp, ctx: &egui::Context) 
 
 /// Open the report dialog: production's plain report, the app's name, a line per check with its mark, then each list
 /// written out as one wrapped line, closed by its one Close button.
-pub(crate) fn open_report(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_report(app: &mut OpenEditorApp, ctx: &egui::Context) {
     let report = super::menu_commands::system_report(app);
     let name = string(&report["app"]);
     // The app's name is the report's first plain line, in the body weight as the lines under it (production's).
@@ -157,7 +157,7 @@ pub(crate) fn open_report(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 pub(crate) struct SystemInfo {
-    /// The FilmCraft build line.
+    /// The Open Definitive Editor build line.
     head: String,
     /// The build architecture and graphics lines.
     rest: String,
@@ -212,10 +212,10 @@ impl Drop for Delivery {
 
 /// Collect an allowlisted snapshot on demand. Project data stays outside the copied report. The native part is read
 /// on a worker; with `collect_now` (a script or agent asked) it is also read here, and the whole report comes back.
-pub(crate) fn open_system_info(app: &mut FilmcraftApp, ctx: &egui::Context, collect_now: bool) -> Option<String> {
+pub(crate) fn open_system_info(app: &mut OpenEditorApp, ctx: &egui::Context, collect_now: bool) -> Option<String> {
     let adapter = app.gpu.as_ref().filter(|gpu| !gpu.broken.load(std::sync::atomic::Ordering::Relaxed)).map(|gpu| gpu.render_state.adapter.get_info());
     let platform = if cfg!(target_arch = "wasm32") { "Web" } else { std::env::consts::OS };
-    let head = format!("Open Editor {}", crate::os_window::display_version());
+    let head = format!("Open Definitive Editor {}", crate::os_window::display_version());
     let mut rest = format!("Build architecture: {}", std::env::consts::ARCH);
     if let Some(info) = adapter {
         rest.push_str(&format!("\nGPU: {}\nGraphics backend: {:?}", info.name, info.backend));
@@ -233,7 +233,7 @@ pub(crate) fn open_system_info(app: &mut FilmcraftApp, ctx: &egui::Context, coll
     #[cfg(not(target_arch = "wasm32"))]
     if diagnostics::available() {
         let delivery = Delivery { output: Arc::clone(&os), wake: ctx.clone(), fallback: fallback.clone(), block: None };
-        let spawned = std::thread::Builder::new().name("filmcraft-system-info".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("openeditor-system-info".into()).spawn(move || {
             let mut delivery = delivery;
             delivery.block = Some(os_block(&delivery.fallback));
         });
@@ -253,7 +253,7 @@ pub(crate) fn open_system_info(app: &mut FilmcraftApp, ctx: &egui::Context, coll
     report
 }
 
-pub(crate) fn show_system_info(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show_system_info(app: &mut OpenEditorApp, ui: &mut egui::Ui) {
     let Some(info) = app.system_info.as_mut() else { return };
     let os = info.os.lock().unwrap_or_else(PoisonError::into_inner).clone();
     let text = os.map(|os| compose(&info.head, &os, &info.rest));

@@ -1,4 +1,4 @@
-//! The shared harness of the scripted UI tests: the real `FilmcraftApp` runs headless under
+//! The shared harness of the scripted UI tests: the real `OpenEditorApp` runs headless under
 //! `egui_kittest` and is driven through the JSON control channel (`docs/control-protocol.md`).
 //!
 //! Each test file keeps its own `Driver` (its fields and the helpers that are genuinely its own),
@@ -16,13 +16,13 @@ use std::sync::mpsc::{Sender, channel};
 use std::time::{Duration, Instant};
 
 use egui_kittest::{Harness, HarnessBuilder};
-use filmcraft_engine::Session;
-use filmcraft_ui_egui::FilmcraftApp;
-use filmcraft_ui_egui::control::ControlRequest;
+use openeditor_engine::Session;
+use openeditor_ui_egui::OpenEditorApp;
+use openeditor_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 /// The harness every scripted test drives.
-pub type AppHarness = Harness<'static, FilmcraftApp>;
+pub type AppHarness = Harness<'static, OpenEditorApp>;
 
 /// Start the Media Browser in a test-owned folder before its first frame.
 pub fn in_browser_dir(mut session: Session, dir: &Path) -> Session {
@@ -45,10 +45,10 @@ pub fn demo_session() -> Session {
 /// A session on a 25 fps sequence of `size`, holding 4 s of Bars and Tone made for it and a subclip of the bars that
 /// Make Subclip made over media frames `frames`, restricting trims to them or not: (session, bars, subclip). 25 fps is
 /// not the default rate a subclip item reports for itself, so a value read at the wrong rate shows.
-pub fn bars_and_subclip(size: (u32, u32), frames: (i64, i64), restrict_trims: bool) -> (Session, filmcraft_project::ItemId, filmcraft_project::ItemId) {
+pub fn bars_and_subclip(size: (u32, u32), frames: (i64, i64), restrict_trims: bool) -> (Session, openeditor_project::ItemId, openeditor_project::ItemId) {
     let mut session = Session::default();
     session.execute("file.newSequence", json!({"fps": 25, "width": size.0, "height": size.1})).expect("sequence");
-    let item = |r: Value| filmcraft_project::ItemId(r["item"].as_u64().expect("item"));
+    let item = |r: Value| openeditor_project::ItemId(r["item"].as_u64().expect("item"));
     let bars = item(session.execute("file.newBarsAndTone", json!({"seconds": 4})).expect("bars"));
     let params = json!({"item": bars.0, "startFrame": frames.0, "endFrame": frames.1, "restrictTrims": restrict_trims});
     let subclip = item(session.execute("clip.makeSubclip", params).expect("subclip"));
@@ -62,45 +62,45 @@ pub fn harness<S>() -> HarnessBuilder<S> {
 }
 
 /// The usual harness: a 1600×980 window that may take up to 10 000 steps to settle.
-pub fn builder() -> HarnessBuilder<FilmcraftApp> {
+pub fn builder() -> HarnessBuilder<OpenEditorApp> {
     harness().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000)
 }
 
-/// `FILMCRAFT_UI_SNAPSHOT_DIR`: where tests write PNGs of the window (off by default).
+/// `OPENEDITOR_UI_SNAPSHOT_DIR`: where tests write PNGs of the window (off by default).
 pub fn snapshot_dir() -> Option<PathBuf> {
-    std::env::var_os("FILMCRAFT_UI_SNAPSHOT_DIR").map(PathBuf::from)
+    std::env::var_os("OPENEDITOR_UI_SNAPSHOT_DIR").map(PathBuf::from)
 }
 
-/// `FILMCRAFT_UI_SHOTS`: where tests write screenshots that must render (off by default).
+/// `OPENEDITOR_UI_SHOTS`: where tests write screenshots that must render (off by default).
 pub fn shots_dir() -> Option<PathBuf> {
-    std::env::var_os("FILMCRAFT_UI_SHOTS").map(PathBuf::from)
+    std::env::var_os("OPENEDITOR_UI_SHOTS").map(PathBuf::from)
 }
 
 /// `b` with a wgpu renderer when [`snapshot_dir`] is set.
-pub fn with_snapshots(b: HarnessBuilder<FilmcraftApp>) -> HarnessBuilder<FilmcraftApp> {
+pub fn with_snapshots(b: HarnessBuilder<OpenEditorApp>) -> HarnessBuilder<OpenEditorApp> {
     if snapshot_dir().is_some() { b.wgpu() } else { b }
 }
 
 /// `b` with a wgpu renderer at 1 pixel per point when [`shots_dir`] is set.
-pub fn with_shots(b: HarnessBuilder<FilmcraftApp>) -> HarnessBuilder<FilmcraftApp> {
+pub fn with_shots(b: HarnessBuilder<OpenEditorApp>) -> HarnessBuilder<OpenEditorApp> {
     if shots_dir().is_some() { b.wgpu().with_pixels_per_point(1.0) } else { b }
 }
 
 /// Build the harness around `app`, with the headless framework (theme, fonts) installed.
-pub fn build(b: HarnessBuilder<FilmcraftApp>, app: FilmcraftApp) -> AppHarness {
+pub fn build(b: HarnessBuilder<OpenEditorApp>, app: OpenEditorApp) -> AppHarness {
     b.build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        openeditor_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
     })
 }
 
 /// The app on `session`, listening on a control channel; returns the harness and the sender.
-pub fn launch(session: Session, b: HarnessBuilder<FilmcraftApp>) -> (AppHarness, Sender<ControlRequest>) {
+pub fn launch(session: Session, b: HarnessBuilder<OpenEditorApp>) -> (AppHarness, Sender<ControlRequest>) {
     let (tx, rx) = channel();
     // built on the harness's own context: what the app keeps of it (the theme store's repaint) wakes this harness
     let harness = b.build_eframe(move |cc| {
-        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+        openeditor_ui_egui::framework::install_headless(&cc.egui_ctx);
+        OpenEditorApp::new(session, &cc.egui_ctx).with_control(rx)
     });
     (harness, tx)
 }
@@ -389,7 +389,7 @@ impl MemoryServices {
     }
 }
 
-impl filmcraft_engine::Services for MemoryServices {
+impl openeditor_engine::Services for MemoryServices {
     fn read_file(&self, path: &str) -> std::io::Result<Vec<u8>> {
         self.file(path).ok_or_else(|| std::io::ErrorKind::NotFound.into())
     }
@@ -401,7 +401,7 @@ impl filmcraft_engine::Services for MemoryServices {
 }
 
 /// The demo's Footage bin and its media items.
-pub fn demo_footage(app: &FilmcraftApp) -> (u64, Vec<u64>) {
+pub fn demo_footage(app: &OpenEditorApp) -> (u64, Vec<u64>) {
     let bin = app
         .session
         .project
@@ -409,11 +409,11 @@ pub fn demo_footage(app: &FilmcraftApp) -> (u64, Vec<u64>) {
         .children
         .iter()
         .find_map(|e| match e {
-            filmcraft_project::BinEntry::Bin(b) if b.name == "Footage" => Some(b.clone()),
+            openeditor_project::BinEntry::Bin(b) if b.name == "Footage" => Some(b.clone()),
             _ => None,
         })
         .expect("Footage bin");
-    let items = bin.children.iter().filter_map(|e| if let filmcraft_project::BinEntry::Item(i) = e { Some(i.0) } else { None }).collect();
+    let items = bin.children.iter().filter_map(|e| if let openeditor_project::BinEntry::Item(i) = e { Some(i.0) } else { None }).collect();
     (bin.id.0, items)
 }
 
@@ -515,7 +515,7 @@ pub trait Drive {
     }
 
     /// The app under test.
-    fn app(&mut self) -> &mut FilmcraftApp {
+    fn app(&mut self) -> &mut OpenEditorApp {
         self.parts().0.state_mut()
     }
 
@@ -659,7 +659,7 @@ pub trait Launch: Drive + Sized {
     fn from_parts(harness: AppHarness, tx: Sender<ControlRequest>) -> Self;
 
     /// The app on `session`, built from `b`, after its first frames.
-    fn open(session: Session, b: HarnessBuilder<FilmcraftApp>) -> Self {
+    fn open(session: Session, b: HarnessBuilder<OpenEditorApp>) -> Self {
         let (harness, tx) = launch(session, b);
         start(Self::from_parts(harness, tx))
     }
@@ -687,7 +687,7 @@ macro_rules! impl_drive {
         impl $crate::support::Drive for $driver {
             fn parts(
                 &mut self,
-            ) -> (&mut $crate::support::AppHarness, &::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>) {
+            ) -> (&mut $crate::support::AppHarness, &::std::sync::mpsc::Sender<::openeditor_ui_egui::control::ControlRequest>) {
                 (&mut self.harness, &self.tx)
             }
             $($($item)*)?
@@ -704,13 +704,13 @@ macro_rules! driver {
         $(#[$meta])*
         $vis struct $driver {
             $vis harness: $crate::support::AppHarness,
-            $vis tx: ::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>,
+            $vis tx: ::std::sync::mpsc::Sender<::openeditor_ui_egui::control::ControlRequest>,
         }
         $crate::support::impl_drive!($driver $(, $($item)*)?);
         impl $crate::support::Launch for $driver {
             fn from_parts(
                 harness: $crate::support::AppHarness,
-                tx: ::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>,
+                tx: ::std::sync::mpsc::Sender<::openeditor_ui_egui::control::ControlRequest>,
             ) -> Self {
                 Self { harness, tx }
             }
@@ -720,7 +720,7 @@ macro_rules! driver {
         $(#[$meta])*
         $vis struct $driver {
             $vis harness: $crate::support::AppHarness,
-            $vis tx: ::std::sync::mpsc::Sender<::filmcraft_ui_egui::control::ControlRequest>,
+            $vis tx: ::std::sync::mpsc::Sender<::openeditor_ui_egui::control::ControlRequest>,
             $($(#[$fmeta])* $vis $field: $ty,)*
         }
         $crate::support::impl_drive!($driver $(, $($item)*)?);
