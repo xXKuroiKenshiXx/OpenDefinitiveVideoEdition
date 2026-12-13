@@ -37,11 +37,14 @@ pub mod omf;
 #[allow(dead_code, reason = "Legacy parser fixtures retained for their regression tests")]
 mod otio;
 
+pub mod premiere;
+
 mod common;
 mod comp;
 mod timeline_model;
 pub use craft_audio::essence_pcm as wav;
-#[cfg(test)]
+// The writing half of these helpers is only used by tests; the Premiere reader uses the reading half.
+#[cfg_attr(not(test), allow(dead_code))]
 mod xml;
 
 use std::collections::{BTreeMap, HashMap};
@@ -165,7 +168,7 @@ impl Format {
 pub fn detect(bytes: &[u8], extension: Option<&str>) -> Option<Format> {
     // Premiere saves gzip-compressed XML that nothing else here reads, so the name decides; a damaged
     // file then gets the Premiere reader's parse error, not "unsupported".
-    if extension.and_then(Format::from_extension) == Some(Format::Prproj) {
+    if extension.and_then(Format::from_extension) == Some(Format::Prproj) || premiere::sniff(bytes) {
         return Some(Format::Prproj);
     }
     if aaf::sniff(bytes) {
@@ -345,7 +348,11 @@ pub fn import_with(bytes: &[u8], format: Format, opts: &ImportOptions) -> Result
         return Ok((imported, report));
     }
     if format == Format::Prproj {
-        // gzip or plain XML: `craft-prproj` takes the bytes as they are on disk.
+        // The native reader carries titles, text layers and more effects; `craft-prproj` takes
+        // whatever it cannot read (gzip or plain XML, the bytes as they are on disk).
+        if let Ok(read) = premiere::import_project(bytes, opts) {
+            return Ok(read);
+        }
         let mut report = Report::default();
         let mut imported = timeline_model::import_prproj(bytes, opts, &mut report)?;
         finish_import(&mut imported, &mut report)?;

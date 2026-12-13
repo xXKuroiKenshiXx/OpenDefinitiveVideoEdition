@@ -6844,6 +6844,7 @@ dependencies = [
  "craft-audio",
  "craft-prproj",
  "craft-timeline",
+ "flate2",
  "openeditor-cfb",
  "openeditor-color",
  "openeditor-geom",
