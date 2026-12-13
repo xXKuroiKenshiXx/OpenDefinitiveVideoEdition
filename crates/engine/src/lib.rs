@@ -80,6 +80,7 @@ pub mod transcript_export;
 pub mod transcript_long;
 pub mod transcript_search;
 pub mod trim;
+pub mod voice_clean;
 pub mod voiceover;
 
 use std::sync::Arc;
@@ -663,6 +664,8 @@ pub struct Session {
     pub tts_preview: Option<Arc<openeditor_tts::Audio>>,
     /// Synthesized narrations (`tts.render` fills it from a background job).
     pub tts_cache: narration::SynthCache,
+    /// Clean Voice results waiting to be put in place ([`voice_clean::apply_ready`]).
+    pub voice_clean: voice_clean::Queue,
     /// Dynamic (J/K/L) trimming and trim-mode loop playback in progress.
     pub trim_play: trim::TrimPlayback,
     /// Keyboard shortcuts (active bindings, presets; `shortcuts.*` commands).
@@ -842,6 +845,7 @@ impl Session {
             voiceover: Default::default(),
             tts_preview: None,
             tts_cache: Default::default(),
+            voice_clean: Default::default(),
             trim_play: Default::default(),
             shortcuts: shortcuts::Shortcuts::new(),
             offline: Default::default(),

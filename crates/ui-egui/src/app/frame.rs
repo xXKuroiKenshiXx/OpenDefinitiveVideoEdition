@@ -71,6 +71,12 @@ impl OpenEditorApp {
         // Text to Speech panel selection and its repaint cadence are presentation state; they do
         // not poll a background queue.
         panels::tts::follow_selection(self);
+        // Cleaned recordings finished in the background go in place of the clips' sound.
+        if !openeditor_engine::voice_clean::apply_ready(&mut self.session).is_empty() {
+            ctx.request_repaint();
+        }
+        // Voice cleanup asks before its one-time model download.
+        crate::voice_clean::dialog(self, &ctx);
         panels::graphics::session::reconcile(self);
         // One request per bring-forward: this pass's dock runs all pass it, and a later pass does
         // not take the stacking back.

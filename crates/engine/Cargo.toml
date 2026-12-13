@@ -11,6 +11,8 @@ workspace = true
 
 [features]
 default = []
+# Neural speech noise reduction (DeepFilterNet 3 on tract); its model is downloaded on first use.
+voice-clean = ["dep:openeditor-denoise", "openeditor-tts/download"]
 # Speech-to-text with Whisper (candle, CPU). Off by default and in wasm builds.
 whisper = ["craft-asr/candle"]
 # Speech-model downloads over HTTPS.
@@ -19,6 +21,7 @@ speech-download = ["craft-asr/download"]
 neural-voices = ["openeditor-tts/kokoro", "openeditor-tts/download", "speech-download"]
 
 [dependencies]
+openeditor-denoise = { workspace = true, optional = true }
 # `control`: the agent settings saved in the preferences (`integrations`); no UI and no network, every target.
 craft = { workspace = true, features = ["keymap", "control"] }
 openeditor-time = { workspace = true }

@@ -45,6 +45,7 @@ openeditor-gpu = { path = "crates/gpu" }
 openeditor-scopes = { path = "crates/scopes" }
 openeditor-export = { path = "crates/export" }
 openeditor-format = { path = "crates/format" }
+openeditor-denoise = { path = "crates/denoise" }
 openeditor-engine = { path = "crates/engine" }
 openeditor-ui-egui = { path = "crates/ui-egui" }
 openeditor-automation = { path = "crates/automation" }
@@ -175,6 +176,9 @@ incremental = true
 
 # Keep the complete egui family and native event bridge on reviewed fork commits.
 [patch.crates-io]
+# Voice cleanup: tract-core's `anymap3` (its licence names BlueOak-1.0.0, not on the allowlist) is
+# provided by anymap2 (MIT OR Apache-2.0) through crates/anymap3-shim.
+anymap3 = { path = "crates/anymap3-shim" }
 # BEGIN port-kit framework overrides
 krilla = { path = "vendor/craft-libs/vendor/krilla" }
 hayro = { path = "vendor/craft-libs/vendor/hayro" }

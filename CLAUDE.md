@@ -12,6 +12,18 @@ Editor de vídeo en Rust, derivado de FilmCraft. Lee primero `README.md` y `ROAD
   vía.
 - Una responsabilidad por crate o módulo.
 
+## Arquitectura
+
+- Rust puro, interfaz con egui sobre wgpu. Dependencias de git incluidas en `vendor/`.
+- `crates/engine`: órdenes y sesión. `crates/ui-egui`: interfaz. `crates/interchange`: importar y exportar.
+  `apps/openeditor`: el programa.
+- Compilar: `compilar.bat` o `cargo build --profile local -p openeditor` (queda en `target/local/`).
+- Probar sin clics: `openeditor --control <puerto>` (ver `docs/control-protocol.md`). Las pruebas necesitan
+  `RUST_MIN_STACK=16777216`.
+- Las crates y el ejecutable se llaman `openeditor`; el nombre visible es Open Definitive Editor. Los proyectos
+  conservan el formato de FilmCraft.
+- Pendientes: `FEATURES.md`. Código de otros forks: `docs/credits-forks.md`.
+
 `AGENTS.md` son las reglas del proyecto original: sigue sus convenciones técnicas. Donde choquen con este archivo,
 manda este (por ejemplo, se puede portar código propio de OpenPremier).
 
