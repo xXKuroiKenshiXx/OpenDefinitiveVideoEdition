@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Definitive Video Editor · Documentación</title>
+<style>
+  :root { --ink:#111827; --soft:#4b5563; --line:#e5e7eb; --paper:#fff; --accent:#2563eb; --code:#f3f4f6; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#f3f4f6; --soft:#9ca3af; --line:#27303f; --paper:#0f131a; --accent:#60a5fa; --code:#1a202b; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.65 system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:1; display:flex; gap:16px; align-items:center; padding:12px 24px; border-bottom:1px solid var(--line); background:var(--paper); }
+  header b { white-space:nowrap; }
+  header input { margin-left:auto; width:min(280px, 40vw); padding:7px 12px; border:1px solid var(--line); border-radius:8px; background:var(--code); color:var(--ink); font:inherit; }
+  .layout { display:grid; grid-template-columns:240px minmax(0, 760px); gap:48px; max-width:1100px; margin:0 auto; padding:0 24px; }
+  nav { position:sticky; top:62px; align-self:start; max-height:calc(100vh - 62px); overflow:auto; padding:24px 0; }
+  nav h2 { margin:20px 0 6px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  nav a { display:block; padding:3px 0; color:var(--soft); text-decoration:none; }
+  nav a[aria-current="page"] { color:var(--accent); font-weight:600; }
+  main { padding:32px 0 80px; }
+  h1 { font-size:32px; margin:0 0 8px; line-height:1.2; }
+  h2 { margin-top:36px; }
+  a { color:var(--accent); }
+  kbd, code { padding:2px 6px; border-radius:6px; background:var(--code); font:14px ui-monospace, monospace; }
+  table { width:100%; border-collapse:collapse; } td, th { padding:8px; border-bottom:1px solid var(--line); text-align:left; }
+  article { display:none; } article.on { display:block; }
+  @media (max-width:760px) { .layout { grid-template-columns:1fr; gap:0; } nav { position:static; max-height:none; border-bottom:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header><b>Open Definitive Video Editor</b><input type="search" placeholder="Buscar en la documentación" aria-label="Buscar"></header>
+<div class="layout">
+<nav>
+  <h2>Primeros pasos</h2><a href="#inicio">Introducción</a><a href="#instalar">Compilar y abrir</a>
+  <h2>Edición</h2><a href="#premiere">Si vienes de Premiere</a><a href="#audio">Limpiar audio</a><a href="#sonidos">Efectos de sonido</a>
+</nav>
+<main>
+  <article id="inicio"><h1>Introducción</h1><p>Un editor de vídeo libre escrito en Rust, derivado de FilmCraft. Esta web es una primera demostración de la documentación.</p>
+    <p>Ejemplo: abre el proyecto de demostración desde la pantalla de inicio, mueve el cabezal con las flechas y pulsa <kbd>Espacio</kbd> para reproducir.</p></article>
+  <article id="instalar"><h1>Compilar y abrir</h1><p>En Windows, doble clic en <code>compilar.bat</code>. O bien:</p><p><code>cargo run --profile local -p openeditor</code></p></article>
+  <article id="premiere"><h1>Si vienes de Premiere</h1><p>Abre un proyecto <code>.prproj</code>: se importan sus secuencias, clips, títulos, color y la mayoría de los efectos.</p>
+    <p>Para bajar la versión de un proyecto usa <b>Archivo ▸ Downgrade Premiere Project…</b></p></article>
+  <article id="audio"><h1>Limpiar audio</h1><p>En el panel Efectos, abre <b>Presets</b> y arrastra uno a un clip de audio.</p>
+    <table><tr><th>Preset</th><th>Qué hace</th></tr>
+    <tr><td>Voice Noise Cleanup</td><td>Quita graves molestos y reduce el ruido constante.</td></tr>
+    <tr><td>Voice Podcast</td><td>Limpieza, compresión suave y algo de presencia.</td></tr></table></article>
+  <article id="sonidos"><h1>Efectos de sonido</h1><p>En <code>assets/sfx</code> hay sonidos propios (CC0): transiciones, obturador, pitidos e impactos. Se importan como cualquier archivo de audio.</p></article>
+</main>
+</div>
+<script>
+  const pages = [...document.querySelectorAll("article")];
+  const links = [...document.querySelectorAll("nav a")];
+  const show = () => {
+    const id = pages.some(p => "#" + p.id === location.hash) ? location.hash.slice(1) : pages[0].id;
+    pages.forEach(p => p.classList.toggle("on", p.id === id));
+    links.forEach(a => a.hash === "#" + id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    scrollTo(0, 0);
+  };
+  addEventListener("hashchange", show);
+  document.querySelector("input").addEventListener("input", event => {
+    const query = event.target.value.trim().toLowerCase();
+    links.forEach(a => a.hidden = !!query && !document.querySelector(a.hash).textContent.toLowerCase().includes(query));
+  });
+  show();
+</script>
+</body>
+</html>
