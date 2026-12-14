@@ -6,7 +6,7 @@ const menu = document.querySelector(".menu");
 const finder = document.querySelector(".finder");
 const field = finder.querySelector("input");
 const list = finder.querySelector("ul");
-const title = page => page.querySelector("h1").textContent;
+const title = page => page.querySelector("h1, h2")?.textContent.trim() || page.id;
 // Accent- and case-insensitive: "edicion" finds "Edición".
 const plain = text => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const index = pages.map(page => {
@@ -18,6 +18,8 @@ const index = pages.map(page => {
 
 function show() {
   const at = Math.max(0, pages.findIndex(page => "#" + page.id === location.hash));
+  document.title = `${title(pages[at])} · Open Definitive Video Editor`;
+  document.documentElement.classList.add("ready");
   pages.forEach((page, i) => page.classList.toggle("on", i === at));
   side.querySelectorAll("a").forEach(link => {
     if (link.hash === "#" + pages[at].id) link.setAttribute("aria-current", "page");
