@@ -776,6 +776,14 @@ fn route_command(
     if !app.engine_call && app.ui.focused == PanelKind::Script && crate::panels::script::history_enabled(app, id).is_some() {
         return crate::panels::script::execute(app, id, params);
     }
+    // Copy in Effect Controls takes the selected effect, not the clip that carries it.
+    if id == "edit.copy"
+        && app.ui.focused == PanelKind::EffectControls
+        && !ctx.text_edit_focused()
+        && app.session.state.selected_effect.as_ref().is_some_and(|e| crate::panels::effect_controls::selected_clips(app).iter().any(|(c, _, _)| *c == e.clip))
+    {
+        return route_command(app, ctx, "edit.copyEffect", params, pasted);
+    }
     if app.ui.focused == PanelKind::Script && params.as_object().is_none_or(|map| map.is_empty()) && matches!(id, "edit.copy" | "edit.paste") {
         // An open row or label editor pastes its own text (its Copy is the text field's, above): the menu's click and
         // an automation client's invoke reach the field, not the panel behind it. Paste is the framework's edit command,
@@ -1389,7 +1397,7 @@ fn route_command(
         reveal_playhead(app, ctx);
     }
     let filled_clipboard = match id {
-        "edit.copy" | "edit.cut" => r.is_ok(),
+        "edit.copy" | "edit.cut" | "edit.copyEffect" => r.is_ok(),
         // over a range with no clips on the targeted tracks they leave the clipboard (and the OS one) as it was
         "sequence.lift" | "sequence.extract" => r.as_ref().is_ok_and(|v| v["copied"].as_u64().is_some_and(|n| n > 0)),
         _ => false,
@@ -1456,7 +1464,12 @@ enum Media {
 /// clip names there, like other editors put their own data on the clipboard, so Ctrl+V pastes the
 /// clips right after a copy.
 fn put_clip_names_on_system_clipboard(app: &OpenEditorApp, ctx: &egui::Context) {
-    let names: Vec<&str> = app.session.state.clipboard.iter().map(|(_, _, c)| c.name.as_str()).collect();
+    let state = &app.session.state;
+    let mut names: Vec<&str> = state.clipboard.iter().map(|(_, _, c)| c.name.as_str()).collect();
+    // An effect or a transition copied alone replaces whatever media was on the system clipboard,
+    // or Paste would bring that in instead.
+    names.extend(state.effect_clipboard.iter().map(|p| p.name.as_str()));
+    names.extend(state.transition_clipboard.iter().map(|(_, t)| t.effect.effect.as_str()));
     if names.is_empty() {
         return;
     }

@@ -972,14 +972,19 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
     if clips.is_empty() {
         return Err(bad("presets.apply", "select clips first"));
     }
+    apply_to_clips(s, &preset, &clips, &format!("Apply Preset {}", preset.name))
+}
+
+/// Put a preset's effects on `clips` (video effects on video clips, audio on audio), as one
+/// undo step `label`.
+pub(crate) fn apply_to_clips(s: &mut Session, preset: &EffectPreset, clips: &[ClipId], label: &str) -> Result<Value> {
     let has_video = preset.effects.iter().any(|e| e.def().is_some_and(|d| d.kind != openeditor_project::EffectKind::Audio));
     let has_audio = preset.effects.iter().any(|e| e.def().is_some_and(|d| d.kind == openeditor_project::EffectKind::Audio));
     let sizes: Vec<(ClipId, (u32, u32))> = {
         let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
         clips.iter().filter_map(|c| seq.find_item(*c).map(|(_, it)| (*c, clip_size(s, it)))).collect()
     };
-    let label = format!("Apply Preset {}", preset.name);
-    let n = s.edit_sequence(&label, |q, _, _| {
+    let n = s.edit_sequence(label, |q, _, _| {
         let mut n = 0;
         for t in q.all_tracks_mut() {
             let is_audio_track = t.kind == TrackKind::Audio;
@@ -988,7 +993,7 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
             }
             for it in t.items.iter_mut().filter(|i| clips.contains(&i.id)) {
                 let size = sizes.iter().find(|(c, _)| *c == it.id).map(|x| x.1).unwrap_or(hd());
-                let fx: Vec<_> = instantiate(&preset, it, size)
+                let fx: Vec<_> = instantiate(preset, it, size)
                     .into_iter()
                     .filter(|e| e.def().is_some_and(|d| (d.kind == openeditor_project::EffectKind::Audio) == is_audio_track))
                     .collect();
@@ -1004,6 +1009,18 @@ fn apply(s: &mut Session, p: &Value) -> Result<Value> {
         Ok(n)
     })?;
     Ok(json!({"applied": n}))
+}
+
+/// The selected effect as a preset named after it, keyframes kept relative to the clip's start.
+pub(crate) fn capture_for_clipboard(s: &Session, sel: &crate::EffectSel) -> Result<EffectPreset> {
+    let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
+    let gone = || EngineError::Other("the selected effect is gone".into());
+    let (_, it) = seq.find_item(sel.clip).ok_or_else(gone)?;
+    let index = sel.index(&it.effects).ok_or_else(gone)?;
+    let effect = it.effects.get(index).ok_or_else(gone)?;
+    let name = effect.def().map_or(effect.effect.as_str(), |d| d.name).to_string();
+    let mt = it.source_time_at(s.playhead().clamp(it.start, it.end() - Tick(1)));
+    Ok(capture(it, &[index], &name, "", Some(KeyframeMode::AnchorToIn), mt, clip_size(s, it)))
 }
 
 /// Apply a preset to one effect already on a clip (Effect Controls ▸ right-click ▸ Apply Preset):

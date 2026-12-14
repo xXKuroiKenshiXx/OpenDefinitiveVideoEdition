@@ -146,6 +146,11 @@ fn has_clips_or_captions(s: &Session) -> std::result::Result<(), String> {
     has_seq(s)?;
     if s.state.selection.is_empty() && s.state.caption_selection.is_empty() { Err("no clips or captions selected".into()) } else { Ok(()) }
 }
+/// Something Copy can take: clips, captions or a transition.
+fn has_copyable(s: &Session) -> std::result::Result<(), String> {
+    has_seq(s)?;
+    if s.state.transition_selection.is_empty() { has_clips_or_captions(s) } else { Ok(()) }
+}
 /// Clips or captions selected (Clear / Ripple Delete work on either).
 fn has_any_selection(s: &Session) -> std::result::Result<(), String> {
     has_seq(s)?;
@@ -215,7 +220,12 @@ pub(crate) fn has_project_selection(s: &Session) -> std::result::Result<(), Stri
 }
 fn has_clipboard(s: &Session) -> std::result::Result<(), String> {
     has_seq(s)?;
-    if s.state.clipboard.is_empty() && s.state.caption_clipboard.is_empty() { Err("clipboard is empty".into()) } else { Ok(()) }
+    let st = &s.state;
+    if st.clipboard.is_empty() && st.caption_clipboard.is_empty() && st.effect_clipboard.is_none() && st.transition_clipboard.is_none() {
+        Err("clipboard is empty".into())
+    } else {
+        Ok(())
+    }
 }
 
 /// The ids a caller named under `many` (a list) or `one` (a single id), when the command documents
@@ -2289,12 +2299,18 @@ fn build() -> Vec<CommandSpec> {
             })?;
             Ok(Value::Null)
         }),
-        cmd!("edit.copy", "Copy", ["Edit"], Some("Cmd+C"), "{}", has_clips_or_captions, |s, _| {
+        cmd!("edit.copy", "Copy", ["Edit"], Some("Cmd+C"), "{}", has_copyable, |s, _| {
+            if s.state.selection.is_empty() && !s.state.transition_selection.is_empty() {
+                return crate::attribute_clipboard::copy_transition(s);
+            }
             if s.state.selection.is_empty() {
                 return Ok(json!({"copied": crate::captions::copy(s)}));
             }
             copy_selection(s);
             Ok(json!({"copied": s.state.clipboard.len()}))
+        }),
+        cmd!("edit.copyEffect", "Copy Effect", [], None, "{} (the effect selected in Effect Controls)", has_seq, |s, _| {
+            crate::attribute_clipboard::copy_effect(s)
         }),
         cmd!("edit.paste", "Paste", ["Edit"], Some("Cmd+V"), "{}", has_clipboard, |s, _| paste(s, false)),
         cmd!("edit.pasteInsert", "Paste Insert", ["Edit"], Some("Cmd+Shift+V"), "{}", has_clipboard, |s, _| paste(s, true)),
@@ -4942,6 +4958,8 @@ fn set_clipboard(st: &mut crate::EditorState, (clips, markers): Clipboard) {
     st.clipboard_markers = markers;
     st.clipboard_transitions.clear();
     st.caption_clipboard.clear();
+    st.effect_clipboard = None;
+    st.transition_clipboard = None;
 }
 
 /// Put a Lift or Extract cut on the clipboard; returns how many clips it holds (0 leaves the
@@ -4985,6 +5003,12 @@ fn cut_range(q: &openeditor_project::Sequence, tracks: &[TrackId], range: TimeRa
 /// overwriting). Caption clipboards go to the caption track. Pasted clips get fresh ids, links
 /// and groups of their own, are selected, and the playhead moves to their end.
 fn paste(s: &mut Session, insert: bool) -> Result<Value> {
+    if s.state.effect_clipboard.is_some() {
+        return crate::attribute_clipboard::paste_effect(s);
+    }
+    if s.state.transition_clipboard.is_some() {
+        return crate::attribute_clipboard::paste_transition(s);
+    }
     if !s.state.caption_clipboard.is_empty() {
         return crate::captions::paste(s, insert);
     }

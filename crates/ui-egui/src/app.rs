@@ -523,6 +523,8 @@ impl OpenEditorApp {
     }
 }
 
+mod space_plays;
+
 impl eframe::App for OpenEditorApp {
     /// Before each frame: hand the runtime the app's input (`framework::before_input`), note the
     /// root window's focus and record the facts of the frame's raw events the app reads later.
@@ -534,6 +536,7 @@ impl eframe::App for OpenEditorApp {
         crate::framework::restore_dropped_paste_press(ctx, raw_input);
         crate::framework::note_press_suffix(ctx, &raw_input.events);
         crate::framework::note_escape(ctx, &raw_input.events);
+        space_plays::release_clicked_focus(ctx, &raw_input.events);
     }
 
     /// Eframe's hidden logic callback: run the logic pass. The root window's close path runs last.

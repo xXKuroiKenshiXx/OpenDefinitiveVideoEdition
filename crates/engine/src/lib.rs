@@ -36,6 +36,7 @@ pub mod media_pool;
 mod premiere_downgrade;
 
 use media_pool::OfflineChange;
+mod attribute_clipboard;
 #[cfg(not(target_arch = "wasm32"))]
 mod media_queue;
 pub mod media_watch;
@@ -590,6 +591,13 @@ pub struct EditorState {
     /// places whichever was copied last.
     #[serde(skip)]
     pub caption_clipboard: Vec<(usize, openeditor_project::Caption)>,
+    /// An effect copied from Effect Controls, held as a preset so Paste can put it on any clip.
+    /// Copying anything else empties it, so Paste places whichever was copied last.
+    #[serde(skip)]
+    pub effect_clipboard: Option<presets::EffectPreset>,
+    /// A transition copied on its own from the Timeline, with its track kind.
+    #[serde(skip)]
+    pub transition_clipboard: Option<(openeditor_project::TrackKind, openeditor_project::Transition)>,
     /// The last Edit ▸ Find… (Find Next continues it).
     #[serde(default)]
     pub find: Option<project_tools::FindState>,
@@ -1827,6 +1835,8 @@ const MAX_SUBCLIP_CHAIN: usize = 16;
 mod aaf_omf_tests;
 #[cfg(test)]
 mod animated_image_tests;
+#[cfg(test)]
+mod attribute_clipboard_tests;
 #[cfg(test)]
 mod audio_effects_tests;
 #[cfg(test)]
