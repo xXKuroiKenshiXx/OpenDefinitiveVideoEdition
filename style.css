@@ -80,3 +80,14 @@ mark { background:#fde68a; color:#111827; border-radius:3px; }
   .side { display:none; position:static; height:auto; padding-bottom:16px; border-bottom:1px solid var(--line); }
   .side.open { display:block; }
 }
+
+.sound-previews { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:10px; }
+.sound-previews details { min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--wash); padding:8px 12px; }
+.sound-previews summary, .preset-preview summary { cursor:pointer; color:var(--ink); }
+.sound-previews details:hover, .sound-previews details:focus-within { border-color:var(--accent); }
+.sound-previews audio { display:block; width:100%; max-width:100%; margin:8px 0 2px; }
+@media (prefers-reduced-motion:no-preference) {
+  .sound-previews details { transition:border-color .16s ease; }
+  .sound-previews details[open] audio, .preset-preview[open] p { animation:preview-in .18s ease-out; transform-origin:top left; }
+  @keyframes preview-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
+}

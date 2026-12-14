@@ -126,3 +126,13 @@ document.querySelector(".theme").addEventListener("click", () => theme(document.
 
 addEventListener("hashchange", show);
 show();
+
+const samples = document.querySelectorAll(".sound-previews audio");
+for (const sample of samples) {
+  sample.addEventListener("play", () => {
+    for (const other of samples) if (other !== sample) other.pause();
+  });
+  const preview = sample.closest("details");
+  preview.addEventListener("toggle", () => { if (!preview.open) sample.pause(); });
+}
+addEventListener("hashchange", () => { for (const sample of samples) sample.pause(); });

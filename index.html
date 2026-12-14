@@ -28,9 +28,12 @@
   <a class="main-link" href="#premiere"><i style="--c:#f59e0b">⇄</i>Vienes de otro editor</a>
   <h2>Primeros pasos</h2>
   <a href="#instalar">Compilar y abrir</a><a href="#primeros-pasos">Tu primera edición</a><a href="#atajos">Atajos básicos</a>
+  <h2>Manual</h2>
+  <a href="#manual">Guía por flujo de trabajo</a>
   <h2>Importar</h2>
   <a href="#premiere">Proyectos de Premiere</a><a href="#libres">Editores libres</a>
   <h2>Audio</h2>
+  <a href="#subtitulos">Transcripción y subtítulos</a>
   <a href="#audio">Limpiar una voz</a><a href="#sonidos">Efectos de sonido</a>
   <h2>Automatización</h2>
   <a href="#control">Controlar el programa</a>
@@ -96,19 +99,49 @@ cargo run --profile local -p openeditor</code></pre>
   <p>Cada efecto se asignará a su equivalente propio cuando exista.</p>
 </article>
 
+<article id="manual">
+  <h2>Guía por flujo de trabajo</h2>
+  <ol>
+    <li><strong>Crear el proyecto.</strong> Crea un proyecto, elige dónde guardarlo e importa los archivos al panel Proyecto. Organiza el material en carpetas y crea una secuencia con la resolución y la frecuencia de imagen de destino.</li>
+    <li><strong>Montar en la línea de tiempo.</strong> Previsualiza material en Origen, marca entrada y salida y colócalo en la secuencia. Usa la herramienta Selección para mover clips y recorta sus bordes para ajustar los cortes. Comprueba cada corte en Programa.</li>
+    <li><strong>Ajustar imagen y sonido.</strong> Aplica efectos y transiciones desde Efectos y cambia sus parámetros en Controles de efectos. En la mezcla, revisa el nivel de diálogo, música y efectos con los medidores.</li>
+    <li><strong>Añadir títulos y subtítulos.</strong> Crea un título con las herramientas de gráficos. Para el diálogo, importa un SRT/VTT si ya existe o transcribe la secuencia. Revisa la sincronización y el texto antes de exportar.</li>
+    <li><strong>Exportar.</strong> Abre Exportar, selecciona la secuencia, el formato y el destino. Elige entre subtítulos incrustados o un archivo de subtítulos separado si el formato lo admite. Reproduce el archivo resultante para comprobar audio, imagen y subtítulos.</li>
+  </ol>
+  <p>Para tareas concretas, consulta <a href="#atajos">los atajos básicos</a>, <a href="#audio">la limpieza de voz</a> y <a href="#subtitulos">el flujo de subtítulos</a>.</p>
+</article>
+
+<article id="subtitulos">
+  <h2>Transcripción y subtítulos</h2>
+  <p><strong>Si el video ya tiene subtítulos</strong>, exporta la transcripción desde Oval en SRT o VTT. En el editor, abre la secuencia y elige Archivo → Importar → Subtítulos. Comprueba el inicio del primer subtítulo si exportaste solo un fragmento. No necesitas descargar un modelo.</p>
+  <p><strong>Si solo tienes el audio</strong>, abre Texto → Transcripción y pulsa Transcribir para mostrar el selector. Prueba Tiny para un primer borrador, Base para equilibrar velocidad y precisión, o Small si puedes dedicar más tiempo al reconocimiento. Al continuar, el editor pide permiso para descargar el modelo elegido si no está instalado. La selección no cambia el modelo predeterminado de Preferencias → Análisis de medios.</p>
+  <p>En Windows, abre Texto → Subtítulos y pulsa <strong>Receive from Oval</strong>. Mantén el panel abierto y elige la carpeta indicada como destino en Oval. Exporta un SRT o VTT. El editor recibe un archivo nuevo o actualizado de hasta 8 MiB durante los próximos diez minutos.</p>
+  <p>Selecciona un bloque y cambia de <strong>Track</strong> a <strong>Caption</strong> para ajustar solo ese subtítulo, incluida su posición X/Y. Usa <strong>Use track style</strong> para volver a heredar el estilo de la pista.</p>
+</article>
+
 <article id="audio">
   <p class="kicker">Audio</p><h1>Limpiar una voz</h1>
   <p class="lead">En el panel Efectos, abre <b>Presets</b> y arrastra uno sobre un clip de audio.</p>
   <table><thead><tr><th>Preset</th><th>Qué aplica</th></tr></thead><tbody>
-  <tr><td><code>Voice Noise Cleanup</code></td><td>Filtro de paso alto y reducción de ruido constante.</td></tr>
-  <tr><td><code>Voice Podcast</code></td><td>Lo anterior, compresión suave y algo de presencia.</td></tr>
+  <tr><td><code>Voice Noise Cleanup</code></td><td><details class="preset-preview"><summary>Ver qué aplica</summary><p>Filtro de paso alto para el ruido grave y reducción del ruido constante. Úsalo cuando el problema principal sea el ruido de fondo.</p></details></td></tr>
+  <tr><td><code>Voice Podcast</code></td><td><details class="preset-preview"><summary>Ver qué aplica</summary><p>A la limpieza añade compresión suave para equilibrar niveles y un ajuste de presencia para destacar la voz.</p></details></td></tr>
   </tbody></table>
 </article>
 
 <article id="sonidos">
   <p class="kicker">Audio</p><h1>Efectos de sonido</h1>
   <p class="lead">Sonidos propios, en dominio público (CC0), dentro de <code>assets/sfx</code>.</p>
-  <ul class="chips"><li>whoosh-fast</li><li>whoosh-slow</li><li>camera-shutter</li><li>beep</li><li>countdown-beep</li><li>impact</li><li>riser</li><li>pop</li></ul>
+  <p>Abre una muestra y pulsa reproducir para escuchar el archivo real sin salir de esta página.</p>
+  <div class="sound-previews">
+    <details><summary>Barrido rápido <code>whoosh-fast</code></summary><audio controls preload="none" src="media/sfx/whoosh-fast.wav" aria-label="Barrido rápido"></audio></details>
+    <details><summary>Barrido lento <code>whoosh-slow</code></summary><audio controls preload="none" src="media/sfx/whoosh-slow.wav" aria-label="Barrido lento"></audio></details>
+    <details><summary>Obturador <code>camera-shutter</code></summary><audio controls preload="none" src="media/sfx/camera-shutter.wav" aria-label="Obturador"></audio></details>
+    <details><summary>Pitido <code>beep</code></summary><audio controls preload="none" src="media/sfx/beep.wav" aria-label="Pitido"></audio></details>
+    <details><summary>Cuenta atrás <code>countdown-beep</code></summary><audio controls preload="none" src="media/sfx/countdown-beep.wav" aria-label="Cuenta atrás"></audio></details>
+    <details><summary>Impacto <code>impact</code></summary><audio controls preload="none" src="media/sfx/impact.wav" aria-label="Impacto"></audio></details>
+    <details><summary>Ascenso <code>riser</code></summary><audio controls preload="none" src="media/sfx/riser.wav" aria-label="Ascenso"></audio></details>
+    <details><summary>Chasquido <code>pop</code></summary><audio controls preload="none" src="media/sfx/pop.wav" aria-label="Chasquido"></audio></details>
+  </div>
   <p>Se importan como cualquier archivo de audio. El apartado SFX dentro del programa está pendiente.</p>
 </article>
 
