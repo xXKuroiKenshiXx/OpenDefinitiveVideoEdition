@@ -28,7 +28,7 @@ button { cursor:pointer; background:none; border:0; }
 .side h2 { margin:28px 0 6px; color:var(--ink); font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
 
 main { min-width:0; padding:40px 0 80px; }
-article { display:none; max-width:820px; } article.on { display:block; }
+article { max-width:820px; scroll-margin-top:90px; } .ready article:not(.on) { display:none; }
 h1 { margin:0 0 12px; color:var(--ink); font-size:clamp(30px,4vw,42px); line-height:1.12; letter-spacing:-.025em; font-weight:800; }
 h2 { margin:40px 0 8px; color:var(--ink); font-size:22px; }
 .kicker { margin:0 0 4px; color:var(--accent); font-size:14px; font-weight:600; }
@@ -90,4 +90,17 @@ mark { background:#fde68a; color:#111827; border-radius:3px; }
   .sound-previews details { transition:border-color .16s ease; }
   .sound-previews details[open] audio, .preset-preview[open] p { animation:preview-in .18s ease-out; transform-origin:top left; }
   @keyframes preview-in { from { opacity:0; transform:translateY(-3px) scale(.98); } to { opacity:1; transform:none; } }
+}
+
+.side a:not(.main-link) { padding:5px 10px; border-radius:6px; transition:background .14s,color .14s; }
+.side a:hover, .side a[aria-current="page"] { background:var(--accent-wash); color:var(--accent); }
+.side h2 { padding-left:10px; }
+article p:not(.kicker),article li { max-width:72ch; }
+article .kicker { letter-spacing:.04em; }
+.pager a { padding:8px; border-radius:6px; }
+.pager a:hover { background:var(--accent-wash); }
+@media (prefers-reduced-motion:reduce) { .card:hover { transform:none; } }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .sound-previews details:hover { transform:scale(1.025); box-shadow:0 5px 16px #0001; }
+  .sound-previews details { transition:transform .17s ease,border-color .17s ease; }
 }
