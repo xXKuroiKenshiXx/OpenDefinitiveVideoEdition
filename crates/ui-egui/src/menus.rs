@@ -776,13 +776,13 @@ fn route_command(
     if !app.engine_call && app.ui.focused == PanelKind::Script && crate::panels::script::history_enabled(app, id).is_some() {
         return crate::panels::script::execute(app, id, params);
     }
-    // Copy in Effect Controls takes the selected effect, not the clip that carries it.
-    if id == "edit.copy"
-        && app.ui.focused == PanelKind::EffectControls
-        && !ctx.text_edit_focused()
-        && app.session.state.selected_effect.as_ref().is_some_and(|e| crate::panels::effect_controls::selected_clips(app).iter().any(|(c, _, _)| *c == e.clip))
-    {
-        return route_command(app, ctx, "edit.copyEffect", params, pasted);
+    // Copy in Effect Controls or in the colour panel takes an effect, never the clip that carries it.
+    if id == "edit.copy" && !ctx.text_edit_focused() && params.as_object().is_none_or(|m| m.is_empty()) {
+        match effect_to_copy(app) {
+            Some(Ok(())) => return route_command(app, ctx, "edit.copyEffect", params, pasted),
+            Some(Err(message)) => return Err(message),
+            None => {}
+        }
     }
     if app.ui.focused == PanelKind::Script && params.as_object().is_none_or(|map| map.is_empty()) && matches!(id, "edit.copy" | "edit.paste") {
         // An open row or label editor pastes its own text (its Copy is the text field's, above): the menu's click and
@@ -1426,6 +1426,26 @@ fn execute_engine(app: &mut OpenEditorApp, id: &str, params: Value) -> Result<Va
         }
     }
     executed
+}
+
+/// What Copy takes in the focused panel. None when the panel shows no clip (Copy then works as
+/// usual); Ok once the effect to copy is the selected one.
+fn effect_to_copy(app: &mut OpenEditorApp) -> Option<Result<(), String>> {
+    match app.ui.focused {
+        PanelKind::EffectControls => {
+            let shown = crate::panels::effect_controls::selected_clips(app);
+            if shown.is_empty() {
+                return None;
+            }
+            let picked = app.session.state.selected_effect.as_ref().is_some_and(|e| shown.iter().any(|(c, _, _)| *c == e.clip));
+            Some(if picked { Ok(()) } else { Err(tl!("Click the name of the effect to copy first.").into()) })
+        }
+        PanelKind::LumetriColor => {
+            let clip = crate::panels::lumetri::graded_clip(app)?;
+            Some(app.session.execute("effects.select", json!({"clip": clip.0, "effect": "lumetri"})).map(drop).map_err(|e| e.to_string()))
+        }
+        _ => None,
+    }
 }
 
 /// Commands that move the playhead a frame or to an edit point: playback stops where they land,

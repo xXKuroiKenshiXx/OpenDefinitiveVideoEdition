@@ -3856,6 +3856,7 @@
 	no Hindi font is installed on this system (for example Nirmala UI or Noto Sans Devanagari); the interface language is unchanged	no hay ninguna fuente para hindi instalada (por ejemplo, Nirmala UI o Noto Sans Devanagari); el idioma de la interfaz no cambia
 	Open a project clip in Source to insert or overwrite.	Abre un clip del proyecto en Origen para insertar o sobrescribir.
 	Open or start a project first.	Primero abre o crea un proyecto.
+	Click the name of the effect to copy first.	Primero haz clic en el nombre del efecto que quieres copiar.
 	Project saved to {path}	Proyecto guardado en {path}
 	Copy of the project saved to {path}	Copia del proyecto guardada en {path}
 	No file service is available	No hay servicio de archivos disponible

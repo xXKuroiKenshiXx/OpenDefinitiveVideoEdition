@@ -269,6 +269,12 @@ fn apply(app: &mut OpenEditorApp, target: &ParamTarget, param: &str, events: Edi
         ParamTarget::Transition { id, .. } => ("sequence.setTransition", format!("transition:{}", id.0)),
     };
     for event in events {
+        // editing a value picks its effect, so Copy takes it
+        if let ParamTarget::Effect { clip, idx, .. } = target
+            && let Err(err) = app.session.execute("effects.select", json!({"clip": clip.0, "effect": idx}))
+        {
+            app.ui.status = err.to_string();
+        }
         let value = event.value().cloned().unwrap_or_else(|| before.clone());
         let params = match target {
             ParamTarget::Effect { clip, idx, mask } => {

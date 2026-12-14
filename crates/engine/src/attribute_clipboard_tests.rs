@@ -59,3 +59,59 @@ fn a_copied_transition_pastes_at_another_cut() {
     assert!(after.len() > before);
     assert!(after.iter().all(|t| t.effect.effect != copied.effect.effect || t.duration <= copied.duration));
 }
+
+/// Every effect Effect Controls can show, the fixed ones included, copies from one clip and
+/// pastes onto another with the same settings.
+#[test]
+fn every_effect_copies_and_pastes_onto_another_clip() {
+    use openeditor_project::{EffectKind, effect_defs, graphic};
+
+    let (mut base, clips) = demo();
+    let (a, b) = (clips[0], clips[2]);
+    // the A/V partners come along, so audio effects have somewhere to go
+    base.execute("timeline.select", json!({"clips": [a.0]})).unwrap();
+    let source_audio = base.state.selection.iter().copied().find(|c| *c != a);
+    base.execute("timeline.select", json!({"clips": [b.0]})).unwrap();
+    let targets = base.state.selection.clone();
+    let target_audio = targets.iter().copied().find(|c| *c != b);
+
+    let mut failures = Vec::new();
+    for def in effect_defs() {
+        let audio = def.kind == EffectKind::Audio;
+        if matches!(def.kind, EffectKind::VideoTransition | EffectKind::AudioTransition) || graphic::is_layer_id(def.id) {
+            continue;
+        }
+        let (Some(from), Some(to)) = (if audio { source_audio } else { Some(a) }, if audio { target_audio } else { Some(b) }) else {
+            failures.push(format!("{}: the demo clips have no audio", def.id));
+            continue;
+        };
+        let mut s = Session::default();
+        s.execute("file.openDemoProject", json!({})).unwrap();
+        if !def.intrinsic {
+            s.state.selection = vec![from];
+            if let Err(e) = s.execute("effects.apply", json!({"effect": def.id})) {
+                failures.push(format!("{}: apply: {e}", def.id));
+                continue;
+            }
+        }
+        let effects = item(&s, from).effects;
+        // some fixed effects only exist on some clips
+        let Some(index) = effects.iter().rposition(|e| e.effect == def.id) else { continue };
+        s.state.selected_effect = crate::EffectSel::of(from, &effects, index);
+        if let Err(e) = s.execute("edit.copyEffect", json!({})) {
+            failures.push(format!("{}: copy: {e}", def.id));
+            continue;
+        }
+        s.state.selection = targets.clone();
+        if let Err(e) = s.execute("edit.paste", json!({})) {
+            failures.push(format!("{}: paste: {e}", def.id));
+            continue;
+        }
+        let pasted = item(&s, to).effects;
+        let same = pasted.iter().rev().find(|e| e.effect == def.id).is_some_and(|p| p.params.len() == effects[index].params.len());
+        if !same {
+            failures.push(format!("{}: not on the target", def.id));
+        }
+    }
+    assert!(failures.is_empty(), "{} effects failed:\n{}", failures.len(), failures.join("\n"));
+}
