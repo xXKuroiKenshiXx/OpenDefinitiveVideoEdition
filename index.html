@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Documentación · Open Definitive Video Editor</title>
 <link rel="icon" href="img/logo.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1214">
 </head>
 <body>
 <div class="banner">Documentación en construcción: crece con cada función nueva.
@@ -32,7 +32,25 @@
   <a href="#manual">Guía por flujo de trabajo</a>
   <h2>Importar</h2>
   <a href="#premiere">Proyectos de Premiere</a><a href="#libres">Editores libres</a>
+  <h2>Proyecto</h2>
+  <a href="#organizar">Organizar y recuperar material</a>
+  <h2>Edición</h2>
+  <a href="#montaje">Montaje y recorte</a>
+  <a href="#multicamara">Sincronizar y editar multicámara</a>
+  <a href="#guion">Guion marcado</a>
+  <h2>Reproducción</h2>
+  <a href="#rendimiento">Monitores y proxies</a>
+  <h2>Imagen</h2>
+  <a href="#transiciones">Efectos y transiciones</a>
+  <a href="#graficos">Títulos y animación</a>
+  <a href="#color">Color y medidores</a>
   <h2>Audio</h2>
+  <a href="#mezcla">Mezclar música y diálogo</a>
+  <h2>Texto</h2>
+  <a href="#dialogo">Buscar y editar diálogo</a>
+  <h2>Entrega</h2>
+  <a href="#entrega">Exportar y verificar</a>
+  <h2>Voz y sonidos</h2>
   <a href="#subtitulos">Transcripción y subtítulos</a>
   <a href="#audio">Limpiar una voz</a><a href="#sonidos">Efectos de sonido</a>
   <h2>Automatización</h2>
@@ -100,7 +118,7 @@ cargo run --profile local -p openeditor</code></pre>
 </article>
 
 <article id="manual">
-  <h2>Guía por flujo de trabajo</h2>
+  <p class="kicker">Manual</p><h1>Guía por flujo de trabajo</h1>
   <ol>
     <li><strong>Crear el proyecto.</strong> Crea un proyecto, elige dónde guardarlo e importa los archivos al panel Proyecto. Organiza el material en carpetas y crea una secuencia con la resolución y la frecuencia de imagen de destino.</li>
     <li><strong>Montar en la línea de tiempo.</strong> Previsualiza material en Origen, marca entrada y salida y colócalo en la secuencia. Usa la herramienta Selección para mover clips y recorta sus bordes para ajustar los cortes. Comprueba cada corte en Programa.</li>
@@ -111,8 +129,74 @@ cargo run --profile local -p openeditor</code></pre>
   <p>Para tareas concretas, consulta <a href="#atajos">los atajos básicos</a>, <a href="#audio">la limpieza de voz</a> y <a href="#subtitulos">el flujo de subtítulos</a>.</p>
 </article>
 
+<article id="organizar">
+  <p class="kicker">Proyecto</p><h1>Organizar y recuperar material</h1>
+  <p>Importa los originales con <b>Archivo → Importar</b>. En Proyecto, separa entrevistas, música, gráficos y planos de apoyo en bandejas. Estas agrupan referencias, no trasladan los originales.</p>
+  <h2>Identificar una toma</h2><p>Selecciona un archivo y abre Ventana → Metadatos. En la vista de lista, haz clic derecho sobre un encabezado y elige Visualización de metadatos para añadir columnas. Si un archivo cambió de carpeta, usa Vincular medios y verifica la duración antes de guardar.</p>
+</article>
+
+<article id="montaje">
+  <p class="kicker">Edición</p><h1>Montaje y recorte</h1>
+  <p>Abre un clip en Origen y marca entrada y salida. Sitúa el cabezal en la secuencia. <b>Insertar</b> abre espacio desplazando el material posterior. <b>Sobrescribir</b> reemplaza lo que ocupa ese intervalo.</p>
+  <h2>Recuperar una frase</h2><p>Usa Fotograma coincidente sobre el plano para localizarlo en Origen. Amplía el recorte si hay material disponible. Al eliminar una pausa y cerrar el hueco, comprueba qué pistas están bloqueadas y escucha el diálogo a ambos lados del corte.</p>
+</article>
+
+<article id="multicamara">
+  <p class="kicker">Edición</p><h1>Sincronizar y editar multicámara</h1>
+  <p>Selecciona imagen y grabación externa en la línea de tiempo. En Clip → Sincronizar, usa el audio común, un marcador o el código de tiempo. Comprueba la sincronía al principio y al final.</p>
+  <h2>Cambiar de cámara</h2><p>Selecciona las tomas y usa Clip → Crear secuencia de origen multicámara. Coloca la secuencia en el montaje y activa Multicámara en Programa. En pausa, usa 1–9 para cambiar el ángulo o Ctrl más el número para cortar y cambiar. Si usas una grabadora, verifica que la voz no cambie con la cámara.</p>
+</article>
+
+<article id="guion">
+  <p class="kicker">Edición</p><h1>Guion marcado</h1>
+  <p>En Ventana → Guion marcado, importa texto UTF-8. Cada salto de línea crea una fila. Selecciona la primera fila de la toma y, con Mayús, la última. Arrastra el clip desde Proyecto hasta esas filas.</p>
+  <h2>Comparar interpretaciones</h2><p>Suelta otra toma sobre la miniatura del plano, o a su lado para crear otro plano. Haz doble clic en la marca y pulsa Espacio en Origen. Usa tu propio guion para conservar el trabajo: la práctica de la pestaña de ayuda se reinicia al salir.</p>
+</article>
+
+<article id="rendimiento">
+  <p class="kicker">Reproducción</p><h1>Monitores y proxies</h1>
+  <p>Si el vídeo se entrecorta, abre la llave inglesa del monitor y reduce la resolución de reproducción a la mitad o a un cuarto. Conserva la resolución en pausa para revisar el enfoque. No cambia las dimensiones de la secuencia.</p>
+  <h2>Editar con copias ligeras</h2><p>Selecciona los originales en Proyecto, elige Crear proxies y define el ajuste y la carpeta. Cuando termine, usa Alternar proxies para comparar. Antes de exportar, verifica los originales. Si el problema afecta solo a una zona con efectos, marca el rango y procesa de entrada a salida.</p>
+</article>
+
+<article id="transiciones">
+  <p class="kicker">Imagen</p><h1>Efectos y transiciones</h1>
+  <p>Busca Disolución cruzada en Ventana → Efectos. Arrástrala al inicio del clip para hacerlo aparecer, al final para desvanecerlo o al corte para mezclar dos planos. Haz doble clic en la transición para ajustar la duración.</p>
+  <h2>Si el corte salta</h2><p>Comprueba que quedan fotogramas disponibles después de la salida del primer plano y antes de la entrada del segundo. Acorta la transición si no hay suficiente material. Para cambiar un efecto aplicado, selecciona el clip y abre Controles de efectos.</p>
+</article>
+
+<article id="graficos">
+  <p class="kicker">Imagen</p><h1>Títulos y animación</h1>
+  <p>Pulsa <kbd>T</kbd> y haz clic en Programa para escribir un título, o arrastra un rectángulo para crear un párrafo. Ajusta tipografía y posición en Gráficos esenciales. Comprueba los márgenes seguros.</p>
+  <h2>Animar la entrada</h2><p>Al principio del gráfico, activa el cronómetro de Opacidad y fija el valor en cero. Avanza unos fotogramas y aumenta la opacidad al máximo. Separa los fotogramas clave para suavizar la entrada o acércalos para hacerla más rápida.</p>
+</article>
+
+<article id="color">
+  <p class="kicker">Imagen</p><h1>Color y medidores</h1>
+  <p>Selecciona Vista de comparación en el modo de visualización de Programa. Fija un fotograma de referencia y mueve el cabezal al plano que quieres igualar.</p>
+  <h2>Leer los medidores</h2><p>Abre Ventana → Medidores de vídeo. Compara la luminosidad en la forma de onda, las dominantes en la separación RGB y la saturación en el vectorscopio. Ajusta primero exposición, luego balance y saturación. Reproduce el corte para comprobar el resultado.</p>
+</article>
+
+<article id="mezcla">
+  <p class="kicker">Audio</p><h1>Mezclar música y diálogo</h1>
+  <p>Separa voz, música y ambiente en pistas. Ajusta la ganancia de un clip si una toma está demasiado baja. Usa el Mezclador de pistas para cambiar el nivel de una pista entera.</p>
+  <h2>Dejar espacio para la voz</h2><p>Crea cuatro fotogramas clave de volumen en la música: dos al inicio de la frase y dos al final. Baja los dos centrales. Escucha cómo entra y sale la voz. Si cambia toda la pista, comprueba que editas el volumen del clip.</p>
+</article>
+
+<article id="dialogo">
+  <p class="kicker">Texto</p><h1>Buscar y editar diálogo</h1>
+  <p>En Texto → Buscar, escribe una frase y selecciona una coincidencia para abrirla en Origen. La búsqueda incluye fuentes ya transcritas aunque no estén en la secuencia. No analiza automáticamente los archivos sin transcripción.</p>
+  <h2>Crear subtítulos desde el texto</h2><p>En la versión con agrupación, elige automático, palabra, frase o turno de hablante. El último modo requiere hablantes identificados. Los estilos iniciales son predeterminado, contorno y resaltado amarillo. Son estáticos. Consulta <a href="#subtitulos">modelos, Oval y estilos individuales</a>.</p>
+</article>
+
+<article id="entrega">
+  <p class="kicker">Entrega</p><h1>Exportar y verificar</h1>
+  <p>Activa la secuencia correcta y abre Exportar. Comprueba el rango, el destino y el formato. Compara resolución y frecuencia de imagen con los requisitos de entrega. Para validar un ajuste nuevo, exporta primero un fragmento con movimiento, voz y texto.</p>
+  <h2>Subtítulos y control final</h2><p>Si necesitas conservar el diseño exacto, incrusta los subtítulos en la imagen. Si deben poder desactivarse, entrega un archivo separado compatible. Abre el resultado fuera del editor y revisa el primer y último plano, niveles de audio, sincronización y legibilidad.</p>
+</article>
+
 <article id="subtitulos">
-  <h2>Transcripción y subtítulos</h2>
+  <p class="kicker">Texto</p><h1>Transcripción y subtítulos</h1>
   <p><strong>Si el video ya tiene subtítulos</strong>, exporta la transcripción desde Oval en SRT o VTT. En el editor, abre la secuencia y elige Archivo → Importar → Subtítulos. Comprueba el inicio del primer subtítulo si exportaste solo un fragmento. No necesitas descargar un modelo.</p>
   <p><strong>Si solo tienes el audio</strong>, abre Texto → Transcripción y pulsa Transcribir para mostrar el selector. Prueba Tiny para un primer borrador, Base para equilibrar velocidad y precisión, o Small si puedes dedicar más tiempo al reconocimiento. Al continuar, el editor pide permiso para descargar el modelo elegido si no está instalado. La selección no cambia el modelo predeterminado de Preferencias → Análisis de medios.</p>
   <p>En Windows, abre Texto → Subtítulos y pulsa <strong>Receive from Oval</strong>. Mantén el panel abierto y elige la carpeta indicada como destino en Oval. Exporta un SRT o VTT. El editor recibe un archivo nuevo o actualizado de hasta 8 MiB durante los próximos diez minutos.</p>
@@ -161,6 +245,6 @@ cargo run --profile local -p openeditor</code></pre>
   <ul></ul>
   <p>↑↓ para elegir · Intro para abrir · Esc para cerrar</p>
 </dialog>
-<script src="app.js"></script>
+<script src="app.js?v=1214"></script>
 </body>
 </html>
