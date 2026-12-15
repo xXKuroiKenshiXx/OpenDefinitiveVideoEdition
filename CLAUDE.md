@@ -28,3 +28,8 @@ Editor de vídeo en Rust, derivado de FilmCraft. Lee primero `README.md` y `ROAD
 manda este (por ejemplo, se puede portar código propio de OpenPremier).
 
 @AGENTS.md
+
+## Documentación obligatoria
+
+- Cada cambio confirmado se documenta en el mismo commit: `docs/site` (guía de uso) y, si aplica, `FEATURES.md`.
+- Ventanas y diálogos nuevos siguen el estilo del diálogo de guardar/recuperar y la distribución de Premiere.
