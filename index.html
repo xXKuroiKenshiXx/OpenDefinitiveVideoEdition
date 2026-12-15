@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Documentación · Open Definitive Video Editor</title>
 <link rel="icon" href="img/logo.svg">
-<link rel="stylesheet" href="style.css?v=1214">
+<link rel="stylesheet" href="style.css?v=1214b">
 </head>
 <body>
 <div class="banner">Documentación en construcción: crece con cada función nueva.
@@ -163,18 +163,29 @@ cargo run --profile local -p openeditor</code></pre>
   <p class="kicker">Imagen</p><h1>Efectos y transiciones</h1>
   <p>Busca Disolución cruzada en Ventana → Efectos. Arrástrala al inicio del clip para hacerlo aparecer, al final para desvanecerlo o al corte para mezclar dos planos. Haz doble clic en la transición para ajustar la duración.</p>
   <h2>Si el corte salta</h2><p>Comprueba que quedan fotogramas disponibles después de la salida del primer plano y antes de la entrada del segundo. Acorta la transición si no hay suficiente material. Para cambiar un efecto aplicado, selecciona el clip y abre Controles de efectos.</p>
+  <div class="demos">
+    <details class="demo mix"><summary>Disolución cruzada</summary><div class="example"><div class="scene" aria-hidden="true"><span>La última luz</span></div>Un plano se desvanece mientras aparece el siguiente.</div></details>
+    <details class="demo fade"><summary>Fundido a negro</summary><div class="example"><div class="scene" aria-hidden="true"><span>La última luz</span></div>La imagen desaparece hasta dejar el cuadro en negro.</div></details>
+  </div>
 </article>
 
 <article id="graficos">
   <p class="kicker">Imagen</p><h1>Títulos y animación</h1>
   <p>Pulsa <kbd>T</kbd> y haz clic en Programa para escribir un título, o arrastra un rectángulo para crear un párrafo. Ajusta tipografía y posición en Gráficos esenciales. Comprueba los márgenes seguros.</p>
   <h2>Animar la entrada</h2><p>Al principio del gráfico, activa el cronómetro de Opacidad y fija el valor en cero. Avanza unos fotogramas y aumenta la opacidad al máximo. Separa los fotogramas clave para suavizar la entrada o acércalos para hacerla más rápida.</p>
+  <div class="demos">
+    <details class="demo title"><summary>Opacidad del título</summary><div class="example"><div class="scene" aria-hidden="true"><span>La última luz</span></div>El texto pasa de transparente a visible sobre el mismo plano.</div></details>
+  </div>
 </article>
 
 <article id="color">
   <p class="kicker">Imagen</p><h1>Color y medidores</h1>
   <p>Selecciona Vista de comparación en el modo de visualización de Programa. Fija un fotograma de referencia y mueve el cabezal al plano que quieres igualar.</p>
   <h2>Leer los medidores</h2><p>Abre Ventana → Medidores de vídeo. Compara la luminosidad en la forma de onda, las dominantes en la separación RGB y la saturación en el vectorscopio. Ajusta primero exposición, luego balance y saturación. Reproduce el corte para comprobar el resultado.</p>
+  <div class="demos">
+    <details class="demo sat"><summary>Saturación</summary><div class="example"><div class="scene" aria-hidden="true"><span>La última luz</span></div>Compara la imagen sin color con la de color intenso.</div></details>
+    <details class="demo light"><summary>Exposición</summary><div class="example"><div class="scene" aria-hidden="true"><span>La última luz</span></div>Observa cómo se aclaran las sombras y las luces.</div></details>
+  </div>
 </article>
 
 <article id="mezcla">
@@ -187,6 +198,10 @@ cargo run --profile local -p openeditor</code></pre>
   <p class="kicker">Texto</p><h1>Buscar y editar diálogo</h1>
   <p>En Texto → Buscar, escribe una frase y selecciona una coincidencia para abrirla en Origen. La búsqueda incluye fuentes ya transcritas aunque no estén en la secuencia. No analiza automáticamente los archivos sin transcripción.</p>
   <h2>Crear subtítulos desde el texto</h2><p>En la versión con agrupación, elige automático, palabra, frase o turno de hablante. El último modo requiere hablantes identificados. Los estilos iniciales son predeterminado, contorno y resaltado amarillo. Son estáticos. Consulta <a href="#subtitulos">modelos, Oval y estilos individuales</a>.</p>
+  <div class="demos">
+    <details class="demo outline"><summary>Contorno</summary><div class="example"><div class="scene" aria-hidden="true"><span>La última luz</span></div>Un borde oscuro separa el texto del fondo.</div></details>
+    <details class="demo highlight"><summary>Resaltado amarillo</summary><div class="example"><div class="scene" aria-hidden="true"><span>La última luz</span></div>El fondo de color destaca la frase completa.</div></details>
+  </div>
 </article>
 
 <article id="entrega">
@@ -215,7 +230,7 @@ cargo run --profile local -p openeditor</code></pre>
 <article id="sonidos">
   <p class="kicker">Audio</p><h1>Efectos de sonido</h1>
   <p class="lead">Sonidos propios, en dominio público (CC0), dentro de <code>assets/sfx</code>.</p>
-  <p>Abre una muestra y pulsa reproducir para escuchar el archivo real sin salir de esta página.</p>
+  <p>Pasa el cursor o toca una muestra. Pulsa reproducir para escucharla y Esc para cerrar.</p>
   <div class="sound-previews">
     <details><summary>Barrido rápido <code>whoosh-fast</code></summary><audio controls preload="none" src="media/sfx/whoosh-fast.wav" aria-label="Barrido rápido"></audio></details>
     <details><summary>Barrido lento <code>whoosh-slow</code></summary><audio controls preload="none" src="media/sfx/whoosh-slow.wav" aria-label="Barrido lento"></audio></details>
@@ -245,6 +260,6 @@ cargo run --profile local -p openeditor</code></pre>
   <ul></ul>
   <p>↑↓ para elegir · Intro para abrir · Esc para cerrar</p>
 </dialog>
-<script src="app.js?v=1214"></script>
+<script src="app.js?v=1214b"></script>
 </body>
 </html>
