@@ -35,6 +35,13 @@ function show() {
   side.classList.remove("open");
   menu.setAttribute("aria-expanded", "false");
   scrollTo(0, 0);
+  const active = side.querySelector("[aria-current]");
+  if (active && side.clientHeight) {
+    const y = active.offsetTop - side.scrollTop;
+    if (y < 0 || y + active.offsetHeight > side.clientHeight) {
+      side.scrollTop = active.offsetTop - side.clientHeight / 2;
+    }
+  }
 }
 
 let selected = 0;
@@ -138,3 +145,54 @@ for (const sample of samples) {
   preview.addEventListener("toggle", () => { if (!preview.open) sample.pause(); });
 }
 addEventListener("hashchange", () => { for (const sample of samples) sample.pause(); });
+
+// Keep the native disclosure as the touch and no-script fallback.
+const cards = document.querySelectorAll(".sound-previews details, .preset-preview, .demo");
+let current;
+function dismiss() {
+  if (!current) return;
+  current.open = false;
+  current = null;
+}
+for (const card of cards) {
+  const trigger = card.querySelector("summary");
+  const anchor = card.closest("tr") || card;
+  let pinned = false;
+  function reveal() {
+    if (current !== card) {
+      dismiss();
+      current = card;
+      pinned = false;
+    }
+    card.open = true;
+    const panel = card.lastElementChild;
+    panel.style.left = "0px";
+
+    const rect = card.getBoundingClientRect();
+    panel.style.left = Math.max(12 - rect.left, Math.min(0, innerWidth - rect.left - panel.offsetWidth - 20)) + "px";
+    card.classList.toggle("above", rect.bottom + panel.offsetHeight + 16 > innerHeight && rect.top > panel.offsetHeight + 68);
+  }
+  anchor.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse" && (current?.querySelector("audio")?.paused ?? true)) reveal();
+  });
+  anchor.addEventListener("pointerleave", () => {
+    if (current === card && !pinned) dismiss();
+  });
+  trigger.addEventListener("click", event => {
+    event.preventDefault();
+    if (card.open && pinned) return dismiss();
+    reveal();
+    pinned = true;
+  });
+  const audio = card.querySelector("audio");
+  audio?.addEventListener("pointerdown", () => { pinned = true; });
+  audio?.addEventListener("play", () => { pinned = true; });
+}
+document.addEventListener("pointerdown", event => {
+  if (current && !current.contains(event.target)) dismiss();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") dismiss();
+});
+addEventListener("hashchange", dismiss);
+addEventListener("resize", dismiss);
